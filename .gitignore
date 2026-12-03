@@ -54,3 +54,7 @@ docs/SYMBOLS.json
 
 # Session logs are local-only (not published)
 .claude/sessions/
+
+# Agent worktrees: repo copies that must not be committed or graphed
+.agents/
+.claude/worktrees/
