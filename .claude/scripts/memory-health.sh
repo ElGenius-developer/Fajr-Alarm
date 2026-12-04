@@ -27,5 +27,4 @@ if [ -f "$S/DIGEST.md" ]; then
   fi
 fi
 
-[ -n "$(find graphify-out/GRAPH_REPORT.md -mtime +14 2>/dev/null)" ] && echo "memory-health: knowledge graph is over 14 days old — run graphify update ."
 exit 0

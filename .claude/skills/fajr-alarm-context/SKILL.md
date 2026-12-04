@@ -1,9 +1,11 @@
 ---
 name: fajr-alarm-context
-description: Query the fajr_alarm knowledge graph (graphify-out/) to understand the codebase before writing code. Use PROACTIVELY for "how does X work?", "where is Y defined?", "what calls Z?", "how does A relate to B?", and BEFORE writing any new feature to find reusable code. Returns a scoped subgraph instead of grepping thousands of files.
+description: Optional, opt-in only. Query the fajr_alarm knowledge graph (graphify-out/) for a BROAD architecture question someone explicitly asks (demoted 2026-12-04, removal review 2026-12-25); the graph is not auto-rebuilt, so run `graphify update .` first and confirm answers in code. For "where is X / what calls X / how does X work" use docs/TOPIC_INDEX.md, docs/SYMBOLS.json, LSP and rg. DO NOT USE the graph proactively.
 ---
 
 # fajr_alarm Project Context
+
+> **Demoted 2026-12-04.** graphify is not a search rung and nothing rebuilds it. Use it only on request, after `graphify update .`, and confirm answers in code.
 
 A queryable knowledge graph of the repo lives at `graphify-out/`. **For live node/edge/community
 counts and the commit the graph was built from, read the header of
@@ -19,10 +21,7 @@ Walk in order; stop at the first rung that answers the question.
 | 1 | **`docs/TOPIC_INDEX.md`** | "Show me concept Y" · "How does X load its data?" (*Request / Data Flows*) | one `Read` |
 | 2 | **`docs/SYMBOLS.json`** | "Where is X defined?" (exact name known) | `jq '.X' docs/SYMBOLS.json` |
 | 3 | **LSP** (dart language-server) | "What calls X?" · "What is X?" | `findReferences` / `goToDefinition` |
-| 4 | **`graphify affected`** | "If I change X, what breaks?" (blast radius) | one CLI call |
-| 5 | **`graphify explain` / `path`** | "What is this node?" · "How is A connected to B?" | one CLI call |
-| 6 | **`graphify query`** | Structural exploration only — read the warning under *The commands* first | one CLI call, default budget |
-| 7 | **`grep -rn`** | Last resort — text patterns nothing above can express | shell call |
+| 4 | **`grep -rn`** | Last resort — text patterns nothing above can express | shell call |
 
 **Rung 3 is not optional for "what calls X?".** The LSP resolves the language's own symbol table,
 so `findReferences` catches **inherited, interface, trait/mixin, and re-exported** usages that a
@@ -76,15 +75,8 @@ root first, or graphify errors out looking for `<cwd>/graphify-out/graph.json`.
 - [references/recipes.md](references/recipes.md) — copy-paste query templates per task.
 
 ## Keep fresh
-After meaningful changes: `graphify update .` (wired to git post-commit/post-checkout via
-`graphify hook install`; `.git/hooks/` is not committed, so re-run it per clone).
-`.claude/scripts/graph-staleness.sh` reports drift at SessionStart — files it lists *might* be newer
-than the graph, so answer questions about them with LSP or grep, not graphify.
+Nothing rebuilds the graph (no git hooks, no SessionStart check). Run `graphify update .` by hand before using it.
 
-> **The staleness list over-reports.** When a commit changes no graph *topology*, the post-commit
-> hook leaves the outputs untouched and **does not restamp the build commit** in the report header.
-> The recorded commit drifts behind `HEAD` while the graph stays current, and every file touched
-> since that stamp gets listed. A long list is normal; treat it as "might be newer", not as drift.
 
 > 🔴 **`.graphifyignore` REPLACES `.gitignore`, it does not extend it.** graphify falls back to
 > `.gitignore` only when `.graphifyignore` is absent, and its built-in skip list does not cover
