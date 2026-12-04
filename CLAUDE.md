@@ -115,8 +115,9 @@ Walk the ladder in order; stop at the first rung that answers it:
 1. `docs/TOPIC_INDEX.md` (when present) — conceptual map
 2. `docs/SYMBOLS.json` (when present) — `jq '.SymbolName' docs/SYMBOLS.json`
 3. **LSP / Dart Analyzer** — `findReferences` / `goToDefinition`
-4. `graphify affected` / `graphify query` (if `graphify-out/` exists; never `Read` `graphify-out/graph.json`)
-5. `rg` / `grep` — targeted fallback only
+4. `rg` / `grep` — targeted fallback only
+
+graphify is NOT a search rung (demoted 2026-12-04, removal review 2026-12-25): it is not rebuilt automatically, so it is usually stale. Use it only when someone asks a broad architecture question, after `graphify update .`, and confirm every answer in the code. Never `Read` `graphify-out/graph.json`.
 
 ## CRITICAL RULES
 
