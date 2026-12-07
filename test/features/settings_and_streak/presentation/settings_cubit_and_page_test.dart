@@ -595,6 +595,7 @@ void main() {
           batteryOptimizationIgnored: true,
           cameraGranted: true,
           alarmPermissionGranted: true,
+          notificationsGranted: true,
         );
         when(() => onboardingRepo.checkPermissions())
             .thenAnswer((_) async => const Right(missing));
@@ -844,6 +845,7 @@ void main() {
               batteryOptimizationIgnored: true,
               cameraGranted: true,
               alarmPermissionGranted: true,
+              notificationsGranted: true,
             ),
           ),
         );

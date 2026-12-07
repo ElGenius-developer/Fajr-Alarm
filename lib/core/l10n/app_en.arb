@@ -169,7 +169,7 @@
   "challengeBarcodeInstruction": "Walk to the bathroom and scan your registered product barcode.",
   "challengeBarcodeMismatch": "Scanned barcode does not match your registered bathroom product.",
   "challengeTypingTitle": "Standing Typing Challenge",
-  "challengeTypingInstruction": "Hold your phone at a standing angle (-15° to 25°) and type the 120-character text exactly without pasting.",
+  "challengeTypingInstruction": "Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.",
   "challengeTypingCounter": "{current} / {target}",
   "@challengeTypingCounter": {
     "placeholders": {
@@ -325,5 +325,29 @@
   "settingsEditLocationMethodButton": "Edit City, Coordinates & Method",
   "settingsPermissionsTitle": "System Permissions Status",
   "settingsVacationDeactivateButton": "End Vacation Mode Now",
-  "settingsAlarmAndLocationSavedMessage": "Alarm and location settings saved."
+  "settingsAlarmAndLocationSavedMessage": "Alarm and location settings saved.",
+  "onboardingPermNotificationsTitle": "Notifications",
+  "onboardingPermNotificationsDesc": "Without them the alarm screen never appears when it rings; only the sound plays.",
+  "challengeSwitchToTyping": "No prayer rug? Finish with the typing challenge",
+  "challengeTypingWrongWord": "Word {position} is wrong: expected “{expected}”",
+  "challengeTiltOutOfRange": "Hold the phone at the standing angle, then try again.",
+  "@challengeTypingWrongWord": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeTypingExtraWords": "You typed extra words past the end of the text; delete them.",
+  "challengeTypingTiltInvalid": "Hold the phone between -60° and 25° (current: {degrees}°)",
+  "@challengeTypingTiltInvalid": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -138,7 +138,7 @@
   "challengeBarcodeInstruction": "انهض وامشِ إلى الحمام وامسح باركود المنتج المسجل مسبقاً.",
   "challengeBarcodeMismatch": "الباركود الممسوح لا يطابق المنتج المسجل.",
   "challengeTypingTitle": "تحدي الكتابة واقفاً",
-  "challengeTypingInstruction": "احمل الهاتف بزاوية الوقوف (-15° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.",
+  "challengeTypingInstruction": "احمل الهاتف بزاوية الكتابة (-60° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.",
   "challengeTypingCounter": "{current} / {target}",
   "@challengeTypingCounter": {
     "placeholders": {
@@ -287,5 +287,29 @@
   "settingsEditLocationMethodButton": "تعديل المدينة والإحداثيات وطريقة الحساب",
   "settingsPermissionsTitle": "حالة صلاحيات النظام الإلزامية",
   "settingsVacationDeactivateButton": "إنهاء وضع الإجازة الآن",
-  "settingsAlarmAndLocationSavedMessage": "تم حفظ إعدادات المنبه والموقع."
+  "settingsAlarmAndLocationSavedMessage": "تم حفظ إعدادات المنبه والموقع.",
+  "onboardingPermNotificationsTitle": "الإشعارات",
+  "onboardingPermNotificationsDesc": "بدونها لا تظهر شاشة المنبه عند الرنين، ويرن الصوت فقط.",
+  "challengeSwitchToTyping": "لا توجد سجادة؟ أكمل بتحدي الكتابة",
+  "challengeTypingWrongWord": "خطأ في الكلمة رقم {position}: المطلوب «{expected}»",
+  "challengeTiltOutOfRange": "أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.",
+  "@challengeTypingWrongWord": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeTypingExtraWords": "كتبت كلمات زيادة بعد نهاية النص، امسحها.",
+  "challengeTypingTiltInvalid": "اضبط زاوية الهاتف بين -60° و 25° (الحالية: {degrees}°)",
+  "@challengeTypingTiltInvalid": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  }
 }

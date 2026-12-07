@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
+import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/widgets/foss_barcode_scanner.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/adhkar_text_matcher.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,6 +47,7 @@ class _ChallengePageState extends State<ChallengePage> {
   FossBarcodeScannerController? _scannerController;
   Future<void>? _photoDisposalFuture;
   bool _cameraInitialized = false;
+  bool _isCapturing = false;
 
   @override
   void initState() {
@@ -117,6 +120,15 @@ class _ChallengePageState extends State<ChallengePage> {
   }
 
   Future<void> _captureAndSubmitPhoto() async {
+    setState(() => _isCapturing = true);
+    try {
+      await _captureAndSubmitPhotoUnguarded();
+    } finally {
+      if (mounted) setState(() => _isCapturing = false);
+    }
+  }
+
+  Future<void> _captureAndSubmitPhotoUnguarded() async {
     final ChallengeCubit cubit = context.read<ChallengeCubit>();
     final String localeCode = Localizations.localeOf(context).languageCode;
 
@@ -227,6 +239,7 @@ class _ChallengePageState extends State<ChallengePage> {
                         cameraInitialized: _cameraInitialized,
                         cameraPreviewOverride: widget.cameraPreviewOverride,
                         onCapture: _captureAndSubmitPhoto,
+                        onSwitchToTyping: _isCapturing ? null : _switchToTyping,
                       ),
                       ChallengeMode.bathroomBarcode => _BathroomBarcodeView(
                         l10n: l10n,
@@ -240,6 +253,7 @@ class _ChallengePageState extends State<ChallengePage> {
                         onBarcodeDetected: (String code) {
                           context.read<ChallengeCubit>().submitBarcode(code);
                         },
+                        onSwitchToTyping: _switchToTyping,
                       ),
                       ChallengeMode.standingTyping => _StandingTypingView(
                         l10n: l10n,
@@ -256,10 +270,22 @@ class _ChallengePageState extends State<ChallengePage> {
     );
   }
 
+  void _switchToTyping() {
+    context.read<ChallengeCubit>().switchToStandingTyping();
+  }
+
+  // Failure messages are English developer text; only Gemini's own rejection
+  // reason (requested in the user's locale) is safe to show as-is.
   String _resolveRejectionMessage(AppLocalizations l10n, ChallengeState state) {
-    final String? custom = state.rejectionMessage;
-    if (custom != null && custom.trim().isNotEmpty) {
-      return custom;
+    if (state.failure is SensorFailure) {
+      return l10n.challengeTiltOutOfRange;
+    }
+    final String? geminiReason = state.verificationResult?.rejectionReason;
+    if (state.mode == ChallengeMode.photoVision &&
+        state.failure == null &&
+        geminiReason != null &&
+        geminiReason.trim().isNotEmpty) {
+      return geminiReason;
     }
     return switch (state.mode) {
       ChallengeMode.photoVision => l10n.challengeRejectedDefault,
@@ -314,19 +340,32 @@ class _BannerMessage extends StatelessWidget {
 }
 
 class _TiltStatusIndicator extends StatelessWidget {
-  const _TiltStatusIndicator({required this.l10n, required this.reading});
+  const _TiltStatusIndicator({
+    required this.l10n,
+    required this.reading,
+    this.forTyping = false,
+  });
 
   final AppLocalizations l10n;
   final TiltAngleReading? reading;
+  final bool forTyping;
 
   @override
   Widget build(BuildContext context) {
     final tokens = FajrDesignTokens.of(context);
-    final bool valid = reading?.isWithinStandingRange ?? false;
-    final double pitch = reading?.pitchDegrees ?? 0.0;
+    final TiltAngleReading? current = reading;
+    final bool valid =
+        current != null &&
+        (forTyping
+            ? current.isWithinTypingRange
+            : current.isWithinStandingRange);
+    final double minPitch = forTyping
+        ? TiltAngleReading.minValidTypingPitchDegrees
+        : TiltAngleReading.minValidPitchDegrees;
+    final double pitch = current?.pitchDegrees ?? 0.0;
     final String degrees = pitch.toStringAsFixed(0);
-    final double distance = pitch < TiltAngleReading.minValidPitchDegrees
-        ? (TiltAngleReading.minValidPitchDegrees - pitch)
+    final double distance = pitch < minPitch
+        ? (minPitch - pitch)
         : (pitch > TiltAngleReading.maxValidPitchDegrees
               ? (pitch - TiltAngleReading.maxValidPitchDegrees)
               : 0.0);
@@ -360,6 +399,8 @@ class _TiltStatusIndicator extends StatelessWidget {
                 child: Text(
                   valid
                       ? l10n.challengeTiltValid(degrees)
+                      : forTyping
+                      ? l10n.challengeTypingTiltInvalid(degrees)
                       : l10n.challengeTiltInvalid(degrees),
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: tokens.textPrimary),
@@ -391,6 +432,7 @@ class _PhotoVisionView extends StatelessWidget {
     required this.cameraInitialized,
     required this.cameraPreviewOverride,
     required this.onCapture,
+    required this.onSwitchToTyping,
   });
 
   final AppLocalizations l10n;
@@ -399,6 +441,7 @@ class _PhotoVisionView extends StatelessWidget {
   final bool cameraInitialized;
   final Widget? cameraPreviewOverride;
   final VoidCallback onCapture;
+  final VoidCallback? onSwitchToTyping;
 
   @override
   Widget build(BuildContext context) {
@@ -493,6 +536,12 @@ class _PhotoVisionView extends StatelessWidget {
                 : l10n.challengeCapturePhoto,
           ),
         ),
+        _SwitchToTypingButton(
+          label: l10n.challengeSwitchToTyping,
+          onPressed: state.status == ChallengeStatus.verifying
+              ? null
+              : onSwitchToTyping,
+        ),
       ],
     );
   }
@@ -549,6 +598,7 @@ class _BathroomBarcodeView extends StatefulWidget {
     required this.scannerOverride,
     required this.onControllerCreated,
     required this.onBarcodeDetected,
+    required this.onSwitchToTyping,
     this.waitBeforeInit,
   });
 
@@ -557,6 +607,7 @@ class _BathroomBarcodeView extends StatefulWidget {
   final Widget? scannerOverride;
   final ValueChanged<FossBarcodeScannerController?> onControllerCreated;
   final ValueChanged<String> onBarcodeDetected;
+  final VoidCallback onSwitchToTyping;
   final Future<void>? waitBeforeInit;
 
   @override
@@ -608,7 +659,33 @@ class _BathroomBarcodeViewState extends State<_BathroomBarcodeView> {
                 ),
           ),
         ),
+        _SwitchToTypingButton(
+          label: widget.l10n.challengeSwitchToTyping,
+          onPressed: widget.state.status == ChallengeStatus.verifying
+              ? null
+              : widget.onSwitchToTyping,
+        ),
       ],
+    );
+  }
+}
+
+class _SwitchToTypingButton extends StatelessWidget {
+  const _SwitchToTypingButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 8),
+      child: TextButton.icon(
+        key: const Key('challenge_switch_to_typing_button'),
+        onPressed: onPressed,
+        icon: const Icon(Icons.keyboard_alt_outlined),
+        label: Text(label),
+      ),
     );
   }
 }
@@ -622,8 +699,18 @@ class _StandingTypingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool canSubmit =
-        (state.tiltReading?.isWithinStandingRange ?? false) &&
+        (state.tiltReading?.isWithinTypingRange ?? false) &&
         state.status != ChallengeStatus.verifying;
+    final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
+      typed: state.typedText,
+      expected: state.typingPrompt,
+    );
+    final String? typingError = switch (mistake) {
+      null => null,
+      TypingMistake(:final String expectedWord, :final int wordNumber) =>
+        l10n.challengeTypingWrongWord(wordNumber, expectedWord),
+      TypingMistake() => l10n.challengeTypingExtraWords,
+    };
 
     return SingleChildScrollView(
       child: Column(
@@ -636,7 +723,11 @@ class _StandingTypingView extends StatelessWidget {
           const SizedBox(height: 8),
           Text(l10n.challengeTypingInstruction),
           const SizedBox(height: 12),
-          _TiltStatusIndicator(l10n: l10n, reading: state.tiltReading),
+          _TiltStatusIndicator(
+            l10n: l10n,
+            reading: state.tiltReading,
+            forTyping: true,
+          ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsetsDirectional.all(14),
@@ -657,8 +748,11 @@ class _StandingTypingView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('challenge_typing_field'),
             enableInteractiveSelection: false,
             contextMenuBuilder: null,
+            autocorrect: false,
+            enableSuggestions: false,
             maxLines: 4,
             onChanged: (String value) {
               context.read<ChallengeCubit>().updateTypedText(value);
@@ -669,6 +763,7 @@ class _StandingTypingView extends StatelessWidget {
                 state.typedText.length,
                 120,
               ),
+              errorText: typingError,
             ),
           ),
           const SizedBox(height: 16),

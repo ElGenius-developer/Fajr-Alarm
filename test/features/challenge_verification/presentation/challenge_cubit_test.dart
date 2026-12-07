@@ -160,6 +160,44 @@ void main() {
     );
 
     blocTest<ChallengeCubit, ChallengeState>(
+      'user with no prayer rug can switch to standingTyping after a rejection',
+      build: buildCubit,
+      seed: () => const ChallengeState(
+        status: ChallengeStatus.rejected,
+        rejectionMessage: 'No prayer rug visible',
+      ),
+      act: (cubit) => cubit.switchToStandingTyping(),
+      expect: () => <ChallengeState>[
+        const ChallengeState(mode: ChallengeMode.standingTyping),
+      ],
+    );
+
+    blocTest<ChallengeCubit, ChallengeState>(
+      'drops a photo that finishes after the user switched to typing',
+      build: buildCubit,
+      seed: () => const ChallengeState(mode: ChallengeMode.standingTyping),
+      act: (cubit) => cubit.submitPhoto(
+        imageBytes: Uint8List.fromList(<int>[1, 2]),
+        localeCode: 'en',
+      ),
+      expect: () => <ChallengeState>[],
+      verify: (_) => verifyNever(
+        () => verifyPhoto(
+          imageBytes: any(named: 'imageBytes'),
+          localeCode: any(named: 'localeCode'),
+        ),
+      ),
+    );
+
+    blocTest<ChallengeCubit, ChallengeState>(
+      'ignores the switch while a photo is being verified',
+      build: buildCubit,
+      seed: () => const ChallengeState(status: ChallengeStatus.verifying),
+      act: (cubit) => cubit.switchToStandingTyping(),
+      expect: () => <ChallengeState>[],
+    );
+
+    blocTest<ChallengeCubit, ChallengeState>(
       'verifies bathroom barcode match',
       build: buildCubit,
       setUp: () {

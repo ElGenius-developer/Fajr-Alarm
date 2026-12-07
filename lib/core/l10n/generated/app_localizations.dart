@@ -677,7 +677,7 @@ abstract class AppLocalizations {
   /// No description provided for @challengeTypingInstruction.
   ///
   /// In en, this message translates to:
-  /// **'Hold your phone at a standing angle (-15° to 25°) and type the 120-character text exactly without pasting.'**
+  /// **'Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.'**
   String get challengeTypingInstruction;
 
   /// No description provided for @challengeTypingCounter.
@@ -1411,6 +1411,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alarm and location settings saved.'**
   String get settingsAlarmAndLocationSavedMessage;
+
+  /// No description provided for @onboardingPermNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get onboardingPermNotificationsTitle;
+
+  /// No description provided for @onboardingPermNotificationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Without them the alarm screen never appears when it rings; only the sound plays.'**
+  String get onboardingPermNotificationsDesc;
+
+  /// No description provided for @challengeSwitchToTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'No prayer rug? Finish with the typing challenge'**
+  String get challengeSwitchToTyping;
+
+  /// No description provided for @challengeTypingWrongWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Word {position} is wrong: expected “{expected}”'**
+  String challengeTypingWrongWord(int position, String expected);
+
+  /// No description provided for @challengeTiltOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone at the standing angle, then try again.'**
+  String get challengeTiltOutOfRange;
+
+  /// No description provided for @challengeTypingExtraWords.
+  ///
+  /// In en, this message translates to:
+  /// **'You typed extra words past the end of the text; delete them.'**
+  String get challengeTypingExtraWords;
+
+  /// No description provided for @challengeTypingTiltInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone between -60° and 25° (current: {degrees}°)'**
+  String challengeTypingTiltInvalid(String degrees);
 }
 
 class _AppLocalizationsDelegate

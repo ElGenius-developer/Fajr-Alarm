@@ -79,7 +79,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     required Uint8List imageBytes,
     required String localeCode,
   }) async {
-    if (isClosed) return;
+    if (isClosed || state.mode != ChallengeMode.photoVision) return;
     emit(
       state.copyWith(
         status: ChallengeStatus.verifying,
@@ -197,6 +197,23 @@ class ChallengeCubit extends Cubit<ChallengeState> {
         state.copyWith(
           status: matched ? ChallengeStatus.verified : ChallengeStatus.rejected,
         ),
+      ),
+    );
+  }
+
+  /// Lets a user who is awake but has no prayer rug (or no registered barcode
+  /// product nearby) finish with Standing Typing instead of staying stuck.
+  void switchToStandingTyping() {
+    if (state.status == ChallengeStatus.verifying ||
+        state.status == ChallengeStatus.verified) {
+      return;
+    }
+    _safeEmit(
+      state.copyWith(
+        mode: ChallengeMode.standingTyping,
+        status: ChallengeStatus.initial,
+        rejectionMessage: null,
+        failure: null,
       ),
     );
   }

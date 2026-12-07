@@ -174,9 +174,9 @@ void main() {
       },
     );
 
-    test('returns SensorFailure if tilt is outside -15°..25°', () async {
+    test('returns SensorFailure if tilt is steeper than -60°', () async {
       when(() => repository.getCurrentTiltAngle())
-          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-45.0)));
+          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-70.0)));
 
       final result = await useCase(
         typedText: validPrompt,
@@ -198,6 +198,46 @@ void main() {
         expectedText: validPrompt,
       );
       expect(result, const Right<Failure, bool>(false));
+    });
+
+    test(
+      'accepts typing that differs from the prompt only in hamza on alef',
+      () async {
+        const String prompt =
+            'سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه '
+            'لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله';
+        final String typed = prompt.replaceAll('أ', 'ا').replaceAll('إ', 'ا');
+        when(() => repository.getCurrentTiltAngle())
+            .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(10.0)));
+        when(
+          () => repository.verifyStandingTyping(
+            typedText: typed,
+            expectedText: prompt,
+          ),
+        ).thenAnswer((_) async => const Right(true));
+
+        final result = await useCase(typedText: typed, expectedText: prompt);
+
+        expect(result, const Right<Failure, bool>(true));
+      },
+    );
+
+    test('accepts the natural typing grip at -45°', () async {
+      when(() => repository.getCurrentTiltAngle())
+          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-45.0)));
+      when(
+        () => repository.verifyStandingTyping(
+          typedText: validPrompt,
+          expectedText: validPrompt,
+        ),
+      ).thenAnswer((_) async => const Right(true));
+
+      final result = await useCase(
+        typedText: validPrompt,
+        expectedText: validPrompt,
+      );
+
+      expect(result, const Right<Failure, bool>(true));
     });
 
     test(

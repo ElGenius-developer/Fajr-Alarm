@@ -15,6 +15,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.core.app.ActivityCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -31,7 +32,47 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
+        val launchedByAlarm = isAlarmLaunch(intent)
         captureAlarmTrigger(intent, forwardImmediately = false)
+        if (savedInstanceState == null && !launchedByAlarm) {
+            requestNotificationPermissionIfMissing()
+        }
+    }
+
+    // After a first denial Android still shows the dialog next time, so only a
+    // permanent denial (no rationale) or notifications switched off at the app
+    // level while the permission is granted needs the settings screen.
+    private fun shouldSendToNotificationSettings(): Boolean {
+        if (OnboardingPermissionsPlugin.areNotificationsEnabled(this)) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val granted = ContextCompat.checkSelfPermission(this, permission) ==
+            PackageManager.PERMISSION_GRANTED
+        return granted || !ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
+    }
+
+    private fun isAlarmLaunch(intent: Intent?): Boolean {
+        return AlarmForegroundService.isRinging ||
+            intent?.getBooleanExtra(AlarmForegroundService.EXTRA_ALARM_RINGING, false) == true
+    }
+
+    // Without POST_NOTIFICATIONS (Android 13+) the ringing notification and its
+    // full-screen intent are suppressed, so the alarm plays with no UI at all.
+    // Asked on launch because users who finished onboarding before this
+    // permission was added never pass through the gate again. A scheduled
+    // alarm means onboarding is done, so new users are asked in the gate only.
+    // A denial here is left alone; the settings permission card shows the gap.
+    private fun requestNotificationPermissionIfMissing() {
+        if (AlarmStorage.loadAlarm(applicationContext) == null) return
+        val missing = OnboardingPermissionsPlugin.missingRuntimePermissions(this)
+            .filter { it != Manifest.permission.CAMERA }
+        if (missing.isNotEmpty()) {
+            ActivityCompat.requestPermissions(
+                this,
+                missing.toTypedArray(),
+                REQUEST_CODE_NOTIFICATIONS,
+            )
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -74,7 +115,7 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler(
             OnboardingPermissionsPlugin(
                 activity = this,
-                onRequestCameraPermission = { result ->
+                onRequestRuntimePermissions = { result, permissions ->
                     pendingPermissionResult?.error(
                         "CANCELLED",
                         "Replaced by newer permission request",
@@ -83,8 +124,8 @@ class MainActivity : FlutterActivity() {
                     pendingPermissionResult = result
                     ActivityCompat.requestPermissions(
                         this,
-                        arrayOf(Manifest.permission.CAMERA),
-                        REQUEST_CODE_CAMERA,
+                        permissions.toTypedArray(),
+                        REQUEST_CODE_RUNTIME_PERMISSIONS,
                     )
                 },
             ),
@@ -110,7 +151,10 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_CODE_CAMERA) {
+        if (requestCode == REQUEST_CODE_RUNTIME_PERMISSIONS) {
+            if (shouldSendToNotificationSettings()) {
+                OnboardingPermissionsPlugin.openAppNotificationSettings(this)
+            }
             val result = pendingPermissionResult
             pendingPermissionResult = null
             result?.success(OnboardingPermissionsPlugin.buildStatusMap(this))
@@ -153,7 +197,8 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
-        private const val REQUEST_CODE_CAMERA = 4102
+        private const val REQUEST_CODE_RUNTIME_PERMISSIONS = 4102
+        private const val REQUEST_CODE_NOTIFICATIONS = 4103
     }
 }
 
@@ -162,7 +207,7 @@ class MainActivity : FlutterActivity() {
  */
 class OnboardingPermissionsPlugin(
     private val activity: Activity,
-    private val onRequestCameraPermission: (MethodChannel.Result) -> Unit,
+    private val onRequestRuntimePermissions: (MethodChannel.Result, List<String>) -> Unit,
 ) : MethodChannel.MethodCallHandler {
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
@@ -174,11 +219,14 @@ class OnboardingPermissionsPlugin(
     }
 
     private fun handleRequestPermissions(result: MethodChannel.Result) {
-        if (!hasCameraPermission(activity)) {
-            onRequestCameraPermission(result)
+        val missing = missingRuntimePermissions(activity)
+        if (missing.isNotEmpty()) {
+            onRequestRuntimePermissions(result, missing)
             return
         }
-        if (!canUseFullScreenIntent(activity) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        if (!areNotificationsEnabled(activity)) {
+            openAppNotificationSettings(activity)
+        } else if (!canUseFullScreenIntent(activity) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             launchPackageSettings(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
         } else if (!isIgnoringBatteryOptimizations(activity)) {
             launchPackageSettings(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
@@ -211,7 +259,38 @@ class OnboardingPermissionsPlugin(
                 "batteryOptimizationIgnored" to isIgnoringBatteryOptimizations(context),
                 "cameraGranted" to hasCameraPermission(context),
                 "alarmPermissionGranted" to canScheduleExactAlarms(context),
+                "notificationsGranted" to areNotificationsEnabled(context),
             )
+        }
+
+        fun missingRuntimePermissions(context: Context): List<String> {
+            val required = buildList {
+                add(Manifest.permission.CAMERA)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+            return required.filter {
+                ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+            }
+        }
+
+        fun areNotificationsEnabled(context: Context): Boolean {
+            return NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+
+        // Once the user denies the dialog twice Android stops showing it, so
+        // the app notification screen is the only way left to turn them on.
+        fun openAppNotificationSettings(context: Context) {
+            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            try {
+                context.startActivity(intent)
+            } catch (_: ActivityNotFoundException) {
+                // OEM hides the screen; the status map still reports the gap.
+            }
         }
 
         private fun hasCameraPermission(context: Context): Boolean {

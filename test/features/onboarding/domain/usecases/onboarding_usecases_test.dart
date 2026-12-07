@@ -113,6 +113,7 @@ void main() {
         batteryOptimizationIgnored: true,
         cameraGranted: true,
         alarmPermissionGranted: true,
+        notificationsGranted: true,
       );
       when(() => repository.checkPermissions())
           .thenAnswer((_) async => const Right(granted));
@@ -131,6 +132,7 @@ void main() {
         batteryOptimizationIgnored: false,
         cameraGranted: true,
         alarmPermissionGranted: true,
+        notificationsGranted: true,
       );
       when(() => repository.requestPermissions())
           .thenAnswer((_) async => const Right(partial));

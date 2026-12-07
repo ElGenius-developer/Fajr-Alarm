@@ -44,6 +44,7 @@ sealed class PermissionsGateStatus with _$PermissionsGateStatus {
     @Default(false) bool batteryOptimizationIgnored,
     @Default(false) bool cameraGranted,
     @Default(false) bool alarmPermissionGranted,
+    @Default(false) bool notificationsGranted,
   }) = _PermissionsGateStatus;
 
   /// True only when every mandatory permission is granted.
@@ -51,5 +52,6 @@ sealed class PermissionsGateStatus with _$PermissionsGateStatus {
       fullScreenIntentGranted &&
       batteryOptimizationIgnored &&
       cameraGranted &&
-      alarmPermissionGranted;
+      alarmPermissionGranted &&
+      notificationsGranted;
 }

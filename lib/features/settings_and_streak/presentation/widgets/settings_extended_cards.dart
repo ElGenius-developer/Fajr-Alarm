@@ -403,6 +403,11 @@ class PermissionsStatusCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             _PermissionRow(
+              label: l10n.onboardingPermNotificationsTitle,
+              granted: current?.notificationsGranted ?? false,
+              l10n: l10n,
+            ),
+            _PermissionRow(
               label: l10n.onboardingPermFullScreenTitle,
               granted: current?.fullScreenIntentGranted ?? false,
               l10n: l10n,

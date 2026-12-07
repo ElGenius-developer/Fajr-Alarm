@@ -336,7 +336,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get challengeTypingInstruction =>
-      'احمل الهاتف بزاوية الوقوف (-15° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.';
+      'احمل الهاتف بزاوية الكتابة (-60° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.';
 
   @override
   String challengeTypingCounter(int current, int target) {
@@ -738,4 +738,32 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsAlarmAndLocationSavedMessage =>
       'تم حفظ إعدادات المنبه والموقع.';
+
+  @override
+  String get onboardingPermNotificationsTitle => 'الإشعارات';
+
+  @override
+  String get onboardingPermNotificationsDesc =>
+      'بدونها لا تظهر شاشة المنبه عند الرنين، ويرن الصوت فقط.';
+
+  @override
+  String get challengeSwitchToTyping => 'لا توجد سجادة؟ أكمل بتحدي الكتابة';
+
+  @override
+  String challengeTypingWrongWord(int position, String expected) {
+    return 'خطأ في الكلمة رقم $position: المطلوب «$expected»';
+  }
+
+  @override
+  String get challengeTiltOutOfRange =>
+      'أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.';
+
+  @override
+  String get challengeTypingExtraWords =>
+      'كتبت كلمات زيادة بعد نهاية النص، امسحها.';
+
+  @override
+  String challengeTypingTiltInvalid(String degrees) {
+    return 'اضبط زاوية الهاتف بين -60° و 25° (الحالية: $degrees°)';
+  }
 }

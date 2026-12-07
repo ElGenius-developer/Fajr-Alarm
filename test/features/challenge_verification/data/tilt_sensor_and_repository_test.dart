@@ -202,6 +202,19 @@ void main() {
         expect(validTyping.getOrElse((_) => false), isTrue);
         expect(invalidTyping.getOrElse((_) => true), isFalse);
 
+        const String arabicPrompt =
+            'سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه '
+            'لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله';
+        final keyboardTyping = await repository.verifyStandingTyping(
+          typedText: '${arabicPrompt.replaceAll('أ', 'ا')}  ',
+          expectedText: arabicPrompt,
+        );
+        expect(
+          keyboardTyping.getOrElse((_) => false),
+          isTrue,
+          reason: 'hamza-less alef and trailing spaces come from the keyboard',
+        );
+
         final readings = <TiltAngleReading>[];
         final sub = repository.watchTiltAngle().listen((either) {
           either.fold((_) {}, readings.add);
