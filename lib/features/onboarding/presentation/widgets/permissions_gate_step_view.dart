@@ -35,6 +35,13 @@ class PermissionsGateStepView extends StatelessWidget {
         Text(l10n.onboardingStep2Subtitle, style: theme.textTheme.bodyMedium),
         const SizedBox(height: 16),
         _PermissionTile(
+          title: l10n.onboardingPermNotificationsTitle,
+          subtitle: l10n.onboardingPermNotificationsDesc,
+          granted: status.notificationsGranted,
+          grantedLabel: l10n.onboardingPermGranted,
+          missingLabel: l10n.onboardingPermMissing,
+        ),
+        _PermissionTile(
           title: l10n.onboardingPermFullScreenTitle,
           subtitle: l10n.onboardingPermFullScreenDesc,
           granted: status.fullScreenIntentGranted,

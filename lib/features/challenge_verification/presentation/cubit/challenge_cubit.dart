@@ -201,6 +201,23 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     );
   }
 
+  /// Lets a user who is awake but has no prayer rug (or no registered barcode
+  /// product nearby) finish with Standing Typing instead of staying stuck.
+  void switchToStandingTyping() {
+    if (state.status == ChallengeStatus.verifying ||
+        state.status == ChallengeStatus.verified) {
+      return;
+    }
+    _safeEmit(
+      state.copyWith(
+        mode: ChallengeMode.standingTyping,
+        status: ChallengeStatus.initial,
+        rejectionMessage: null,
+        failure: null,
+      ),
+    );
+  }
+
   /// Marks the camera as unavailable and switches directly to Standing Typing.
   Future<void> reportCameraUnavailable() async {
     if (isClosed) return;

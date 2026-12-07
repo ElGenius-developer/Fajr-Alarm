@@ -115,6 +115,38 @@ void main() {
     expect(textField.contextMenuBuilder, isNull);
   });
 
+  testWidgets('no-rug button moves the photo challenge to typing', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildTestablePage());
+    await tester.pumpAndSettle();
+
+    await tester.tap(
+      find.byKey(const Key('challenge_switch_to_typing_button')),
+    );
+    await tester.pumpAndSettle();
+
+    expect(cubit.state.mode, ChallengeMode.standingTyping);
+    expect(find.byKey(const Key('challenge_typing_field')), findsOneWidget);
+  });
+
+  testWidgets('typing field names the first wrong word while typing', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildTestablePage());
+    await tester.pumpAndSettle();
+    cubit.switchToStandingTyping();
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('challenge_typing_field')),
+      'SubhanAllah wa bihamdihi, SubhanAlah ',
+    );
+    await tester.pump();
+
+    expect(find.textContaining('Word 4 is wrong'), findsOneWidget);
+  });
+
   testWidgets(
     'torch toggle updates isTorchOn and offline fallback renders scanner',
     (WidgetTester tester) async {

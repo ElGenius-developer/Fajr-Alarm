@@ -287,5 +287,20 @@
   "settingsEditLocationMethodButton": "تعديل المدينة والإحداثيات وطريقة الحساب",
   "settingsPermissionsTitle": "حالة صلاحيات النظام الإلزامية",
   "settingsVacationDeactivateButton": "إنهاء وضع الإجازة الآن",
-  "settingsAlarmAndLocationSavedMessage": "تم حفظ إعدادات المنبه والموقع."
+  "settingsAlarmAndLocationSavedMessage": "تم حفظ إعدادات المنبه والموقع.",
+  "onboardingPermNotificationsTitle": "الإشعارات",
+  "onboardingPermNotificationsDesc": "بدونها لا تظهر شاشة المنبه عند الرنين، ويرن الصوت فقط.",
+  "challengeSwitchToTyping": "لا توجد سجادة؟ أكمل بتحدي الكتابة",
+  "challengeTypingWrongWord": "خطأ في الكلمة رقم {position}: المطلوب «{expected}»",
+  "challengeTiltOutOfRange": "أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.",
+  "@challengeTypingWrongWord": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "expected": {
+        "type": "String"
+      }
+    }
+  }
 }

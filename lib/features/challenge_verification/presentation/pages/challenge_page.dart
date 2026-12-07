@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:camera/camera.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
+import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/widgets/foss_barcode_scanner.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/adhkar_text_matcher.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -227,6 +229,7 @@ class _ChallengePageState extends State<ChallengePage> {
                         cameraInitialized: _cameraInitialized,
                         cameraPreviewOverride: widget.cameraPreviewOverride,
                         onCapture: _captureAndSubmitPhoto,
+                        onSwitchToTyping: _switchToTyping,
                       ),
                       ChallengeMode.bathroomBarcode => _BathroomBarcodeView(
                         l10n: l10n,
@@ -240,6 +243,7 @@ class _ChallengePageState extends State<ChallengePage> {
                         onBarcodeDetected: (String code) {
                           context.read<ChallengeCubit>().submitBarcode(code);
                         },
+                        onSwitchToTyping: _switchToTyping,
                       ),
                       ChallengeMode.standingTyping => _StandingTypingView(
                         l10n: l10n,
@@ -256,10 +260,22 @@ class _ChallengePageState extends State<ChallengePage> {
     );
   }
 
+  void _switchToTyping() {
+    context.read<ChallengeCubit>().switchToStandingTyping();
+  }
+
+  // Failure messages are English developer text; only Gemini's own rejection
+  // reason (requested in the user's locale) is safe to show as-is.
   String _resolveRejectionMessage(AppLocalizations l10n, ChallengeState state) {
-    final String? custom = state.rejectionMessage;
-    if (custom != null && custom.trim().isNotEmpty) {
-      return custom;
+    if (state.failure is SensorFailure) {
+      return l10n.challengeTiltOutOfRange;
+    }
+    final String? geminiReason = state.verificationResult?.rejectionReason;
+    if (state.mode == ChallengeMode.photoVision &&
+        state.failure == null &&
+        geminiReason != null &&
+        geminiReason.trim().isNotEmpty) {
+      return geminiReason;
     }
     return switch (state.mode) {
       ChallengeMode.photoVision => l10n.challengeRejectedDefault,
@@ -391,6 +407,7 @@ class _PhotoVisionView extends StatelessWidget {
     required this.cameraInitialized,
     required this.cameraPreviewOverride,
     required this.onCapture,
+    required this.onSwitchToTyping,
   });
 
   final AppLocalizations l10n;
@@ -399,6 +416,7 @@ class _PhotoVisionView extends StatelessWidget {
   final bool cameraInitialized;
   final Widget? cameraPreviewOverride;
   final VoidCallback onCapture;
+  final VoidCallback onSwitchToTyping;
 
   @override
   Widget build(BuildContext context) {
@@ -493,6 +511,12 @@ class _PhotoVisionView extends StatelessWidget {
                 : l10n.challengeCapturePhoto,
           ),
         ),
+        _SwitchToTypingButton(
+          label: l10n.challengeSwitchToTyping,
+          onPressed: state.status == ChallengeStatus.verifying
+              ? null
+              : onSwitchToTyping,
+        ),
       ],
     );
   }
@@ -549,6 +573,7 @@ class _BathroomBarcodeView extends StatefulWidget {
     required this.scannerOverride,
     required this.onControllerCreated,
     required this.onBarcodeDetected,
+    required this.onSwitchToTyping,
     this.waitBeforeInit,
   });
 
@@ -557,6 +582,7 @@ class _BathroomBarcodeView extends StatefulWidget {
   final Widget? scannerOverride;
   final ValueChanged<FossBarcodeScannerController?> onControllerCreated;
   final ValueChanged<String> onBarcodeDetected;
+  final VoidCallback onSwitchToTyping;
   final Future<void>? waitBeforeInit;
 
   @override
@@ -608,7 +634,33 @@ class _BathroomBarcodeViewState extends State<_BathroomBarcodeView> {
                 ),
           ),
         ),
+        _SwitchToTypingButton(
+          label: widget.l10n.challengeSwitchToTyping,
+          onPressed: widget.state.status == ChallengeStatus.verifying
+              ? null
+              : widget.onSwitchToTyping,
+        ),
       ],
+    );
+  }
+}
+
+class _SwitchToTypingButton extends StatelessWidget {
+  const _SwitchToTypingButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: 8),
+      child: TextButton.icon(
+        key: const Key('challenge_switch_to_typing_button'),
+        onPressed: onPressed,
+        icon: const Icon(Icons.keyboard_alt_outlined),
+        label: Text(label),
+      ),
     );
   }
 }
@@ -624,6 +676,18 @@ class _StandingTypingView extends StatelessWidget {
     final bool canSubmit =
         (state.tiltReading?.isWithinStandingRange ?? false) &&
         state.status != ChallengeStatus.verifying;
+    final int? wrongWordIndex = AdhkarTextMatcher.firstWrongWordIndex(
+      typed: state.typedText,
+      expected: state.typingPrompt,
+    );
+    final List<String> promptWords = state.typingPrompt.split(RegExp(r'\s+'));
+    final String? typingError =
+        wrongWordIndex != null && wrongWordIndex < promptWords.length
+        ? l10n.challengeTypingWrongWord(
+            wrongWordIndex + 1,
+            promptWords[wrongWordIndex],
+          )
+        : null;
 
     return SingleChildScrollView(
       child: Column(
@@ -657,8 +721,11 @@ class _StandingTypingView extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           TextField(
+            key: const Key('challenge_typing_field'),
             enableInteractiveSelection: false,
             contextMenuBuilder: null,
+            autocorrect: false,
+            enableSuggestions: false,
             maxLines: 4,
             onChanged: (String value) {
               context.read<ChallengeCubit>().updateTypedText(value);
@@ -669,6 +736,7 @@ class _StandingTypingView extends StatelessWidget {
                 state.typedText.length,
                 120,
               ),
+              errorText: typingError,
             ),
           ),
           const SizedBox(height: 16),

@@ -40,6 +40,7 @@ final class MethodChannelOnboardingPermissionsDataSource
       batteryOptimizationIgnored: raw['batteryOptimizationIgnored'] == true,
       cameraGranted: raw['cameraGranted'] == true,
       alarmPermissionGranted: raw['alarmPermissionGranted'] == true,
+      notificationsGranted: raw['notificationsGranted'] == true,
     );
   }
 }

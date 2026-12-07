@@ -763,6 +763,7 @@ final class AlarmKitManager {
       "batteryOptimizationIgnored": true,
       "cameraGranted": cameraGranted,
       "alarmPermissionGranted": alarmGranted,
+      "notificationsGranted": true,
     ]
   }
 }

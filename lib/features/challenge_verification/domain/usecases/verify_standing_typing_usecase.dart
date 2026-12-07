@@ -1,9 +1,11 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/adhkar_text_matcher.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// Verifies the 120-character Standing Typing Challenge with 0 errors and
+/// Verifies the 120-character Standing Typing Challenge with 0 word errors
+/// (see [AdhkarTextMatcher] for the keyboard differences it tolerates) and
 /// an active standing tilt angle (-15° to 25°).
 class VerifyStandingTypingUseCase {
   const VerifyStandingTypingUseCase(this._repository);
@@ -39,7 +41,10 @@ class VerifyStandingTypingUseCase {
         );
       }
 
-      if (typedText.length != requiredLength || typedText != expectedText) {
+      if (!AdhkarTextMatcher.matches(
+        typed: typedText,
+        expected: expectedText,
+      )) {
         return const Right(false);
       }
 

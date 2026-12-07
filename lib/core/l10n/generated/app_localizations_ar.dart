@@ -738,4 +738,23 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get settingsAlarmAndLocationSavedMessage =>
       'تم حفظ إعدادات المنبه والموقع.';
+
+  @override
+  String get onboardingPermNotificationsTitle => 'الإشعارات';
+
+  @override
+  String get onboardingPermNotificationsDesc =>
+      'بدونها لا تظهر شاشة المنبه عند الرنين، ويرن الصوت فقط.';
+
+  @override
+  String get challengeSwitchToTyping => 'لا توجد سجادة؟ أكمل بتحدي الكتابة';
+
+  @override
+  String challengeTypingWrongWord(int position, String expected) {
+    return 'خطأ في الكلمة رقم $position: المطلوب «$expected»';
+  }
+
+  @override
+  String get challengeTiltOutOfRange =>
+      'أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.';
 }

@@ -742,4 +742,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsAlarmAndLocationSavedMessage =>
       'Alarm and location settings saved.';
+
+  @override
+  String get onboardingPermNotificationsTitle => 'Notifications';
+
+  @override
+  String get onboardingPermNotificationsDesc =>
+      'Without them the alarm screen never appears when it rings; only the sound plays.';
+
+  @override
+  String get challengeSwitchToTyping =>
+      'No prayer rug? Finish with the typing challenge';
+
+  @override
+  String challengeTypingWrongWord(int position, String expected) {
+    return 'Word $position is wrong: expected “$expected”';
+  }
+
+  @override
+  String get challengeTiltOutOfRange =>
+      'Hold the phone at the standing angle, then try again.';
 }

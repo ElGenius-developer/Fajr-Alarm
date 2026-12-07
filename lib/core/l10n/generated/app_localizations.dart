@@ -1411,6 +1411,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Alarm and location settings saved.'**
   String get settingsAlarmAndLocationSavedMessage;
+
+  /// No description provided for @onboardingPermNotificationsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get onboardingPermNotificationsTitle;
+
+  /// No description provided for @onboardingPermNotificationsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Without them the alarm screen never appears when it rings; only the sound plays.'**
+  String get onboardingPermNotificationsDesc;
+
+  /// No description provided for @challengeSwitchToTyping.
+  ///
+  /// In en, this message translates to:
+  /// **'No prayer rug? Finish with the typing challenge'**
+  String get challengeSwitchToTyping;
+
+  /// No description provided for @challengeTypingWrongWord.
+  ///
+  /// In en, this message translates to:
+  /// **'Word {position} is wrong: expected “{expected}”'**
+  String challengeTypingWrongWord(int position, String expected);
+
+  /// No description provided for @challengeTiltOutOfRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone at the standing angle, then try again.'**
+  String get challengeTiltOutOfRange;
 }
 
 class _AppLocalizationsDelegate

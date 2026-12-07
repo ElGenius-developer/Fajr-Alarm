@@ -201,6 +201,28 @@ void main() {
     });
 
     test(
+      'accepts typing that differs from the prompt only in hamza on alef',
+      () async {
+        const String prompt =
+            'سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه '
+            'لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله';
+        final String typed = prompt.replaceAll('أ', 'ا').replaceAll('إ', 'ا');
+        when(() => repository.getCurrentTiltAngle())
+            .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(10.0)));
+        when(
+          () => repository.verifyStandingTyping(
+            typedText: typed,
+            expectedText: prompt,
+          ),
+        ).thenAnswer((_) async => const Right(true));
+
+        final result = await useCase(typedText: typed, expectedText: prompt);
+
+        expect(result, const Right<Failure, bool>(true));
+      },
+    );
+
+    test(
       'returns Right(true) on exact 120-char match with valid tilt',
       () async {
         when(() => repository.getCurrentTiltAngle())

@@ -297,7 +297,7 @@ as bool,
 /// @nodoc
 mixin _$PermissionsGateStatus {
 
- bool get fullScreenIntentGranted; bool get batteryOptimizationIgnored; bool get cameraGranted; bool get alarmPermissionGranted;
+ bool get fullScreenIntentGranted; bool get batteryOptimizationIgnored; bool get cameraGranted; bool get alarmPermissionGranted; bool get notificationsGranted;
 /// Create a copy of PermissionsGateStatus
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -309,20 +309,20 @@ $PermissionsGateStatusCopyWith<PermissionsGateStatus> get copyWith => _$Permissi
 @override
 bool operator ==(Object other) {
   final _this = this as PermissionsGateStatus;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PermissionsGateStatus&&(identical(other.fullScreenIntentGranted, _this.fullScreenIntentGranted) || other.fullScreenIntentGranted == _this.fullScreenIntentGranted)&&(identical(other.batteryOptimizationIgnored, _this.batteryOptimizationIgnored) || other.batteryOptimizationIgnored == _this.batteryOptimizationIgnored)&&(identical(other.cameraGranted, _this.cameraGranted) || other.cameraGranted == _this.cameraGranted)&&(identical(other.alarmPermissionGranted, _this.alarmPermissionGranted) || other.alarmPermissionGranted == _this.alarmPermissionGranted));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PermissionsGateStatus&&(identical(other.fullScreenIntentGranted, _this.fullScreenIntentGranted) || other.fullScreenIntentGranted == _this.fullScreenIntentGranted)&&(identical(other.batteryOptimizationIgnored, _this.batteryOptimizationIgnored) || other.batteryOptimizationIgnored == _this.batteryOptimizationIgnored)&&(identical(other.cameraGranted, _this.cameraGranted) || other.cameraGranted == _this.cameraGranted)&&(identical(other.alarmPermissionGranted, _this.alarmPermissionGranted) || other.alarmPermissionGranted == _this.alarmPermissionGranted)&&(identical(other.notificationsGranted, _this.notificationsGranted) || other.notificationsGranted == _this.notificationsGranted));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PermissionsGateStatus;
-  return Object.hash(runtimeType,_this.fullScreenIntentGranted,_this.batteryOptimizationIgnored,_this.cameraGranted,_this.alarmPermissionGranted);
+  return Object.hash(runtimeType,_this.fullScreenIntentGranted,_this.batteryOptimizationIgnored,_this.cameraGranted,_this.alarmPermissionGranted,_this.notificationsGranted);
 }
 
 @override
 String toString() {
   final _this = this as PermissionsGateStatus;
-  return 'PermissionsGateStatus(fullScreenIntentGranted: ${_this.fullScreenIntentGranted}, batteryOptimizationIgnored: ${_this.batteryOptimizationIgnored}, cameraGranted: ${_this.cameraGranted}, alarmPermissionGranted: ${_this.alarmPermissionGranted})';
+  return 'PermissionsGateStatus(fullScreenIntentGranted: ${_this.fullScreenIntentGranted}, batteryOptimizationIgnored: ${_this.batteryOptimizationIgnored}, cameraGranted: ${_this.cameraGranted}, alarmPermissionGranted: ${_this.alarmPermissionGranted}, notificationsGranted: ${_this.notificationsGranted})';
 }
 
 
@@ -333,7 +333,7 @@ abstract mixin class $PermissionsGateStatusCopyWith<$Res>  {
   factory $PermissionsGateStatusCopyWith(PermissionsGateStatus value, $Res Function(PermissionsGateStatus) _then) = _$PermissionsGateStatusCopyWithImpl;
 @useResult
 $Res call({
- bool fullScreenIntentGranted, bool batteryOptimizationIgnored, bool cameraGranted, bool alarmPermissionGranted
+ bool fullScreenIntentGranted, bool batteryOptimizationIgnored, bool cameraGranted, bool alarmPermissionGranted, bool notificationsGranted
 });
 
 
@@ -350,12 +350,13 @@ class _$PermissionsGateStatusCopyWithImpl<$Res>
 
 /// Create a copy of PermissionsGateStatus
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? fullScreenIntentGranted = null,Object? batteryOptimizationIgnored = null,Object? cameraGranted = null,Object? alarmPermissionGranted = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? fullScreenIntentGranted = null,Object? batteryOptimizationIgnored = null,Object? cameraGranted = null,Object? alarmPermissionGranted = null,Object? notificationsGranted = null,}) {
   return _then(PermissionsGateStatus(
 fullScreenIntentGranted: null == fullScreenIntentGranted ? _self.fullScreenIntentGranted : fullScreenIntentGranted // ignore: cast_nullable_to_non_nullable
 as bool,batteryOptimizationIgnored: null == batteryOptimizationIgnored ? _self.batteryOptimizationIgnored : batteryOptimizationIgnored // ignore: cast_nullable_to_non_nullable
 as bool,cameraGranted: null == cameraGranted ? _self.cameraGranted : cameraGranted // ignore: cast_nullable_to_non_nullable
 as bool,alarmPermissionGranted: null == alarmPermissionGranted ? _self.alarmPermissionGranted : alarmPermissionGranted // ignore: cast_nullable_to_non_nullable
+as bool,notificationsGranted: null == notificationsGranted ? _self.notificationsGranted : notificationsGranted // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }
@@ -438,10 +439,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool fullScreenIntentGranted,  bool batteryOptimizationIgnored,  bool cameraGranted,  bool alarmPermissionGranted)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool fullScreenIntentGranted,  bool batteryOptimizationIgnored,  bool cameraGranted,  bool alarmPermissionGranted,  bool notificationsGranted)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PermissionsGateStatus() when $default != null:
-return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_that.cameraGranted,_that.alarmPermissionGranted);case _:
+return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_that.cameraGranted,_that.alarmPermissionGranted,_that.notificationsGranted);case _:
   return orElse();
 
 }
@@ -459,10 +460,10 @@ return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool fullScreenIntentGranted,  bool batteryOptimizationIgnored,  bool cameraGranted,  bool alarmPermissionGranted)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool fullScreenIntentGranted,  bool batteryOptimizationIgnored,  bool cameraGranted,  bool alarmPermissionGranted,  bool notificationsGranted)  $default,) {final _that = this;
 switch (_that) {
 case _PermissionsGateStatus():
-return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_that.cameraGranted,_that.alarmPermissionGranted);}
+return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_that.cameraGranted,_that.alarmPermissionGranted,_that.notificationsGranted);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -476,10 +477,10 @@ return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool fullScreenIntentGranted,  bool batteryOptimizationIgnored,  bool cameraGranted,  bool alarmPermissionGranted)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool fullScreenIntentGranted,  bool batteryOptimizationIgnored,  bool cameraGranted,  bool alarmPermissionGranted,  bool notificationsGranted)?  $default,) {final _that = this;
 switch (_that) {
 case _PermissionsGateStatus() when $default != null:
-return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_that.cameraGranted,_that.alarmPermissionGranted);case _:
+return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_that.cameraGranted,_that.alarmPermissionGranted,_that.notificationsGranted);case _:
   return null;
 
 }
@@ -491,13 +492,14 @@ return $default(_that.fullScreenIntentGranted,_that.batteryOptimizationIgnored,_
 
 
 class _PermissionsGateStatus extends PermissionsGateStatus {
-  const _PermissionsGateStatus({this.fullScreenIntentGranted = false, this.batteryOptimizationIgnored = false, this.cameraGranted = false, this.alarmPermissionGranted = false}): super._();
+  const _PermissionsGateStatus({this.fullScreenIntentGranted = false, this.batteryOptimizationIgnored = false, this.cameraGranted = false, this.alarmPermissionGranted = false, this.notificationsGranted = false}): super._();
   
 
 @override@JsonKey() final  bool fullScreenIntentGranted;
 @override@JsonKey() final  bool batteryOptimizationIgnored;
 @override@JsonKey() final  bool cameraGranted;
 @override@JsonKey() final  bool alarmPermissionGranted;
+@override@JsonKey() final  bool notificationsGranted;
 
 /// Create a copy of PermissionsGateStatus
 /// with the given fields replaced by the non-null parameter values.
@@ -509,18 +511,18 @@ _$PermissionsGateStatusCopyWith<_PermissionsGateStatus> get copyWith => __$Permi
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PermissionsGateStatus&&(identical(other.fullScreenIntentGranted, fullScreenIntentGranted) || other.fullScreenIntentGranted == fullScreenIntentGranted)&&(identical(other.batteryOptimizationIgnored, batteryOptimizationIgnored) || other.batteryOptimizationIgnored == batteryOptimizationIgnored)&&(identical(other.cameraGranted, cameraGranted) || other.cameraGranted == cameraGranted)&&(identical(other.alarmPermissionGranted, alarmPermissionGranted) || other.alarmPermissionGranted == alarmPermissionGranted));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PermissionsGateStatus&&(identical(other.fullScreenIntentGranted, fullScreenIntentGranted) || other.fullScreenIntentGranted == fullScreenIntentGranted)&&(identical(other.batteryOptimizationIgnored, batteryOptimizationIgnored) || other.batteryOptimizationIgnored == batteryOptimizationIgnored)&&(identical(other.cameraGranted, cameraGranted) || other.cameraGranted == cameraGranted)&&(identical(other.alarmPermissionGranted, alarmPermissionGranted) || other.alarmPermissionGranted == alarmPermissionGranted)&&(identical(other.notificationsGranted, notificationsGranted) || other.notificationsGranted == notificationsGranted));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,fullScreenIntentGranted,batteryOptimizationIgnored,cameraGranted,alarmPermissionGranted);
+    return Object.hash(runtimeType,fullScreenIntentGranted,batteryOptimizationIgnored,cameraGranted,alarmPermissionGranted,notificationsGranted);
 }
 
 @override
 String toString() {
-    return 'PermissionsGateStatus(fullScreenIntentGranted: $fullScreenIntentGranted, batteryOptimizationIgnored: $batteryOptimizationIgnored, cameraGranted: $cameraGranted, alarmPermissionGranted: $alarmPermissionGranted)';
+    return 'PermissionsGateStatus(fullScreenIntentGranted: $fullScreenIntentGranted, batteryOptimizationIgnored: $batteryOptimizationIgnored, cameraGranted: $cameraGranted, alarmPermissionGranted: $alarmPermissionGranted, notificationsGranted: $notificationsGranted)';
 }
 
 
@@ -531,7 +533,7 @@ abstract mixin class _$PermissionsGateStatusCopyWith<$Res> implements $Permissio
   factory _$PermissionsGateStatusCopyWith(_PermissionsGateStatus value, $Res Function(_PermissionsGateStatus) _then) = __$PermissionsGateStatusCopyWithImpl;
 @override @useResult
 $Res call({
- bool fullScreenIntentGranted, bool batteryOptimizationIgnored, bool cameraGranted, bool alarmPermissionGranted
+ bool fullScreenIntentGranted, bool batteryOptimizationIgnored, bool cameraGranted, bool alarmPermissionGranted, bool notificationsGranted
 });
 
 
@@ -548,12 +550,13 @@ class __$PermissionsGateStatusCopyWithImpl<$Res>
 
 /// Create a copy of PermissionsGateStatus
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? fullScreenIntentGranted = null,Object? batteryOptimizationIgnored = null,Object? cameraGranted = null,Object? alarmPermissionGranted = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? fullScreenIntentGranted = null,Object? batteryOptimizationIgnored = null,Object? cameraGranted = null,Object? alarmPermissionGranted = null,Object? notificationsGranted = null,}) {
   return _then(_PermissionsGateStatus(
 fullScreenIntentGranted: null == fullScreenIntentGranted ? _self.fullScreenIntentGranted : fullScreenIntentGranted // ignore: cast_nullable_to_non_nullable
 as bool,batteryOptimizationIgnored: null == batteryOptimizationIgnored ? _self.batteryOptimizationIgnored : batteryOptimizationIgnored // ignore: cast_nullable_to_non_nullable
 as bool,cameraGranted: null == cameraGranted ? _self.cameraGranted : cameraGranted // ignore: cast_nullable_to_non_nullable
 as bool,alarmPermissionGranted: null == alarmPermissionGranted ? _self.alarmPermissionGranted : alarmPermissionGranted // ignore: cast_nullable_to_non_nullable
+as bool,notificationsGranted: null == notificationsGranted ? _self.notificationsGranted : notificationsGranted // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
 }

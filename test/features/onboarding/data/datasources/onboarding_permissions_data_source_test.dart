@@ -30,6 +30,7 @@ void main() {
             'batteryOptimizationIgnored': true,
             'cameraGranted': true,
             'alarmPermissionGranted': true,
+            'notificationsGranted': true,
           };
         });
 
