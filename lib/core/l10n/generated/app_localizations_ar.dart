@@ -336,7 +336,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get challengeTypingInstruction =>
-      'احمل الهاتف بزاوية الوقوف (-15° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.';
+      'احمل الهاتف بزاوية الكتابة (-60° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.';
 
   @override
   String challengeTypingCounter(int current, int target) {
@@ -761,4 +761,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get challengeTypingExtraWords =>
       'كتبت كلمات زيادة بعد نهاية النص، امسحها.';
+
+  @override
+  String challengeTypingTiltInvalid(String degrees) {
+    return 'اضبط زاوية الهاتف بين -60° و 25° (الحالية: $degrees°)';
+  }
 }

@@ -338,7 +338,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get challengeTypingInstruction =>
-      'Hold your phone at a standing angle (-15° to 25°) and type the 120-character text exactly without pasting.';
+      'Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.';
 
   @override
   String challengeTypingCounter(int current, int target) {
@@ -766,4 +766,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get challengeTypingExtraWords =>
       'You typed extra words past the end of the text; delete them.';
+
+  @override
+  String challengeTypingTiltInvalid(String degrees) {
+    return 'Hold the phone between -60° and 25° (current: $degrees°)';
+  }
 }

@@ -330,19 +330,32 @@ class _BannerMessage extends StatelessWidget {
 }
 
 class _TiltStatusIndicator extends StatelessWidget {
-  const _TiltStatusIndicator({required this.l10n, required this.reading});
+  const _TiltStatusIndicator({
+    required this.l10n,
+    required this.reading,
+    this.forTyping = false,
+  });
 
   final AppLocalizations l10n;
   final TiltAngleReading? reading;
+  final bool forTyping;
 
   @override
   Widget build(BuildContext context) {
     final tokens = FajrDesignTokens.of(context);
-    final bool valid = reading?.isWithinStandingRange ?? false;
-    final double pitch = reading?.pitchDegrees ?? 0.0;
+    final TiltAngleReading? current = reading;
+    final bool valid =
+        current != null &&
+        (forTyping
+            ? current.isWithinTypingRange
+            : current.isWithinStandingRange);
+    final double minPitch = forTyping
+        ? TiltAngleReading.minValidTypingPitchDegrees
+        : TiltAngleReading.minValidPitchDegrees;
+    final double pitch = current?.pitchDegrees ?? 0.0;
     final String degrees = pitch.toStringAsFixed(0);
-    final double distance = pitch < TiltAngleReading.minValidPitchDegrees
-        ? (TiltAngleReading.minValidPitchDegrees - pitch)
+    final double distance = pitch < minPitch
+        ? (minPitch - pitch)
         : (pitch > TiltAngleReading.maxValidPitchDegrees
               ? (pitch - TiltAngleReading.maxValidPitchDegrees)
               : 0.0);
@@ -376,6 +389,8 @@ class _TiltStatusIndicator extends StatelessWidget {
                 child: Text(
                   valid
                       ? l10n.challengeTiltValid(degrees)
+                      : forTyping
+                      ? l10n.challengeTypingTiltInvalid(degrees)
                       : l10n.challengeTiltInvalid(degrees),
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: tokens.textPrimary),
@@ -674,7 +689,7 @@ class _StandingTypingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool canSubmit =
-        (state.tiltReading?.isWithinStandingRange ?? false) &&
+        (state.tiltReading?.isWithinTypingRange ?? false) &&
         state.status != ChallengeStatus.verifying;
     final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
       typed: state.typedText,
@@ -698,7 +713,11 @@ class _StandingTypingView extends StatelessWidget {
           const SizedBox(height: 8),
           Text(l10n.challengeTypingInstruction),
           const SizedBox(height: 12),
-          _TiltStatusIndicator(l10n: l10n, reading: state.tiltReading),
+          _TiltStatusIndicator(
+            l10n: l10n,
+            reading: state.tiltReading,
+            forTyping: true,
+          ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsetsDirectional.all(14),

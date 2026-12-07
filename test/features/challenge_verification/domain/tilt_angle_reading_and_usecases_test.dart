@@ -174,9 +174,9 @@ void main() {
       },
     );
 
-    test('returns SensorFailure if tilt is outside -15°..25°', () async {
+    test('returns SensorFailure if tilt is steeper than -60°', () async {
       when(() => repository.getCurrentTiltAngle())
-          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-45.0)));
+          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-70.0)));
 
       final result = await useCase(
         typedText: validPrompt,
@@ -221,6 +221,24 @@ void main() {
         expect(result, const Right<Failure, bool>(true));
       },
     );
+
+    test('accepts the natural typing grip at -45°', () async {
+      when(() => repository.getCurrentTiltAngle())
+          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-45.0)));
+      when(
+        () => repository.verifyStandingTyping(
+          typedText: validPrompt,
+          expectedText: validPrompt,
+        ),
+      ).thenAnswer((_) async => const Right(true));
+
+      final result = await useCase(
+        typedText: validPrompt,
+        expectedText: validPrompt,
+      );
+
+      expect(result, const Right<Failure, bool>(true));
+    });
 
     test(
       'returns Right(true) on exact 120-char match with valid tilt',

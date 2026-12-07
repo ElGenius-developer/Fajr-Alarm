@@ -138,7 +138,7 @@
   "challengeBarcodeInstruction": "انهض وامشِ إلى الحمام وامسح باركود المنتج المسجل مسبقاً.",
   "challengeBarcodeMismatch": "الباركود الممسوح لا يطابق المنتج المسجل.",
   "challengeTypingTitle": "تحدي الكتابة واقفاً",
-  "challengeTypingInstruction": "احمل الهاتف بزاوية الوقوف (-15° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.",
+  "challengeTypingInstruction": "احمل الهاتف بزاوية الكتابة (-60° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.",
   "challengeTypingCounter": "{current} / {target}",
   "@challengeTypingCounter": {
     "placeholders": {
@@ -303,5 +303,13 @@
       }
     }
   },
-  "challengeTypingExtraWords": "كتبت كلمات زيادة بعد نهاية النص، امسحها."
+  "challengeTypingExtraWords": "كتبت كلمات زيادة بعد نهاية النص، امسحها.",
+  "challengeTypingTiltInvalid": "اضبط زاوية الهاتف بين -60° و 25° (الحالية: {degrees}°)",
+  "@challengeTypingTiltInvalid": {
+    "placeholders": {
+      "degrees": {
+        "type": "String"
+      }
+    }
+  }
 }

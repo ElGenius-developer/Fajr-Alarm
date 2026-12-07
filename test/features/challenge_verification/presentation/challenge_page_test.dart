@@ -130,6 +130,28 @@ void main() {
     expect(find.byKey(const Key('challenge_typing_field')), findsOneWidget);
   });
 
+  testWidgets('typing submit is enabled at -45° where the photo is not', (
+    WidgetTester tester,
+  ) async {
+    await tester.pumpWidget(buildTestablePage());
+    await tester.pumpAndSettle();
+    tiltController.add(Right(TiltAngleReading.fromPitch(-45.0)));
+    await tester.pump(Duration.zero);
+    await tester.pump();
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
+
+    cubit.switchToStandingTyping();
+    await tester.pumpAndSettle();
+
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
+  });
+
   testWidgets('typing field names the first wrong word while typing', (
     WidgetTester tester,
   ) async {

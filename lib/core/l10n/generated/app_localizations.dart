@@ -677,7 +677,7 @@ abstract class AppLocalizations {
   /// No description provided for @challengeTypingInstruction.
   ///
   /// In en, this message translates to:
-  /// **'Hold your phone at a standing angle (-15° to 25°) and type the 120-character text exactly without pasting.'**
+  /// **'Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.'**
   String get challengeTypingInstruction;
 
   /// No description provided for @challengeTypingCounter.
@@ -1447,6 +1447,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You typed extra words past the end of the text; delete them.'**
   String get challengeTypingExtraWords;
+
+  /// No description provided for @challengeTypingTiltInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold the phone between -60° and 25° (current: {degrees}°)'**
+  String challengeTypingTiltInvalid(String degrees);
 }
 
 class _AppLocalizationsDelegate

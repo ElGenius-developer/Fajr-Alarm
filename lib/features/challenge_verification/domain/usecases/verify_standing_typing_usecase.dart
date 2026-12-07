@@ -6,7 +6,7 @@ import 'package:fpdart/fpdart.dart';
 
 /// Verifies the 120-character Standing Typing Challenge with 0 word errors
 /// (see [AdhkarTextMatcher] for the keyboard differences it tolerates) and
-/// an active standing tilt angle (-15° to 25°).
+/// a typing tilt angle (-60° to 25°).
 class VerifyStandingTypingUseCase {
   const VerifyStandingTypingUseCase(this._repository);
 
@@ -32,11 +32,11 @@ class VerifyStandingTypingUseCase {
     return tiltResult.fold((Failure failure) async => Left(failure), (
       TiltAngleReading reading,
     ) async {
-      if (!reading.isWithinStandingRange) {
+      if (!reading.isWithinTypingRange) {
         return Left(
           Failure.sensor(
             message:
-                'Standing tilt out of range (${reading.pitchDegrees.toStringAsFixed(1)}°).',
+                'Typing tilt out of range (${reading.pitchDegrees.toStringAsFixed(1)}°).',
           ),
         );
       }

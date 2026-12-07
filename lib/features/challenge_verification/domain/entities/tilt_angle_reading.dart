@@ -14,10 +14,18 @@ sealed class TiltAngleReading with _$TiltAngleReading {
   /// Maximum valid standing pitch angle in degrees.
   static const double maxValidPitchDegrees = 25.0;
 
+  /// Typing needs the screen tilted toward the face, so Standing Typing
+  /// accepts down to -60° while the photo challenge keeps -15°.
+  static const double minValidTypingPitchDegrees = -60.0;
+
   const factory TiltAngleReading({
     required double pitchDegrees,
     required bool isWithinStandingRange,
   }) = _TiltAngleReading;
+
+  bool get isWithinTypingRange =>
+      pitchDegrees >= minValidTypingPitchDegrees &&
+      pitchDegrees <= maxValidPitchDegrees;
 
   /// Creates a [TiltAngleReading] and evaluates whether [pitchDegrees] falls
   /// within the required standing range (`-15°` to `25°` inclusive).
