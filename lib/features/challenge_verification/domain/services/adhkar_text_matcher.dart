@@ -33,10 +33,10 @@ abstract final class AdhkarTextMatcher {
     return normalize(typed) == normalize(expected);
   }
 
-  /// Zero-based index of the first typed word that cannot lead to [expected],
-  /// or `null` while everything typed so far is correct. The last word may
-  /// still be in progress, so it only has to be a prefix of the expected one.
-  static int? firstWrongWordIndex({
+  /// The first typed word that cannot lead to [expected], or `null` while
+  /// everything typed so far is correct. The last word may still be in
+  /// progress, so it only has to be a prefix of the expected one.
+  static TypingMistake? firstMistake({
     required String typed,
     required String expected,
   }) {
@@ -46,12 +46,19 @@ abstract final class AdhkarTextMatcher {
         typed.isNotEmpty && !_trailingWhitespace.hasMatch(typed);
 
     for (int i = 0; i < typedWords.length; i++) {
-      if (i >= expectedWords.length) return i;
+      if (i >= expectedWords.length) {
+        return TypingMistake(wordNumber: i + 1, expectedWord: null);
+      }
       final bool isLast = i == typedWords.length - 1;
       final bool ok = isLast && lastWordInProgress
           ? expectedWords[i].startsWith(typedWords[i])
           : expectedWords[i] == typedWords[i];
-      if (!ok) return i;
+      if (!ok) {
+        return TypingMistake(
+          wordNumber: i + 1,
+          expectedWord: _displayWords(expected)[i],
+        );
+      }
     }
     return null;
   }
@@ -60,4 +67,23 @@ abstract final class AdhkarTextMatcher {
     final String normalized = normalize(text);
     return normalized.isEmpty ? const <String>[] : normalized.split(' ');
   }
+
+  // Split on the same separators as [normalize] so index i here is the
+  // original spelling of normalized word i (e.g. "al-Azeem" is two words).
+  static List<String> _displayWords(String text) {
+    return text
+        .replaceAll(_invisibleMarks, '')
+        .split(RegExp('(?:${_punctuation.pattern}|\\s)+'))
+        .where((String word) => word.isNotEmpty)
+        .toList();
+  }
+}
+
+/// A word the user got wrong. [expectedWord] is `null` when the user typed
+/// past the end of the prompt.
+final class TypingMistake {
+  const TypingMistake({required this.wordNumber, required this.expectedWord});
+
+  final int wordNumber;
+  final String? expectedWord;
 }

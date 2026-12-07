@@ -32,17 +32,26 @@ class MainActivity : FlutterActivity() {
         super.onCreate(savedInstanceState)
         setShowWhenLocked(true)
         setTurnScreenOn(true)
+        val launchedByAlarm = isAlarmLaunch(intent)
         captureAlarmTrigger(intent, forwardImmediately = false)
-        if (savedInstanceState == null) {
+        if (savedInstanceState == null && !launchedByAlarm) {
             requestNotificationPermissionIfMissing()
         }
     }
 
+    private fun isAlarmLaunch(intent: Intent?): Boolean {
+        return AlarmForegroundService.isRinging ||
+            intent?.getBooleanExtra(AlarmForegroundService.EXTRA_ALARM_RINGING, false) == true
+    }
+
     // Without POST_NOTIFICATIONS (Android 13+) the ringing notification and its
     // full-screen intent are suppressed, so the alarm plays with no UI at all.
-    // Asked on launch too, because users who finished onboarding before this
-    // permission was added never pass through the gate again.
+    // Asked on launch because users who finished onboarding before this
+    // permission was added never pass through the gate again. A scheduled
+    // alarm means onboarding is done, so new users are asked in the gate only.
+    // A denial here is left alone; the settings permission card shows the gap.
     private fun requestNotificationPermissionIfMissing() {
+        if (AlarmStorage.loadAlarm(applicationContext) == null) return
         val missing = OnboardingPermissionsPlugin.missingRuntimePermissions(this)
             .filter { it != Manifest.permission.CAMERA }
         if (missing.isNotEmpty()) {

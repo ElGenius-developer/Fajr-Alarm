@@ -340,5 +340,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "challengeTypingExtraWords": "You typed extra words past the end of the text; delete them."
 }

@@ -762,4 +762,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get challengeTiltOutOfRange =>
       'Hold the phone at the standing angle, then try again.';
+
+  @override
+  String get challengeTypingExtraWords =>
+      'You typed extra words past the end of the text; delete them.';
 }

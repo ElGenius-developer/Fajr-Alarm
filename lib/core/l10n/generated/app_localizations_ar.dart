@@ -757,4 +757,8 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get challengeTiltOutOfRange =>
       'أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.';
+
+  @override
+  String get challengeTypingExtraWords =>
+      'كتبت كلمات زيادة بعد نهاية النص، امسحها.';
 }

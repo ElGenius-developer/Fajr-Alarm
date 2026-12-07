@@ -48,10 +48,10 @@ void main() {
     });
   });
 
-  group('AdhkarTextMatcher.firstWrongWordIndex', () {
+  group('AdhkarTextMatcher.firstMistake', () {
     test('reports nothing while the last word is still being typed', () {
       expect(
-        AdhkarTextMatcher.firstWrongWordIndex(
+        AdhkarTextMatcher.firstMistake(
           typed: 'سبحان الله وبح',
           expected: arabicPrompt,
         ),
@@ -59,25 +59,34 @@ void main() {
       );
     });
 
-    test('points at the first finished word that is wrong', () {
-      expect(
-        AdhkarTextMatcher.firstWrongWordIndex(
-          typed: 'سبحان اللة وبحمده سبحن الله ',
-          expected: arabicPrompt,
-        ),
-        3,
-        reason: 'word 1 uses taa marbuta for haa and still counts as correct',
+    test('names the first finished word that is wrong', () {
+      final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
+        typed: 'سبحان اللة وبحمده سبحن الله ',
+        expected: arabicPrompt,
       );
+
+      expect(mistake?.wordNumber, 4, reason: 'word 2 only swaps ة for ه');
+      expect(mistake?.expectedWord, 'سبحان');
+    });
+
+    test('shows the original spelling of a word after a hyphenated one', () {
+      final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
+        typed: 'Astaghfirullah al Azeem wa atubu ilaihi ',
+        expected: 'Astaghfirullah al-Azeem wa atubu ilayhi, La ilaha',
+      );
+
+      expect(mistake?.wordNumber, 6);
+      expect(mistake?.expectedWord, 'ilayhi');
     });
 
     test('flags extra words typed after the prompt ends', () {
-      expect(
-        AdhkarTextMatcher.firstWrongWordIndex(
-          typed: 'one two three',
-          expected: 'one two',
-        ),
-        2,
+      final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
+        typed: 'one two three',
+        expected: 'one two',
       );
+
+      expect(mistake?.wordNumber, 3);
+      expect(mistake?.expectedWord, isNull);
     });
   });
 }

@@ -676,18 +676,16 @@ class _StandingTypingView extends StatelessWidget {
     final bool canSubmit =
         (state.tiltReading?.isWithinStandingRange ?? false) &&
         state.status != ChallengeStatus.verifying;
-    final int? wrongWordIndex = AdhkarTextMatcher.firstWrongWordIndex(
+    final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
       typed: state.typedText,
       expected: state.typingPrompt,
     );
-    final List<String> promptWords = state.typingPrompt.split(RegExp(r'\s+'));
-    final String? typingError =
-        wrongWordIndex != null && wrongWordIndex < promptWords.length
-        ? l10n.challengeTypingWrongWord(
-            wrongWordIndex + 1,
-            promptWords[wrongWordIndex],
-          )
-        : null;
+    final String? typingError = switch (mistake) {
+      null => null,
+      TypingMistake(:final String expectedWord, :final int wordNumber) =>
+        l10n.challengeTypingWrongWord(wordNumber, expectedWord),
+      TypingMistake() => l10n.challengeTypingExtraWords,
+    };
 
     return SingleChildScrollView(
       child: Column(

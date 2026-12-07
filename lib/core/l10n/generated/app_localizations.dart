@@ -1441,6 +1441,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hold the phone at the standing angle, then try again.'**
   String get challengeTiltOutOfRange;
+
+  /// No description provided for @challengeTypingExtraWords.
+  ///
+  /// In en, this message translates to:
+  /// **'You typed extra words past the end of the text; delete them.'**
+  String get challengeTypingExtraWords;
 }
 
 class _AppLocalizationsDelegate
