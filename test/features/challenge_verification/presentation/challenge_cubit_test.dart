@@ -173,6 +173,23 @@ void main() {
     );
 
     blocTest<ChallengeCubit, ChallengeState>(
+      'drops a photo that finishes after the user switched to typing',
+      build: buildCubit,
+      seed: () => const ChallengeState(mode: ChallengeMode.standingTyping),
+      act: (cubit) => cubit.submitPhoto(
+        imageBytes: Uint8List.fromList(<int>[1, 2]),
+        localeCode: 'en',
+      ),
+      expect: () => <ChallengeState>[],
+      verify: (_) => verifyNever(
+        () => verifyPhoto(
+          imageBytes: any(named: 'imageBytes'),
+          localeCode: any(named: 'localeCode'),
+        ),
+      ),
+    );
+
+    blocTest<ChallengeCubit, ChallengeState>(
       'ignores the switch while a photo is being verified',
       build: buildCubit,
       seed: () => const ChallengeState(status: ChallengeStatus.verifying),

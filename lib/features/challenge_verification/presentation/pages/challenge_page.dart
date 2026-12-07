@@ -47,6 +47,7 @@ class _ChallengePageState extends State<ChallengePage> {
   FossBarcodeScannerController? _scannerController;
   Future<void>? _photoDisposalFuture;
   bool _cameraInitialized = false;
+  bool _isCapturing = false;
 
   @override
   void initState() {
@@ -119,6 +120,15 @@ class _ChallengePageState extends State<ChallengePage> {
   }
 
   Future<void> _captureAndSubmitPhoto() async {
+    setState(() => _isCapturing = true);
+    try {
+      await _captureAndSubmitPhotoUnguarded();
+    } finally {
+      if (mounted) setState(() => _isCapturing = false);
+    }
+  }
+
+  Future<void> _captureAndSubmitPhotoUnguarded() async {
     final ChallengeCubit cubit = context.read<ChallengeCubit>();
     final String localeCode = Localizations.localeOf(context).languageCode;
 
@@ -229,7 +239,7 @@ class _ChallengePageState extends State<ChallengePage> {
                         cameraInitialized: _cameraInitialized,
                         cameraPreviewOverride: widget.cameraPreviewOverride,
                         onCapture: _captureAndSubmitPhoto,
-                        onSwitchToTyping: _switchToTyping,
+                        onSwitchToTyping: _isCapturing ? null : _switchToTyping,
                       ),
                       ChallengeMode.bathroomBarcode => _BathroomBarcodeView(
                         l10n: l10n,
@@ -431,7 +441,7 @@ class _PhotoVisionView extends StatelessWidget {
   final bool cameraInitialized;
   final Widget? cameraPreviewOverride;
   final VoidCallback onCapture;
-  final VoidCallback onSwitchToTyping;
+  final VoidCallback? onSwitchToTyping;
 
   @override
   Widget build(BuildContext context) {

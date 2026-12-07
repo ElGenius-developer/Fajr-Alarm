@@ -39,6 +39,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // After a first denial Android still shows the dialog next time, so only a
+    // permanent denial (no rationale) or notifications switched off at the app
+    // level while the permission is granted needs the settings screen.
+    private fun shouldSendToNotificationSettings(): Boolean {
+        if (OnboardingPermissionsPlugin.areNotificationsEnabled(this)) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val granted = ContextCompat.checkSelfPermission(this, permission) ==
+            PackageManager.PERMISSION_GRANTED
+        return granted || !ActivityCompat.shouldShowRequestPermissionRationale(this, permission)
+    }
+
     private fun isAlarmLaunch(intent: Intent?): Boolean {
         return AlarmForegroundService.isRinging ||
             intent?.getBooleanExtra(AlarmForegroundService.EXTRA_ALARM_RINGING, false) == true
@@ -140,7 +152,7 @@ class MainActivity : FlutterActivity() {
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQUEST_CODE_RUNTIME_PERMISSIONS) {
-            if (!OnboardingPermissionsPlugin.areNotificationsEnabled(this)) {
+            if (shouldSendToNotificationSettings()) {
                 OnboardingPermissionsPlugin.openAppNotificationSettings(this)
             }
             val result = pendingPermissionResult

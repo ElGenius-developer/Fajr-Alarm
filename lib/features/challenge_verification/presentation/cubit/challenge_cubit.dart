@@ -79,7 +79,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     required Uint8List imageBytes,
     required String localeCode,
   }) async {
-    if (isClosed) return;
+    if (isClosed || state.mode != ChallengeMode.photoVision) return;
     emit(
       state.copyWith(
         status: ChallengeStatus.verifying,
