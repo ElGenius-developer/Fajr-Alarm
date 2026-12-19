@@ -84,6 +84,35 @@ void main() {
       await accelController.close();
     });
 
+    test('cancelPhotoVerification aborts the pending Gemini request', () {
+      when(() => remote.cancelPendingVerification()).thenReturn(null);
+
+      repository.cancelPhotoVerification();
+
+      verify(() => remote.cancelPendingVerification()).called(1);
+    });
+
+    test('maps a cancelled request to a NetworkFailure', () async {
+      when(
+        () => remote.verifyPrayerRugPhoto(
+          imageBytes: any(named: 'imageBytes'),
+          localeCode: 'en',
+        ),
+      ).thenThrow(
+        DioException.requestCancelled(
+          requestOptions: RequestOptions(path: ''),
+          reason: 'cancelled',
+        ),
+      );
+
+      final result = await repository.verifyPrayerRugPhoto(
+        imageBytes: Uint8List.fromList(<int>[1]),
+        localeCode: 'en',
+      );
+
+      expect(result.getLeft().toNullable(), isA<NetworkFailure>());
+    });
+
     test('maps HTTP 429, 403, 500 DioExceptions to ApiFailure', () async {
       for (final int code in <int>[429, 403, 500]) {
         when(

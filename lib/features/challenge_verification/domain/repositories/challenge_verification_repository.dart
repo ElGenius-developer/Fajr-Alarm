@@ -13,6 +13,9 @@ abstract interface class ChallengeVerificationRepository {
     required String localeCode,
   });
 
+  /// Aborts the in-flight photo verification request, if any.
+  void cancelPhotoVerification();
+
   /// Streams live accelerometer pitch readings.
   Stream<Either<Failure, TiltAngleReading>> watchTiltAngle();
 

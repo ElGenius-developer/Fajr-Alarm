@@ -9,6 +9,7 @@ import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/widgets/foss_barcode_scanner.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/services/adhkar_text_matcher.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
@@ -24,6 +25,8 @@ class ChallengePage extends StatefulWidget {
     this.cameraPreviewOverride,
     this.scannerOverride,
     this.onCapturePhotoOverride,
+    this.cameraInitializerOverride,
+    this.timeouts = const VerificationTimeouts(),
   });
 
   /// Invoked when any challenge mode reaches [ChallengeStatus.verified].
@@ -38,6 +41,12 @@ class ChallengePage extends StatefulWidget {
   /// Optional override for capturing photo bytes in widget tests.
   final Future<Uint8List> Function()? onCapturePhotoOverride;
 
+  /// Optional override for discovering and initializing the camera in tests.
+  final Future<CameraController?> Function()? cameraInitializerOverride;
+
+  /// Camera discovery and capture limits.
+  final VerificationTimeouts timeouts;
+
   @override
   State<ChallengePage> createState() => _ChallengePageState();
 }
@@ -48,6 +57,7 @@ class _ChallengePageState extends State<ChallengePage> {
   Future<void>? _photoDisposalFuture;
   bool _cameraInitialized = false;
   bool _isCapturing = false;
+  bool _abandonedCameraInit = false;
 
   @override
   void initState() {
@@ -55,7 +65,7 @@ class _ChallengePageState extends State<ChallengePage> {
     final ChallengeCubit cubit = context.read<ChallengeCubit>();
     cubit.startTiltMonitoring();
     if (widget.cameraPreviewOverride == null) {
-      _initCamera();
+      unawaited(_initCamera());
     }
   }
 
@@ -67,41 +77,52 @@ class _ChallengePageState extends State<ChallengePage> {
   }
 
   Future<void> _initCamera() async {
+    final ChallengeCubit cubit = context.read<ChallengeCubit>();
     try {
-      final List<CameraDescription> cameras = await availableCameras();
-      if (cameras.isEmpty) {
-        if (mounted) {
-          await context.read<ChallengeCubit>().reportCameraUnavailable();
-        }
+      final CameraController? controller =
+          await (widget.cameraInitializerOverride ?? _discoverCamera)().timeout(
+            widget.timeouts.cameraInit,
+            onTimeout: () {
+              _abandonedCameraInit = true;
+              return null;
+            },
+          );
+      if (controller == null) {
+        if (mounted) await cubit.reportCameraUnavailable();
         return;
       }
-
-      final CameraDescription backCamera = cameras.firstWhere(
-        (CameraDescription c) => c.lensDirection == CameraLensDirection.back,
-        orElse: () => cameras.first,
-      );
-
-      final CameraController controller = CameraController(
-        backCamera,
-        ResolutionPreset.medium,
-        enableAudio: false,
-      );
-      await controller.initialize();
-
       if (!mounted) {
         await controller.dispose();
         return;
       }
-
       setState(() {
         _cameraController = controller;
         _cameraInitialized = true;
       });
-    } on CameraException {
-      if (mounted) {
-        await context.read<ChallengeCubit>().reportCameraUnavailable();
-      }
+    } on Object {
+      if (mounted) await cubit.reportCameraUnavailable();
     }
+  }
+
+  Future<CameraController?> _discoverCamera() async {
+    final List<CameraDescription> cameras = await availableCameras();
+    if (cameras.isEmpty) return null;
+
+    final CameraDescription backCamera = cameras.firstWhere(
+      (CameraDescription c) => c.lensDirection == CameraLensDirection.back,
+      orElse: () => cameras.first,
+    );
+    final CameraController controller = CameraController(
+      backCamera,
+      ResolutionPreset.medium,
+      enableAudio: false,
+    );
+    await controller.initialize();
+    if (_abandonedCameraInit) {
+      await controller.dispose();
+      return null;
+    }
+    return controller;
   }
 
   Future<void> _toggleTorch(ChallengeState state) async {
@@ -132,21 +153,43 @@ class _ChallengePageState extends State<ChallengePage> {
     final ChallengeCubit cubit = context.read<ChallengeCubit>();
     final String localeCode = Localizations.localeOf(context).languageCode;
 
-    if (widget.onCapturePhotoOverride != null) {
-      final Uint8List bytes = await widget.onCapturePhotoOverride!();
-      await cubit.submitPhoto(imageBytes: bytes, localeCode: localeCode);
-      return;
-    }
-
     final CameraController? controller = _cameraController;
-    if (controller == null || !controller.value.isInitialized) {
+    if (widget.onCapturePhotoOverride == null &&
+        (controller == null || !controller.value.isInitialized)) {
       await cubit.reportCameraUnavailable();
       return;
     }
 
+    final Uint8List bytes;
     try {
-      final XFile file = await controller.takePicture();
-      final Uint8List bytes;
+      bytes = await _captureWithTimeout(controller);
+    } on Object {
+      await cubit.reportCameraUnavailable();
+      return;
+    }
+    await cubit.submitPhoto(imageBytes: bytes, localeCode: localeCode);
+  }
+
+  Future<Uint8List> _captureWithTimeout(CameraController? controller) {
+    bool timedOut = false;
+    return _captureBytes(controller, isAbandoned: () => timedOut).timeout(
+      widget.timeouts.capture,
+      onTimeout: () {
+        timedOut = true;
+        throw TimeoutException('Camera capture timed out.');
+      },
+    );
+  }
+
+  Future<Uint8List> _captureBytes(
+    CameraController? controller, {
+    required bool Function() isAbandoned,
+  }) async {
+    final Uint8List bytes;
+    if (widget.onCapturePhotoOverride != null) {
+      bytes = await widget.onCapturePhotoOverride!();
+    } else {
+      final XFile file = await controller!.takePicture();
       try {
         bytes = await file.readAsBytes();
       } finally {
@@ -155,10 +198,9 @@ class _ChallengePageState extends State<ChallengePage> {
           await tempFile.delete();
         }
       }
-      await cubit.submitPhoto(imageBytes: bytes, localeCode: localeCode);
-    } on CameraException {
-      await cubit.reportCameraUnavailable();
     }
+    if (isAbandoned()) bytes.fillRange(0, bytes.length, 0);
+    return bytes;
   }
 
   Future<void> _disposePhotoCamera({bool updateUi = true}) async {
@@ -239,7 +281,11 @@ class _ChallengePageState extends State<ChallengePage> {
                         cameraInitialized: _cameraInitialized,
                         cameraPreviewOverride: widget.cameraPreviewOverride,
                         onCapture: _captureAndSubmitPhoto,
-                        onSwitchToTyping: _isCapturing ? null : _switchToTyping,
+                        onSwitchToTyping:
+                            _isCapturing &&
+                                state.status != ChallengeStatus.verifying
+                            ? null
+                            : _switchToTyping,
                       ),
                       ChallengeMode.bathroomBarcode => _BathroomBarcodeView(
                         l10n: l10n,
@@ -538,7 +584,9 @@ class _PhotoVisionView extends StatelessWidget {
         ),
         _SwitchToTypingButton(
           label: l10n.challengeSwitchToTyping,
-          onPressed: state.status == ChallengeStatus.verifying
+          onPressed:
+              state.status == ChallengeStatus.verifying &&
+                  !state.canSwitchWhileVerifying
               ? null
               : onSwitchToTyping,
         ),

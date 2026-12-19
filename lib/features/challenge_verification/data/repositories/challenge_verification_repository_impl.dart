@@ -55,6 +55,10 @@ class ChallengeVerificationRepositoryImpl
     }
   }
 
+  @override
+  void cancelPhotoVerification() =>
+      _remoteDataSource.cancelPendingVerification();
+
   Failure _mapDioException(DioException e) {
     final int? statusCode = e.response?.statusCode;
     if (statusCode != null) {
