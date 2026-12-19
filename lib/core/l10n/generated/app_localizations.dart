@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -668,47 +665,11 @@ abstract class AppLocalizations {
   /// **'Scanned barcode does not match your registered bathroom product.'**
   String get challengeBarcodeMismatch;
 
-  /// No description provided for @challengeTypingTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Standing Typing Challenge'**
-  String get challengeTypingTitle;
-
-  /// No description provided for @challengeTypingInstruction.
-  ///
-  /// In en, this message translates to:
-  /// **'Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.'**
-  String get challengeTypingInstruction;
-
-  /// No description provided for @challengeTypingCounter.
-  ///
-  /// In en, this message translates to:
-  /// **'{current} / {target}'**
-  String challengeTypingCounter(int current, int target);
-
-  /// No description provided for @challengeTypingSubmit.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify Text'**
-  String get challengeTypingSubmit;
-
-  /// No description provided for @challengeTypingMismatch.
-  ///
-  /// In en, this message translates to:
-  /// **'Text does not match exactly or is incomplete.'**
-  String get challengeTypingMismatch;
-
   /// No description provided for @challengeCameraUnavailable.
   ///
   /// In en, this message translates to:
-  /// **'Camera unavailable. Switching to Standing Typing Challenge.'**
+  /// **'Camera unavailable. Switching to Standing Math Challenge.'**
   String get challengeCameraUnavailable;
-
-  /// No description provided for @challengeAdhkarPrompt.
-  ///
-  /// In en, this message translates to:
-  /// **'SubhanAllah wa bihamdihi, SubhanAllahil Azeem, Astaghfirullah al-Azeem wa atubu ilayhi, La ilaha illa Allah wahdahu now.'**
-  String get challengeAdhkarPrompt;
 
   /// No description provided for @onboardingTitle.
   ///
@@ -1424,35 +1385,89 @@ abstract class AppLocalizations {
   /// **'Without them the alarm screen never appears when it rings; only the sound plays.'**
   String get onboardingPermNotificationsDesc;
 
-  /// No description provided for @challengeSwitchToTyping.
-  ///
-  /// In en, this message translates to:
-  /// **'No prayer rug? Finish with the typing challenge'**
-  String get challengeSwitchToTyping;
-
-  /// No description provided for @challengeTypingWrongWord.
-  ///
-  /// In en, this message translates to:
-  /// **'Word {position} is wrong: expected “{expected}”'**
-  String challengeTypingWrongWord(int position, String expected);
-
   /// No description provided for @challengeTiltOutOfRange.
   ///
   /// In en, this message translates to:
   /// **'Hold the phone at the standing angle, then try again.'**
   String get challengeTiltOutOfRange;
 
-  /// No description provided for @challengeTypingExtraWords.
+  /// No description provided for @challengeMathTitle.
   ///
   /// In en, this message translates to:
-  /// **'You typed extra words past the end of the text; delete them.'**
-  String get challengeTypingExtraWords;
+  /// **'Standing Math Challenge'**
+  String get challengeMathTitle;
 
-  /// No description provided for @challengeTypingTiltInvalid.
+  /// No description provided for @challengeMathInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand up, hold your phone between -60° and 25°, and solve 3 problems with the number pad.'**
+  String get challengeMathInstruction;
+
+  /// No description provided for @challengeMathProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Problem {current} of {total}'**
+  String challengeMathProgress(int current, int total);
+
+  /// No description provided for @challengeMathProblemAddSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} plus {right}'**
+  String challengeMathProblemAddSemantics(String left, String right);
+
+  /// No description provided for @challengeMathProblemSubtractSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'{left} minus {right}'**
+  String challengeMathProblemSubtractSemantics(String left, String right);
+
+  /// No description provided for @challengeMathAnswerSemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'Your answer: {answer}'**
+  String challengeMathAnswerSemantics(String answer);
+
+  /// No description provided for @challengeMathAnswerEmptySemantics.
+  ///
+  /// In en, this message translates to:
+  /// **'No answer entered yet'**
+  String get challengeMathAnswerEmptySemantics;
+
+  /// No description provided for @challengeMathDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get challengeMathDelete;
+
+  /// No description provided for @challengeMathConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get challengeMathConfirm;
+
+  /// No description provided for @challengeMathWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong answer. Here is a new problem; the ones you solved still count.'**
+  String get challengeMathWrong;
+
+  /// No description provided for @challengeMathAdjustPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Stand up and adjust the phone, then confirm again.'**
+  String get challengeMathAdjustPhone;
+
+  /// No description provided for @challengeMathTiltInvalid.
   ///
   /// In en, this message translates to:
   /// **'Hold the phone between -60° and 25° (current: {degrees}°)'**
-  String challengeTypingTiltInvalid(String degrees);
+  String challengeMathTiltInvalid(String degrees);
+
+  /// No description provided for @challengeSwitchToMath.
+  ///
+  /// In en, this message translates to:
+  /// **'No prayer rug? Finish with the math challenge'**
+  String get challengeSwitchToMath;
 }
 
 class _AppLocalizationsDelegate

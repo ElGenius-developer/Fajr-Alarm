@@ -34,7 +34,7 @@ Relentless alarm state machine, snooze/complete/emergency override, and platform
 - Grep: `AlarmRingingBloc|AlarmPlatformRepository|StartRelentlessRinging`
 
 ### challenge-verification
-Proof-of-Action verification: Gemini Vision prayer-rug POV photo, tilt sensor, offline barcode & standing typing fallbacks.
+Proof-of-Action verification: Gemini Vision prayer-rug POV photo, tilt sensor, offline barcode & standing math fallbacks.
 - [challenge_cubit.dart](../lib/features/challenge_verification/presentation/cubit/challenge_cubit.dart)
 - [gemini_vision_remote_datasource.dart](../lib/features/challenge_verification/data/datasources/gemini_vision_remote_datasource.dart)
 - [tilt_sensor_datasource.dart](../lib/features/challenge_verification/data/datasources/tilt_sensor_datasource.dart)

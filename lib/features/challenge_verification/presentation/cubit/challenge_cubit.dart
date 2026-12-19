@@ -4,13 +4,15 @@ import 'dart:typed_data';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/math_problem.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/math_problem_generator.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/resolve_offline_fallback_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_bathroom_barcode_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_prayer_rug_photo_usecase.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_typing_usecase.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_math_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:fpdart/fpdart.dart';
@@ -21,18 +23,23 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   ChallengeCubit({
     required this._verifyPrayerRugPhoto,
     required this._verifyBathroomBarcode,
-    required this._verifyStandingTyping,
+    required this._verifyStandingMath,
     required this._resolveOfflineFallback,
+    required this._mathProblemGenerator,
     required this._repository,
     this._timeouts = const VerificationTimeouts(),
   }) : super(const ChallengeState());
 
   final VerifyPrayerRugPhotoUseCase _verifyPrayerRugPhoto;
   final VerifyBathroomBarcodeUseCase _verifyBathroomBarcode;
-  final VerifyStandingTypingUseCase _verifyStandingTyping;
+  final VerifyStandingMathUseCase _verifyStandingMath;
   final ResolveOfflineFallbackUseCase _resolveOfflineFallback;
+  final MathProblemGenerator _mathProblemGenerator;
   final ChallengeVerificationRepository _repository;
   final VerificationTimeouts _timeouts;
+
+  static const int requiredMathProblems = 3;
+  static const int _maxAnswerDigits = 3;
 
   StreamSubscription<Either<Failure, TiltAngleReading>>? _tiltSubscription;
   Timer? _deadlineTimer;
@@ -60,23 +67,40 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     _safeEmit(state.copyWith(isTorchOn: !state.isTorchOn));
   }
 
-  /// Sets the localized 120-character Adhkar prompt for Standing Typing mode.
-  void setTypingPrompt(String prompt) {
-    if (state.typingPrompt == prompt) {
+  /// Appends [digit] (0-9) to the answer being entered.
+  void enterDigit(int digit) {
+    if (state.mode != ChallengeMode.standingMath ||
+        state.status == ChallengeStatus.verifying ||
+        state.status == ChallengeStatus.verified ||
+        state.mathAnswerDigits.length >= _maxAnswerDigits) {
       return;
     }
-    _safeEmit(state.copyWith(typingPrompt: prompt));
-  }
-
-  /// Updates the user's typed text in Standing Typing Challenge.
-  void updateTypedText(String text) {
     _safeEmit(
       state.copyWith(
-        typedText: text,
-        status: state.status == ChallengeStatus.rejected
-            ? ChallengeStatus.initial
-            : state.status,
+        mathAnswerDigits: '${state.mathAnswerDigits}$digit',
+        status: _clearRejection(state.status),
         rejectionMessage: null,
+        failure: null,
+      ),
+    );
+  }
+
+  /// Removes the last entered digit.
+  void deleteDigit() {
+    if (state.mathAnswerDigits.isEmpty ||
+        state.status == ChallengeStatus.verifying ||
+        state.status == ChallengeStatus.verified) {
+      return;
+    }
+    _safeEmit(
+      state.copyWith(
+        mathAnswerDigits: state.mathAnswerDigits.substring(
+          0,
+          state.mathAnswerDigits.length - 1,
+        ),
+        status: _clearRejection(state.status),
+        rejectionMessage: null,
+        failure: null,
       ),
     );
   }
@@ -214,9 +238,19 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     );
   }
 
-  /// Submits the typed 120-character Adhkar text for Standing Typing Challenge.
-  Future<void> submitStandingTyping() async {
-    if (isClosed) return;
+  /// Checks the entered answer for the current Standing Math problem.
+  ///
+  /// A correct answer counts and moves on; a wrong one swaps the problem. An
+  /// answer given at a wrong phone angle is rejected without either effect.
+  Future<void> submitMathAnswer() async {
+    final MathProblem? problem = state.mathProblem;
+    if (isClosed ||
+        problem == null ||
+        state.mathAnswerDigits.isEmpty ||
+        state.status == ChallengeStatus.verifying ||
+        state.status == ChallengeStatus.verified) {
+      return;
+    }
     emit(
       state.copyWith(
         status: ChallengeStatus.verifying,
@@ -225,9 +259,9 @@ class ChallengeCubit extends Cubit<ChallengeState> {
       ),
     );
 
-    final Either<Failure, bool> result = await _verifyStandingTyping(
-      typedText: state.typedText,
-      expectedText: state.typingPrompt,
+    final Either<Failure, bool> result = await _verifyStandingMath(
+      problem: problem,
+      answer: int.parse(state.mathAnswerDigits),
     );
     if (isClosed) return;
 
@@ -239,17 +273,44 @@ class ChallengeCubit extends Cubit<ChallengeState> {
           rejectionMessage: failure.message,
         ),
       ),
-      (bool matched) => _safeEmit(
-        state.copyWith(
-          status: matched ? ChallengeStatus.verified : ChallengeStatus.rejected,
-        ),
+      (bool correct) => _safeEmit(
+        correct ? _afterCorrectAnswer(problem) : _afterWrongAnswer(problem),
       ),
     );
   }
 
+  ChallengeState _afterCorrectAnswer(MathProblem solved) {
+    final int solvedCount = state.mathSolvedCount + 1;
+    if (solvedCount >= requiredMathProblems) {
+      return state.copyWith(
+        status: ChallengeStatus.verified,
+        mathSolvedCount: solvedCount,
+        mathAnswerDigits: '',
+      );
+    }
+    return state.copyWith(
+      status: ChallengeStatus.initial,
+      mathSolvedCount: solvedCount,
+      mathProblem: _mathProblemGenerator.next(previous: solved),
+      mathAnswerDigits: '',
+    );
+  }
+
+  ChallengeState _afterWrongAnswer(MathProblem wrong) {
+    return state.copyWith(
+      status: ChallengeStatus.rejected,
+      mathProblem: _mathProblemGenerator.next(previous: wrong),
+      mathAnswerDigits: '',
+    );
+  }
+
+  ChallengeStatus _clearRejection(ChallengeStatus status) =>
+      status == ChallengeStatus.rejected ? ChallengeStatus.initial : status;
+
   /// Lets a user who is awake but has no prayer rug (or no registered barcode
-  /// product nearby) finish with Standing Typing instead of staying stuck.
-  void switchToStandingTyping() {
+  /// product nearby) finish with the Standing Math Challenge instead of
+  /// staying stuck.
+  void switchToStandingMath() {
     final bool blockedWhileVerifying =
         state.status == ChallengeStatus.verifying &&
         !state.canSwitchWhileVerifying;
@@ -258,8 +319,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     }
     _abandonPhotoVerification();
     _safeEmit(
-      state.copyWith(
-        mode: ChallengeMode.standingTyping,
+      _enterMath(state).copyWith(
         status: ChallengeStatus.initial,
         rejectionMessage: null,
         failure: null,
@@ -267,7 +327,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     );
   }
 
-  /// Marks the camera as unavailable and switches directly to Standing Typing.
+  /// Marks the camera as unavailable and switches directly to the offline fallback.
   Future<void> reportCameraUnavailable() async {
     if (isClosed) return;
     _abandonPhotoVerification();
@@ -285,23 +345,28 @@ class ChallengeCubit extends Cubit<ChallengeState> {
         );
     if (isClosed) return;
 
-    fallback.fold(
-      (_) => _safeEmit(
-        state.copyWith(
-          mode: ChallengeMode.standingTyping,
-          status: ChallengeStatus.fallbackTriggered,
-          failure: failure,
-        ),
-      ),
-      (ChallengeMode mode) => _safeEmit(
-        state.copyWith(
-          mode: mode,
-          status: ChallengeStatus.fallbackTriggered,
-          failure: failure,
-        ),
+    final ChallengeMode mode = fallback.getOrElse(
+      (_) => ChallengeMode.standingMath,
+    );
+    final ChallengeState next = mode == ChallengeMode.standingMath
+        ? _enterMath(state)
+        : state;
+    _safeEmit(
+      next.copyWith(
+        mode: mode,
+        status: ChallengeStatus.fallbackTriggered,
+        failure: failure,
       ),
     );
   }
+
+  /// Starts the math challenge from problem 1.
+  ChallengeState _enterMath(ChallengeState from) => from.copyWith(
+    mode: ChallengeMode.standingMath,
+    mathProblem: _mathProblemGenerator.next(),
+    mathSolvedCount: 0,
+    mathAnswerDigits: '',
+  );
 
   void _safeEmit(ChallengeState nextState) {
     if (isClosed) return;

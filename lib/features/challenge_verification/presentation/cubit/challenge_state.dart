@@ -1,6 +1,7 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/math_problem.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
@@ -28,7 +29,8 @@ sealed class ChallengeState with _$ChallengeState {
     ChallengeVerificationResult? verificationResult,
     String? rejectionMessage,
     Failure? failure,
-    @Default('') String typingPrompt,
-    @Default('') String typedText,
+    MathProblem? mathProblem,
+    @Default(0) int mathSolvedCount,
+    @Default('') String mathAnswerDigits,
   }) = _ChallengeState;
 }

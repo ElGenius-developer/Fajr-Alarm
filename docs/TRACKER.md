@@ -39,7 +39,7 @@ git history on `main`.
   handling, and emergency override termination flow.
 - [x] **Phase 5: Challenge verification (`dfdc1f3`, `ab30e35`)**
   Built Proof-of-Action verification supporting Gemini Vision photo checks
-  (RAM-only purge), device tilt detection, barcode scanning, and standing typing.
+  (RAM-only purge), device tilt detection, barcode scanning, and the standing math challenge.
 - [x] **Phase 6: Onboarding (`813cf00`, `3a77db2`)**
   Implemented the 4-step onboarding flow covering location setup, permissions,
   explicit Gemini privacy consent, and BYOK API key storage in

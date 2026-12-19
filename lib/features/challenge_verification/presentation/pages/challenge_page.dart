@@ -8,16 +8,16 @@ import 'package:fajr_alarm/core/theme/app_theme.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/widgets/foss_barcode_scanner.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/services/adhkar_text_matcher.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
+import 'package:fajr_alarm/features/challenge_verification/presentation/widgets/standing_math_view.dart';
+import 'package:fajr_alarm/features/challenge_verification/presentation/widgets/tilt_status_indicator.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 /// Proof-of-Action challenge screen supporting Live Prayer-Rug Photo Vision,
-/// Bathroom Barcode Challenge, and Standing Typing Challenge.
+/// Bathroom Barcode Challenge, and Standing Math Challenge.
 class ChallengePage extends StatefulWidget {
   const ChallengePage({
     super.key,
@@ -67,13 +67,6 @@ class _ChallengePageState extends State<ChallengePage> {
     if (widget.cameraPreviewOverride == null) {
       unawaited(_initCamera());
     }
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final AppLocalizations l10n = AppLocalizations.of(context)!;
-    context.read<ChallengeCubit>().setTypingPrompt(l10n.challengeAdhkarPrompt);
   }
 
   Future<void> _initCamera() async {
@@ -239,7 +232,7 @@ class _ChallengePageState extends State<ChallengePage> {
           appBar: AppBar(
             title: Text(l10n.challengeTitle),
             actions: <Widget>[
-              if (state.mode != ChallengeMode.standingTyping)
+              if (state.mode != ChallengeMode.standingMath)
                 IconButton(
                   tooltip: l10n.challengeToggleTorch,
                   icon: Icon(
@@ -281,11 +274,11 @@ class _ChallengePageState extends State<ChallengePage> {
                         cameraInitialized: _cameraInitialized,
                         cameraPreviewOverride: widget.cameraPreviewOverride,
                         onCapture: _captureAndSubmitPhoto,
-                        onSwitchToTyping:
+                        onSwitchToMath:
                             _isCapturing &&
                                 state.status != ChallengeStatus.verifying
                             ? null
-                            : _switchToTyping,
+                            : _switchToMath,
                       ),
                       ChallengeMode.bathroomBarcode => _BathroomBarcodeView(
                         l10n: l10n,
@@ -299,10 +292,9 @@ class _ChallengePageState extends State<ChallengePage> {
                         onBarcodeDetected: (String code) {
                           context.read<ChallengeCubit>().submitBarcode(code);
                         },
-                        onSwitchToTyping: _switchToTyping,
+                        onSwitchToMath: _switchToMath,
                       ),
-                      ChallengeMode.standingTyping => _StandingTypingView(
-                        l10n: l10n,
+                      ChallengeMode.standingMath => StandingMathView(
                         state: state,
                       ),
                     },
@@ -316,15 +308,17 @@ class _ChallengePageState extends State<ChallengePage> {
     );
   }
 
-  void _switchToTyping() {
-    context.read<ChallengeCubit>().switchToStandingTyping();
+  void _switchToMath() {
+    context.read<ChallengeCubit>().switchToStandingMath();
   }
 
   // Failure messages are English developer text; only Gemini's own rejection
   // reason (requested in the user's locale) is safe to show as-is.
   String _resolveRejectionMessage(AppLocalizations l10n, ChallengeState state) {
     if (state.failure is SensorFailure) {
-      return l10n.challengeTiltOutOfRange;
+      return state.mode == ChallengeMode.standingMath
+          ? l10n.challengeMathAdjustPhone
+          : l10n.challengeTiltOutOfRange;
     }
     final String? geminiReason = state.verificationResult?.rejectionReason;
     if (state.mode == ChallengeMode.photoVision &&
@@ -336,7 +330,7 @@ class _ChallengePageState extends State<ChallengePage> {
     return switch (state.mode) {
       ChallengeMode.photoVision => l10n.challengeRejectedDefault,
       ChallengeMode.bathroomBarcode => l10n.challengeBarcodeMismatch,
-      ChallengeMode.standingTyping => l10n.challengeTypingMismatch,
+      ChallengeMode.standingMath => l10n.challengeMathWrong,
     };
   }
 }
@@ -385,91 +379,6 @@ class _BannerMessage extends StatelessWidget {
   }
 }
 
-class _TiltStatusIndicator extends StatelessWidget {
-  const _TiltStatusIndicator({
-    required this.l10n,
-    required this.reading,
-    this.forTyping = false,
-  });
-
-  final AppLocalizations l10n;
-  final TiltAngleReading? reading;
-  final bool forTyping;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = FajrDesignTokens.of(context);
-    final TiltAngleReading? current = reading;
-    final bool valid =
-        current != null &&
-        (forTyping
-            ? current.isWithinTypingRange
-            : current.isWithinStandingRange);
-    final double minPitch = forTyping
-        ? TiltAngleReading.minValidTypingPitchDegrees
-        : TiltAngleReading.minValidPitchDegrees;
-    final double pitch = current?.pitchDegrees ?? 0.0;
-    final String degrees = pitch.toStringAsFixed(0);
-    final double distance = pitch < minPitch
-        ? (minPitch - pitch)
-        : (pitch > TiltAngleReading.maxValidPitchDegrees
-              ? (pitch - TiltAngleReading.maxValidPitchDegrees)
-              : 0.0);
-    final double progress = valid
-        ? 1.0
-        : (1.0 - (distance / 65.0)).clamp(0.0, 1.0);
-    final Color signalColor = valid ? tokens.emeraldSignal : tokens.clayError;
-
-    return Container(
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.surface,
-        borderRadius: BorderRadius.circular(tokens.radiusControl),
-        border: Border.all(color: tokens.borderSubtle),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              Icon(
-                valid ? Icons.check_circle : Icons.screen_rotation,
-                size: 18,
-                color: signalColor,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  valid
-                      ? l10n.challengeTiltValid(degrees)
-                      : forTyping
-                      ? l10n.challengeTypingTiltInvalid(degrees)
-                      : l10n.challengeTiltInvalid(degrees),
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: tokens.textPrimary),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 5,
-              color: valid ? tokens.emeraldSignal : tokens.dawnAccent,
-              backgroundColor: tokens.surfaceElevated,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _PhotoVisionView extends StatelessWidget {
   const _PhotoVisionView({
     required this.l10n,
@@ -478,7 +387,7 @@ class _PhotoVisionView extends StatelessWidget {
     required this.cameraInitialized,
     required this.cameraPreviewOverride,
     required this.onCapture,
-    required this.onSwitchToTyping,
+    required this.onSwitchToMath,
   });
 
   final AppLocalizations l10n;
@@ -487,7 +396,7 @@ class _PhotoVisionView extends StatelessWidget {
   final bool cameraInitialized;
   final Widget? cameraPreviewOverride;
   final VoidCallback onCapture;
-  final VoidCallback? onSwitchToTyping;
+  final VoidCallback? onSwitchToMath;
 
   @override
   Widget build(BuildContext context) {
@@ -565,7 +474,7 @@ class _PhotoVisionView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
-        _TiltStatusIndicator(l10n: l10n, reading: state.tiltReading),
+        TiltStatusIndicator(l10n: l10n, reading: state.tiltReading),
         const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: canCapture ? onCapture : null,
@@ -582,13 +491,13 @@ class _PhotoVisionView extends StatelessWidget {
                 : l10n.challengeCapturePhoto,
           ),
         ),
-        _SwitchToTypingButton(
-          label: l10n.challengeSwitchToTyping,
+        _SwitchToMathButton(
+          label: l10n.challengeSwitchToMath,
           onPressed:
               state.status == ChallengeStatus.verifying &&
                   !state.canSwitchWhileVerifying
               ? null
-              : onSwitchToTyping,
+              : onSwitchToMath,
         ),
       ],
     );
@@ -646,7 +555,7 @@ class _BathroomBarcodeView extends StatefulWidget {
     required this.scannerOverride,
     required this.onControllerCreated,
     required this.onBarcodeDetected,
-    required this.onSwitchToTyping,
+    required this.onSwitchToMath,
     this.waitBeforeInit,
   });
 
@@ -655,7 +564,7 @@ class _BathroomBarcodeView extends StatefulWidget {
   final Widget? scannerOverride;
   final ValueChanged<FossBarcodeScannerController?> onControllerCreated;
   final ValueChanged<String> onBarcodeDetected;
-  final VoidCallback onSwitchToTyping;
+  final VoidCallback onSwitchToMath;
   final Future<void>? waitBeforeInit;
 
   @override
@@ -707,19 +616,19 @@ class _BathroomBarcodeViewState extends State<_BathroomBarcodeView> {
                 ),
           ),
         ),
-        _SwitchToTypingButton(
-          label: widget.l10n.challengeSwitchToTyping,
+        _SwitchToMathButton(
+          label: widget.l10n.challengeSwitchToMath,
           onPressed: widget.state.status == ChallengeStatus.verifying
               ? null
-              : widget.onSwitchToTyping,
+              : widget.onSwitchToMath,
         ),
       ],
     );
   }
 }
 
-class _SwitchToTypingButton extends StatelessWidget {
-  const _SwitchToTypingButton({required this.label, required this.onPressed});
+class _SwitchToMathButton extends StatelessWidget {
+  const _SwitchToMathButton({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback? onPressed;
@@ -729,103 +638,10 @@ class _SwitchToTypingButton extends StatelessWidget {
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: 8),
       child: TextButton.icon(
-        key: const Key('challenge_switch_to_typing_button'),
+        key: const Key('challenge_switch_to_math_button'),
         onPressed: onPressed,
-        icon: const Icon(Icons.keyboard_alt_outlined),
+        icon: const Icon(Icons.calculate_outlined),
         label: Text(label),
-      ),
-    );
-  }
-}
-
-class _StandingTypingView extends StatelessWidget {
-  const _StandingTypingView({required this.l10n, required this.state});
-
-  final AppLocalizations l10n;
-  final ChallengeState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final bool canSubmit =
-        (state.tiltReading?.isWithinTypingRange ?? false) &&
-        state.status != ChallengeStatus.verifying;
-    final TypingMistake? mistake = AdhkarTextMatcher.firstMistake(
-      typed: state.typedText,
-      expected: state.typingPrompt,
-    );
-    final String? typingError = switch (mistake) {
-      null => null,
-      TypingMistake(:final String expectedWord, :final int wordNumber) =>
-        l10n.challengeTypingWrongWord(wordNumber, expectedWord),
-      TypingMistake() => l10n.challengeTypingExtraWords,
-    };
-
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-            l10n.challengeTypingTitle,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 8),
-          Text(l10n.challengeTypingInstruction),
-          const SizedBox(height: 12),
-          _TiltStatusIndicator(
-            l10n: l10n,
-            reading: state.tiltReading,
-            forTyping: true,
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsetsDirectional.all(14),
-            decoration: BoxDecoration(
-              color: FajrDesignTokens.of(context).surface,
-              borderRadius: BorderRadius.circular(
-                FajrDesignTokens.of(context).radiusControl,
-              ),
-              border: Border.all(
-                color: FajrDesignTokens.of(context).borderSubtle,
-              ),
-            ),
-            child: Text(
-              state.typingPrompt,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(color: FajrDesignTokens.of(context).textPrimary),
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('challenge_typing_field'),
-            enableInteractiveSelection: false,
-            contextMenuBuilder: null,
-            autocorrect: false,
-            enableSuggestions: false,
-            maxLines: 4,
-            onChanged: (String value) {
-              context.read<ChallengeCubit>().updateTypedText(value);
-            },
-            decoration: InputDecoration(
-              border: const OutlineInputBorder(),
-              helperText: l10n.challengeTypingCounter(
-                state.typedText.length,
-                120,
-              ),
-              errorText: typingError,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: canSubmit
-                ? () => context.read<ChallengeCubit>().submitStandingTyping()
-                : null,
-            child: Text(
-              state.status == ChallengeStatus.verifying
-                  ? l10n.challengeVerifying
-                  : l10n.challengeTypingSubmit,
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -27,12 +27,6 @@ abstract interface class ChallengeVerificationRepository {
     required String scannedBarcode,
   });
 
-  /// Verifies that [typedText] is an exact 120-character match for [expectedText].
-  Future<Either<Failure, bool>> verifyStandingTyping({
-    required String typedText,
-    required String expectedText,
-  });
-
   /// Returns `true` if the user has a registered bathroom barcode on record.
   Future<Either<Failure, bool>> hasRegisteredBathroomBarcode();
 }

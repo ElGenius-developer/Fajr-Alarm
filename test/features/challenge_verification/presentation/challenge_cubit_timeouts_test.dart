@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:fajr_alarm/core/error/failures.dart';
@@ -7,10 +8,11 @@ import 'package:fajr_alarm/features/challenge_verification/domain/entities/chall
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/math_problem_generator.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/resolve_offline_fallback_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_bathroom_barcode_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_prayer_rug_photo_usecase.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_typing_usecase.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_math_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
 import 'package:fake_async/fake_async.dart';
@@ -61,12 +63,6 @@ class _FakeRepository implements ChallengeVerificationRepository {
   Future<Either<Failure, bool>> verifyBathroomBarcode({
     required String scannedBarcode,
   }) async => const Right(false);
-
-  @override
-  Future<Either<Failure, bool>> verifyStandingTyping({
-    required String typedText,
-    required String expectedText,
-  }) async => const Right(false);
 }
 
 void main() {
@@ -80,8 +76,9 @@ void main() {
     cubit = ChallengeCubit(
       verifyPrayerRugPhoto: VerifyPrayerRugPhotoUseCase(repository),
       verifyBathroomBarcode: VerifyBathroomBarcodeUseCase(repository),
-      verifyStandingTyping: VerifyStandingTypingUseCase(repository),
+      verifyStandingMath: VerifyStandingMathUseCase(repository),
       resolveOfflineFallback: ResolveOfflineFallbackUseCase(repository),
+      mathProblemGenerator: MathProblemGenerator(Random(1)),
       repository: repository,
     );
   });
@@ -94,7 +91,7 @@ void main() {
     async.flushMicrotasks();
   }
 
-  test('falls back to typing after 20s when Gemini never answers', () {
+  test('falls back to math after 20s when Gemini never answers', () {
     fakeAsync((FakeAsync async) {
       unawaited(submit());
       elapse(async, const Duration(seconds: 19));
@@ -103,7 +100,7 @@ void main() {
       elapse(async, const Duration(seconds: 1));
 
       expect(cubit.state.status, ChallengeStatus.fallbackTriggered);
-      expect(cubit.state.mode, ChallengeMode.standingTyping);
+      expect(cubit.state.mode, ChallengeMode.standingMath);
       expect(cubit.state.failure, isA<NetworkFailure>());
     });
   });
@@ -155,7 +152,7 @@ void main() {
       elapse(async, const Duration(seconds: 7));
 
       expect(cubit.state.canSwitchWhileVerifying, isFalse);
-      cubit.switchToStandingTyping();
+      cubit.switchToStandingMath();
       expect(cubit.state.mode, ChallengeMode.photoVision);
       expect(cubit.state.status, ChallengeStatus.verifying);
     });
@@ -175,10 +172,10 @@ void main() {
       unawaited(submit());
       elapse(async, const Duration(seconds: 8));
 
-      cubit.switchToStandingTyping();
+      cubit.switchToStandingMath();
       elapse(async, Duration.zero);
 
-      expect(cubit.state.mode, ChallengeMode.standingTyping);
+      expect(cubit.state.mode, ChallengeMode.standingMath);
       expect(cubit.state.status, ChallengeStatus.initial);
       expect(cubit.state.canSwitchWhileVerifying, isFalse);
       expect(repository.cancelCount, 1);
@@ -190,12 +187,12 @@ void main() {
     fakeAsync((FakeAsync async) {
       unawaited(submit());
       elapse(async, const Duration(seconds: 8));
-      cubit.switchToStandingTyping();
+      cubit.switchToStandingMath();
 
       repository.calls.single.complete(const Right(_accepted));
       elapse(async, Duration.zero);
 
-      expect(cubit.state.mode, ChallengeMode.standingTyping);
+      expect(cubit.state.mode, ChallengeMode.standingMath);
       expect(cubit.state.status, ChallengeStatus.initial);
     });
   });
@@ -252,7 +249,7 @@ void main() {
 
   test('clears a photo captured after the user left the photo challenge', () {
     fakeAsync((FakeAsync async) {
-      cubit.switchToStandingTyping();
+      cubit.switchToStandingMath();
 
       unawaited(submit());
       async.flushMicrotasks();
@@ -266,8 +263,9 @@ void main() {
     cubit = ChallengeCubit(
       verifyPrayerRugPhoto: VerifyPrayerRugPhotoUseCase(repository),
       verifyBathroomBarcode: VerifyBathroomBarcodeUseCase(repository),
-      verifyStandingTyping: VerifyStandingTypingUseCase(repository),
+      verifyStandingMath: VerifyStandingMathUseCase(repository),
       resolveOfflineFallback: ResolveOfflineFallbackUseCase(repository),
+      mathProblemGenerator: MathProblemGenerator(Random(1)),
       repository: repository,
       timeouts: const VerificationTimeouts(
         photoVerification: Duration(seconds: 3),

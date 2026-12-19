@@ -6,6 +6,6 @@ enum ChallengeMode {
   /// Offline primary: scan a pre-registered bathroom product barcode.
   bathroomBarcode,
 
-  /// Offline secondary: type 120-character Adhkar text while standing.
-  standingTyping,
+  /// Offline secondary: solve three carry/borrow problems while standing.
+  standingMath,
 }

@@ -203,58 +203,31 @@ void main() {
       expect(hasBarcode.getOrElse((_) => false), isTrue);
     });
 
-    test(
-      'verifies standing typing and handles missing barcode / watchTiltAngle',
-      () async {
-        when(
-          () => secureStorage.read(
-            key: ChallengeVerificationRepositoryImpl.defaultBarcodeStorageKey,
-          ),
-        ).thenAnswer((_) async => null);
+    test('handles missing barcode and watchTiltAngle', () async {
+      when(
+        () => secureStorage.read(
+          key: ChallengeVerificationRepositoryImpl.defaultBarcodeStorageKey,
+        ),
+      ).thenAnswer((_) async => null);
 
-        final missingBarcode = await repository.verifyBathroomBarcode(
-          scannedBarcode: '123',
-        );
-        expect(missingBarcode.isLeft(), isTrue);
+      final missingBarcode = await repository.verifyBathroomBarcode(
+        scannedBarcode: '123',
+      );
+      expect(missingBarcode.isLeft(), isTrue);
 
-        final hasNoBarcode = await repository.hasRegisteredBathroomBarcode();
-        expect(hasNoBarcode.getOrElse((_) => true), isFalse);
+      final hasNoBarcode = await repository.hasRegisteredBathroomBarcode();
+      expect(hasNoBarcode.getOrElse((_) => true), isFalse);
 
-        final validTyping = await repository.verifyStandingTyping(
-          typedText: 'a' * 120,
-          expectedText: 'a' * 120,
-        );
-        final invalidTyping = await repository.verifyStandingTyping(
-          typedText: 'short',
-          expectedText: 'a' * 120,
-        );
-        expect(validTyping.getOrElse((_) => false), isTrue);
-        expect(invalidTyping.getOrElse((_) => true), isFalse);
-
-        const String arabicPrompt =
-            'سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه '
-            'لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله';
-        final keyboardTyping = await repository.verifyStandingTyping(
-          typedText: '${arabicPrompt.replaceAll('أ', 'ا')}  ',
-          expectedText: arabicPrompt,
-        );
-        expect(
-          keyboardTyping.getOrElse((_) => false),
-          isTrue,
-          reason: 'hamza-less alef and trailing spaces come from the keyboard',
-        );
-
-        final readings = <TiltAngleReading>[];
-        final sub = repository.watchTiltAngle().listen((either) {
-          either.fold((_) {}, readings.add);
-        });
-        accelController.add(AccelerometerEvent(0, 0, 9.8, DateTime.now()));
-        await Future<void>.delayed(Duration.zero);
-        expect(readings, hasLength(1));
-        expect(readings.first.isWithinStandingRange, isTrue);
-        await sub.cancel();
-      },
-    );
+      final readings = <TiltAngleReading>[];
+      final sub = repository.watchTiltAngle().listen((either) {
+        either.fold((_) {}, readings.add);
+      });
+      accelController.add(AccelerometerEvent(0, 0, 9.8, DateTime.now()));
+      await Future<void>.delayed(Duration.zero);
+      expect(readings, hasLength(1));
+      expect(readings.first.isWithinStandingRange, isTrue);
+      await sub.cancel();
+    });
 
     test('returns verified result and maps GeminiApiException/Timeout/unexpected/generic Dio', () async {
       const verifiedResult = ChallengeVerificationResult(
