@@ -5,6 +5,7 @@ import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/resolve_offline_fallback_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_bathroom_barcode_usecase.dart';
@@ -23,6 +24,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     required this._verifyStandingTyping,
     required this._resolveOfflineFallback,
     required this._repository,
+    this._timeouts = const VerificationTimeouts(),
   }) : super(const ChallengeState());
 
   final VerifyPrayerRugPhotoUseCase _verifyPrayerRugPhoto;
@@ -30,8 +32,13 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   final VerifyStandingTypingUseCase _verifyStandingTyping;
   final ResolveOfflineFallbackUseCase _resolveOfflineFallback;
   final ChallengeVerificationRepository _repository;
+  final VerificationTimeouts _timeouts;
 
   StreamSubscription<Either<Failure, TiltAngleReading>>? _tiltSubscription;
+  Timer? _deadlineTimer;
+  Timer? _switchEnableTimer;
+  Completer<Either<Failure, ChallengeVerificationResult>>? _photoOutcome;
+  int _photoAttempt = 0;
 
   /// Begins listening to live accelerometer tilt readings.
   void startTiltMonitoring() {
@@ -75,11 +82,21 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   }
 
   /// Submits a live camera photo for Gemini Vision verification.
+  ///
+  /// The whole verification is bounded by [VerificationTimeouts.photoVerification];
+  /// on expiry the request is cancelled and the offline fallback starts.
   Future<void> submitPhoto({
     required Uint8List imageBytes,
     required String localeCode,
   }) async {
-    if (isClosed || state.mode != ChallengeMode.photoVision) return;
+    if (isClosed || state.mode != ChallengeMode.photoVision) {
+      _wipe(imageBytes);
+      return;
+    }
+    final int attempt = ++_photoAttempt;
+    final Completer<Either<Failure, ChallengeVerificationResult>> outcome =
+        Completer<Either<Failure, ChallengeVerificationResult>>();
+    _photoOutcome = outcome;
     emit(
       state.copyWith(
         status: ChallengeStatus.verifying,
@@ -88,11 +105,40 @@ class ChallengeCubit extends Cubit<ChallengeState> {
       ),
     );
 
-    final Either<Failure, ChallengeVerificationResult> result =
-        await _verifyPrayerRugPhoto(
-          imageBytes: imageBytes,
-          localeCode: localeCode,
-        );
+    _switchEnableTimer = Timer(_timeouts.switchEnabledAfter, () {
+      if (attempt == _photoAttempt) {
+        _safeEmit(state.copyWith(canSwitchWhileVerifying: true));
+      }
+    });
+    _deadlineTimer = Timer(_timeouts.photoVerification, () {
+      _repository.cancelPhotoVerification();
+      _complete(
+        outcome,
+        const Left(Failure.network(message: 'Photo verification timed out.')),
+      );
+    });
+    unawaited(
+      _verifyPrayerRugPhoto(
+        imageBytes: imageBytes,
+        localeCode: localeCode,
+      ).then(
+        (Either<Failure, ChallengeVerificationResult> value) =>
+            _complete(outcome, value),
+        onError: (Object error) => _complete(
+          outcome,
+          Left(Failure.unexpected(message: error.toString())),
+        ),
+      ),
+    );
+
+    final Either<Failure, ChallengeVerificationResult> result;
+    try {
+      result = await outcome.future;
+    } finally {
+      _wipe(imageBytes);
+    }
+    if (attempt != _photoAttempt) return;
+    _cancelPhotoTimers();
     if (isClosed) return;
 
     await result.fold(
@@ -204,10 +250,13 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   /// Lets a user who is awake but has no prayer rug (or no registered barcode
   /// product nearby) finish with Standing Typing instead of staying stuck.
   void switchToStandingTyping() {
-    if (state.status == ChallengeStatus.verifying ||
-        state.status == ChallengeStatus.verified) {
+    final bool blockedWhileVerifying =
+        state.status == ChallengeStatus.verifying &&
+        !state.canSwitchWhileVerifying;
+    if (blockedWhileVerifying || state.status == ChallengeStatus.verified) {
       return;
     }
+    _abandonPhotoVerification();
     _safeEmit(
       state.copyWith(
         mode: ChallengeMode.standingTyping,
@@ -221,6 +270,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   /// Marks the camera as unavailable and switches directly to Standing Typing.
   Future<void> reportCameraUnavailable() async {
     if (isClosed) return;
+    _abandonPhotoVerification();
     emit(state.copyWith(isCameraAvailable: false));
     await _switchToOfflineFallback(
       failure: const Failure.camera(message: 'Camera unavailable'),
@@ -254,9 +304,48 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   }
 
   void _safeEmit(ChallengeState nextState) {
-    if (!isClosed) {
-      emit(nextState);
+    if (isClosed) return;
+    final bool leavesVerifying =
+        nextState.status != ChallengeStatus.verifying &&
+        nextState.canSwitchWhileVerifying;
+    emit(
+      leavesVerifying
+          ? nextState.copyWith(canSwitchWhileVerifying: false)
+          : nextState,
+    );
+  }
+
+  void _complete(
+    Completer<Either<Failure, ChallengeVerificationResult>> outcome,
+    Either<Failure, ChallengeVerificationResult> value,
+  ) {
+    if (!outcome.isCompleted) outcome.complete(value);
+  }
+
+  void _cancelPhotoTimers() {
+    _deadlineTimer?.cancel();
+    _switchEnableTimer?.cancel();
+    _deadlineTimer = null;
+    _switchEnableTimer = null;
+  }
+
+  /// Drops any in-flight photo verification so a late Gemini answer is ignored.
+  void _abandonPhotoVerification() {
+    _photoAttempt++;
+    _cancelPhotoTimers();
+    final Completer<Either<Failure, ChallengeVerificationResult>>? pending =
+        _photoOutcome;
+    _photoOutcome = null;
+    if (pending != null && !pending.isCompleted) {
+      _repository.cancelPhotoVerification();
+      pending.complete(
+        const Left(Failure.network(message: 'Photo verification cancelled.')),
+      );
     }
+  }
+
+  void _wipe(Uint8List bytes) {
+    if (bytes.isNotEmpty) bytes.fillRange(0, bytes.length, 0);
   }
 
   bool _shouldTriggerOfflineFallback(Failure failure) {
@@ -275,6 +364,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
 
   @override
   Future<void> close() async {
+    _abandonPhotoVerification();
     await _tiltSubscription?.cancel();
     return super.close();
   }

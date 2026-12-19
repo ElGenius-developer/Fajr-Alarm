@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:fajr_alarm/features/challenge_verification/data/datasources/gemini_vision_remote_datasource.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -75,6 +78,7 @@ void main() {
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
           data: any(named: 'data'),
           options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
         ),
       ).thenAnswer(
         (_) async => buildSuccessResponse(
@@ -102,6 +106,7 @@ void main() {
           'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
           data: captureAny(named: 'data'),
           options: captureAny(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
         ),
       );
       final Map<String, dynamic> body =
@@ -128,6 +133,7 @@ void main() {
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
         data: any(named: 'data'),
         options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenThrow(
       DioException(
@@ -144,6 +150,7 @@ void main() {
         'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
         data: any(named: 'data'),
         options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer(
       (_) async => buildSuccessResponse(
@@ -203,6 +210,7 @@ void main() {
         any(),
         data: any(named: 'data'),
         options: any(named: 'options'),
+        cancelToken: any(named: 'cancelToken'),
       ),
     ).thenAnswer(
       (_) async => buildSuccessResponse(
@@ -219,5 +227,119 @@ void main() {
       localeCode: 'en',
     );
     expect(result.verified, isFalse);
+  });
+
+  group('timeouts and cancellation', () {
+    const String primaryUrl =
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent';
+    const String fallbackUrl =
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
+    setUp(() {
+      when(
+        () => secureStorage.read(
+          key: GeminiVisionRemoteDataSource.defaultApiKeyStorageKey,
+        ),
+      ).thenAnswer((_) async => 'test-byok-key');
+    });
+
+    Future<Response<dynamic>> Function(Invocation) hang() =>
+        (_) => Completer<Response<dynamic>>().future;
+
+    test('moves to the second model after the primary takes 12s', () {
+      when(
+        () => dio.post<dynamic>(
+          primaryUrl,
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(hang());
+      when(
+        () => dio.post<dynamic>(
+          fallbackUrl,
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer(
+        (_) async => buildSuccessResponse(
+          rug: true,
+          feet: true,
+          live: true,
+          verified: true,
+        ),
+      );
+
+      fakeAsync((FakeAsync async) {
+        ChallengeVerificationResult? result;
+        unawaited(
+          dataSource
+              .verifyPrayerRugPhoto(
+                imageBytes: Uint8List.fromList(<int>[1]),
+                localeCode: 'en',
+              )
+              .then((ChallengeVerificationResult r) => result = r),
+        );
+        async.elapse(const Duration(seconds: 11));
+        async.flushMicrotasks();
+        verifyNever(
+          () => dio.post<dynamic>(
+            fallbackUrl,
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        );
+
+        async.elapse(const Duration(seconds: 1));
+        async.flushMicrotasks();
+
+        expect(result?.verified, isTrue);
+      });
+    });
+
+    test('cancelling aborts the request and skips the second model', () {
+      CancelToken? sent;
+      when(
+        () => dio.post<dynamic>(
+          primaryUrl,
+          data: any(named: 'data'),
+          options: any(named: 'options'),
+          cancelToken: any(named: 'cancelToken'),
+        ),
+      ).thenAnswer((Invocation invocation) {
+        sent = invocation.namedArguments[#cancelToken] as CancelToken;
+        return sent!.whenCancel.then<Response<dynamic>>(
+          (DioException e) => throw e,
+        );
+      });
+
+      fakeAsync((FakeAsync async) {
+        Object? error;
+        final Uint8List bytes = Uint8List.fromList(<int>[7, 8]);
+        unawaited(
+          dataSource
+              .verifyPrayerRugPhoto(imageBytes: bytes, localeCode: 'en')
+              .then<void>((_) {}, onError: (Object e) => error = e),
+        );
+        async.flushMicrotasks();
+
+        dataSource.cancelPendingVerification();
+        async.flushMicrotasks();
+
+        expect(error, isA<DioException>());
+        expect((error! as DioException).type, DioExceptionType.cancel);
+        expect(bytes.every((int b) => b == 0), isTrue);
+        verifyNever(
+          () => dio.post<dynamic>(
+            fallbackUrl,
+            data: any(named: 'data'),
+            options: any(named: 'options'),
+            cancelToken: any(named: 'cancelToken'),
+          ),
+        );
+      });
+    });
   });
 }

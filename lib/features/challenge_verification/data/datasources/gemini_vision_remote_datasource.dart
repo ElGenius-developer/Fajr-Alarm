@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 /// Exception thrown when Gemini Vision REST calls fail or return invalid payloads.
@@ -22,6 +24,7 @@ class GeminiVisionRemoteDataSource {
     required this._dio,
     required this._secureStorage,
     this.apiKeyStorageKey = defaultApiKeyStorageKey,
+    this.primaryModelTimeout = VerificationTimeouts.defaultPrimaryModel,
   });
 
   static const String defaultApiKeyStorageKey = 'gemini_api_key';
@@ -60,6 +63,13 @@ class GeminiVisionRemoteDataSource {
   final Dio _dio;
   final FlutterSecureStorage _secureStorage;
   final String apiKeyStorageKey;
+  final Duration primaryModelTimeout;
+  CancelToken? _activeCancelToken;
+
+  /// Aborts the in-flight request, if any. The pending call then fails fast.
+  void cancelPendingVerification() {
+    _activeCancelToken?.cancel('Photo verification cancelled.');
+  }
 
   /// Verifies [imageBytes] via [primaryModel], falling back to [fallbackModel]
   /// if the primary call fails. Zeroes [imageBytes] in `finally` (< 500ms).
@@ -67,12 +77,21 @@ class GeminiVisionRemoteDataSource {
     required Uint8List imageBytes,
     required String localeCode,
   }) async {
+    final CancelToken cancelToken = CancelToken();
+    _activeCancelToken = cancelToken;
     try {
       final String? apiKey = await _secureStorage.read(key: apiKeyStorageKey);
       if (apiKey == null || apiKey.trim().isEmpty) {
         throw const GeminiApiException(
           statusCode: 403,
           message: 'Missing Gemini API key in secure storage.',
+        );
+      }
+
+      if (cancelToken.isCancelled) {
+        throw DioException.requestCancelled(
+          requestOptions: RequestOptions(),
+          reason: cancelToken.cancelError?.message,
         );
       }
 
@@ -87,16 +106,23 @@ class GeminiVisionRemoteDataSource {
           model: primaryModel,
           apiKey: apiKey.trim(),
           body: body,
+          cancelToken: cancelToken,
+          limit: primaryModelTimeout,
         );
       } on Object {
+        if (cancelToken.isCancelled) rethrow;
         // Fall back to gemini-2.5-flash when primary fails or rejects.
         return await _callModel(
           model: fallbackModel,
           apiKey: apiKey.trim(),
           body: body,
+          cancelToken: cancelToken,
         );
       }
     } finally {
+      if (identical(_activeCancelToken, cancelToken)) {
+        _activeCancelToken = null;
+      }
       if (imageBytes.isNotEmpty) {
         imageBytes.fillRange(0, imageBytes.length, 0);
       }
@@ -141,10 +167,20 @@ class GeminiVisionRemoteDataSource {
     required String model,
     required String apiKey,
     required Map<String, dynamic> body,
+    required CancelToken cancelToken,
+    Duration? limit,
   }) async {
-    final Response<dynamic> response = await _dio.post<dynamic>(
+    // A per-call token lets one model time out without cancelling the other.
+    final CancelToken callToken = CancelToken();
+    unawaited(
+      cancelToken.whenCancel.then(
+        (DioException e) => callToken.cancel(e.message),
+      ),
+    );
+    Future<Response<dynamic>> request = _dio.post<dynamic>(
       '$_baseUrl/$model:generateContent',
       data: body,
+      cancelToken: callToken,
       options: Options(
         headers: <String, dynamic>{
           'x-goog-api-key': apiKey,
@@ -152,6 +188,16 @@ class GeminiVisionRemoteDataSource {
         },
       ),
     );
+    if (limit != null) {
+      request = request.timeout(
+        limit,
+        onTimeout: () {
+          callToken.cancel('Model call timed out.');
+          throw TimeoutException('Gemini model $model timed out.', limit);
+        },
+      );
+    }
+    final Response<dynamic> response = await request;
 
     final int? statusCode = response.statusCode;
     if (statusCode == null || statusCode < 200 || statusCode >= 300) {

@@ -24,6 +24,7 @@ sealed class ChallengeState with _$ChallengeState {
     TiltAngleReading? tiltReading,
     @Default(false) bool isTorchOn,
     @Default(true) bool isCameraAvailable,
+    @Default(false) bool canSwitchWhileVerifying,
     ChallengeVerificationResult? verificationResult,
     String? rejectionMessage,
     Failure? failure,
