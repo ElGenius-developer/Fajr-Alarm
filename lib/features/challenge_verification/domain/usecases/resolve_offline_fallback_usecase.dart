@@ -5,7 +5,7 @@ import 'package:fpdart/fpdart.dart';
 
 /// Resolves the mandatory offline fallback hierarchy:
 /// 1. [ChallengeMode.bathroomBarcode] if a barcode is registered and camera works.
-/// 2. [ChallengeMode.standingTyping] otherwise.
+/// 2. [ChallengeMode.standingMath] otherwise.
 class ResolveOfflineFallbackUseCase {
   const ResolveOfflineFallbackUseCase(this._repository);
 
@@ -15,18 +15,16 @@ class ResolveOfflineFallbackUseCase {
     required bool isCameraAvailable,
   }) async {
     if (!isCameraAvailable) {
-      return const Right(ChallengeMode.standingTyping);
+      return const Right(ChallengeMode.standingMath);
     }
 
     final Either<Failure, bool> hasBarcodeResult = await _repository
         .hasRegisteredBathroomBarcode();
 
     return hasBarcodeResult.fold(
-      (_) => const Right(ChallengeMode.standingTyping),
+      (_) => const Right(ChallengeMode.standingMath),
       (bool hasBarcode) => Right(
-        hasBarcode
-            ? ChallengeMode.bathroomBarcode
-            : ChallengeMode.standingTyping,
+        hasBarcode ? ChallengeMode.bathroomBarcode : ChallengeMode.standingMath,
       ),
     );
   }

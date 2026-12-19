@@ -9,7 +9,6 @@ import 'package:fajr_alarm/features/challenge_verification/data/datasources/tilt
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/services/adhkar_text_matcher.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -141,19 +140,6 @@ class ChallengeVerificationRepositoryImpl
     } catch (e) {
       return Left(Failure.cache(message: e.toString()));
     }
-  }
-
-  @override
-  Future<Either<Failure, bool>> verifyStandingTyping({
-    required String typedText,
-    required String expectedText,
-  }) async {
-    if (expectedText.length != 120) {
-      return const Right(false);
-    }
-    return Right(
-      AdhkarTextMatcher.matches(typed: typedText, expected: expectedText),
-    );
   }
 
   @override

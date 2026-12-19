@@ -334,31 +334,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Scanned barcode does not match your registered bathroom product.';
 
   @override
-  String get challengeTypingTitle => 'Standing Typing Challenge';
-
-  @override
-  String get challengeTypingInstruction =>
-      'Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.';
-
-  @override
-  String challengeTypingCounter(int current, int target) {
-    return '$current / $target';
-  }
-
-  @override
-  String get challengeTypingSubmit => 'Verify Text';
-
-  @override
-  String get challengeTypingMismatch =>
-      'Text does not match exactly or is incomplete.';
-
-  @override
   String get challengeCameraUnavailable =>
-      'Camera unavailable. Switching to Standing Typing Challenge.';
-
-  @override
-  String get challengeAdhkarPrompt =>
-      'SubhanAllah wa bihamdihi, SubhanAllahil Azeem, Astaghfirullah al-Azeem wa atubu ilayhi, La ilaha illa Allah wahdahu now.';
+      'Camera unavailable. Switching to Standing Math Challenge.';
 
   @override
   String get onboardingTitle => 'Fajr-Alarm Setup';
@@ -751,24 +728,59 @@ class AppLocalizationsEn extends AppLocalizations {
       'Without them the alarm screen never appears when it rings; only the sound plays.';
 
   @override
-  String get challengeSwitchToTyping =>
-      'No prayer rug? Finish with the typing challenge';
-
-  @override
-  String challengeTypingWrongWord(int position, String expected) {
-    return 'Word $position is wrong: expected “$expected”';
-  }
-
-  @override
   String get challengeTiltOutOfRange =>
       'Hold the phone at the standing angle, then try again.';
 
   @override
-  String get challengeTypingExtraWords =>
-      'You typed extra words past the end of the text; delete them.';
+  String get challengeMathTitle => 'Standing Math Challenge';
 
   @override
-  String challengeTypingTiltInvalid(String degrees) {
+  String get challengeMathInstruction =>
+      'Stand up, hold your phone between -60° and 25°, and solve 3 problems with the number pad.';
+
+  @override
+  String challengeMathProgress(int current, int total) {
+    return 'Problem $current of $total';
+  }
+
+  @override
+  String challengeMathProblemAddSemantics(String left, String right) {
+    return '$left plus $right';
+  }
+
+  @override
+  String challengeMathProblemSubtractSemantics(String left, String right) {
+    return '$left minus $right';
+  }
+
+  @override
+  String challengeMathAnswerSemantics(String answer) {
+    return 'Your answer: $answer';
+  }
+
+  @override
+  String get challengeMathAnswerEmptySemantics => 'No answer entered yet';
+
+  @override
+  String get challengeMathDelete => 'Delete';
+
+  @override
+  String get challengeMathConfirm => 'Confirm';
+
+  @override
+  String get challengeMathWrong =>
+      'Wrong answer. Here is a new problem; the ones you solved still count.';
+
+  @override
+  String get challengeMathAdjustPhone =>
+      'Stand up and adjust the phone, then confirm again.';
+
+  @override
+  String challengeMathTiltInvalid(String degrees) {
     return 'Hold the phone between -60° and 25° (current: $degrees°)';
   }
+
+  @override
+  String get challengeSwitchToMath =>
+      'No prayer rug? Finish with the math challenge';
 }

@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:async';
 import 'dart:typed_data';
 
@@ -9,10 +10,11 @@ import 'package:fajr_alarm/features/challenge_verification/domain/entities/chall
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/math_problem_generator.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/resolve_offline_fallback_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_bathroom_barcode_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_prayer_rug_photo_usecase.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_typing_usecase.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_math_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/pages/challenge_page.dart';
@@ -58,8 +60,9 @@ void main() {
     cubit = ChallengeCubit(
       verifyPrayerRugPhoto: VerifyPrayerRugPhotoUseCase(repository),
       verifyBathroomBarcode: VerifyBathroomBarcodeUseCase(repository),
-      verifyStandingTyping: VerifyStandingTypingUseCase(repository),
+      verifyStandingMath: VerifyStandingMathUseCase(repository),
       resolveOfflineFallback: ResolveOfflineFallbackUseCase(repository),
+      mathProblemGenerator: MathProblemGenerator(Random(1)),
       repository: repository,
     );
   });
@@ -98,9 +101,9 @@ void main() {
     await tester.pump();
 
     expect(cubit.state.isCameraAvailable, isFalse);
-    expect(cubit.state.mode, ChallengeMode.standingTyping);
+    expect(cubit.state.mode, ChallengeMode.standingMath);
     expect(
-      find.text('Camera unavailable. Switching to Standing Typing Challenge.'),
+      find.text('Camera unavailable. Switching to Standing Math Challenge.'),
       findsOneWidget,
     );
   });
@@ -113,7 +116,7 @@ void main() {
     await tester.pump();
 
     expect(cubit.state.isCameraAvailable, isFalse);
-    expect(cubit.state.mode, ChallengeMode.standingTyping);
+    expect(cubit.state.mode, ChallengeMode.standingMath);
   });
 
   testWidgets('falls back when taking the picture takes longer than 8s', (
@@ -134,7 +137,7 @@ void main() {
     await tester.pump();
 
     expect(cubit.state.isCameraAvailable, isFalse);
-    expect(cubit.state.mode, ChallengeMode.standingTyping);
+    expect(cubit.state.mode, ChallengeMode.standingMath);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -152,7 +155,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(cubit.state.mode, ChallengeMode.standingTyping);
+    expect(cubit.state.mode, ChallengeMode.standingMath);
     await tester.pump(const Duration(seconds: 10));
   });
 
@@ -170,7 +173,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 7));
     final Finder switchButton = find.byKey(
-      const Key('challenge_switch_to_typing_button'),
+      const Key('challenge_switch_to_math_button'),
     );
     expect(cubit.state.status, ChallengeStatus.verifying);
     expect(tester.widget<TextButton>(switchButton).onPressed, isNull);
@@ -181,7 +184,7 @@ void main() {
     await tester.tap(switchButton);
     await tester.pump();
 
-    expect(cubit.state.mode, ChallengeMode.standingTyping);
+    expect(cubit.state.mode, ChallengeMode.standingMath);
     await tester.pump(const Duration(seconds: 25));
   });
 }

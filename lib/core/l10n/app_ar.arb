@@ -137,23 +137,7 @@
   "challengeBarcodeTitle": "تحدي باركود الحمام",
   "challengeBarcodeInstruction": "انهض وامشِ إلى الحمام وامسح باركود المنتج المسجل مسبقاً.",
   "challengeBarcodeMismatch": "الباركود الممسوح لا يطابق المنتج المسجل.",
-  "challengeTypingTitle": "تحدي الكتابة واقفاً",
-  "challengeTypingInstruction": "احمل الهاتف بزاوية الكتابة (-60° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.",
-  "challengeTypingCounter": "{current} / {target}",
-  "@challengeTypingCounter": {
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "target": {
-        "type": "int"
-      }
-    }
-  },
-  "challengeTypingSubmit": "تحقق من النص",
-  "challengeTypingMismatch": "النص غير مطابق تماماً أو غير مكتمل.",
-  "challengeCameraUnavailable": "الكاميرا غير متاحة. تم التبديل إلى تحدي الكتابة واقفاً.",
-  "challengeAdhkarPrompt": "سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله",
+  "challengeCameraUnavailable": "الكاميرا غير متاحة. تم التبديل إلى تحدي الحساب واقفاً.",
   "onboardingTitle": "إعداد منبه الفجر",
   "onboardingStepOf": "الخطوة {current} من {total}",
   "@onboardingStepOf": {
@@ -290,26 +274,62 @@
   "settingsAlarmAndLocationSavedMessage": "تم حفظ إعدادات المنبه والموقع.",
   "onboardingPermNotificationsTitle": "الإشعارات",
   "onboardingPermNotificationsDesc": "بدونها لا تظهر شاشة المنبه عند الرنين، ويرن الصوت فقط.",
-  "challengeSwitchToTyping": "لا توجد سجادة؟ أكمل بتحدي الكتابة",
-  "challengeTypingWrongWord": "خطأ في الكلمة رقم {position}: المطلوب «{expected}»",
   "challengeTiltOutOfRange": "أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.",
-  "@challengeTypingWrongWord": {
+  "challengeMathTitle": "تحدي الحساب واقفاً",
+  "challengeMathInstruction": "قف وأمسك الهاتف بزاوية بين -60° و 25° ثم حل ثلاث مسائل بلوحة الأرقام.",
+  "challengeMathProgress": "المسألة {current} من {total}",
+  "@challengeMathProgress": {
     "placeholders": {
-      "position": {
+      "current": {
         "type": "int"
       },
-      "expected": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeMathProblemAddSemantics": "{left} زائد {right}",
+  "@challengeMathProblemAddSemantics": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
         "type": "String"
       }
     }
   },
-  "challengeTypingExtraWords": "كتبت كلمات زيادة بعد نهاية النص، امسحها.",
-  "challengeTypingTiltInvalid": "اضبط زاوية الهاتف بين -60° و 25° (الحالية: {degrees}°)",
-  "@challengeTypingTiltInvalid": {
+  "challengeMathProblemSubtractSemantics": "{left} ناقص {right}",
+  "@challengeMathProblemSubtractSemantics": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeMathAnswerSemantics": "إجابتك: {answer}",
+  "@challengeMathAnswerSemantics": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeMathAnswerEmptySemantics": "لم تُدخل إجابة بعد",
+  "challengeMathDelete": "حذف",
+  "challengeMathConfirm": "تأكيد",
+  "challengeMathWrong": "الإجابة غير صحيحة. هذه مسألة جديدة، وما حللته يبقى محسوباً.",
+  "challengeMathAdjustPhone": "قف واضبط وضع الهاتف ثم أكّد الإجابة مرة أخرى.",
+  "challengeMathTiltInvalid": "اضبط زاوية الهاتف بين -60° و 25° (الحالية: {degrees}°)",
+  "@challengeMathTiltInvalid": {
     "placeholders": {
       "degrees": {
         "type": "String"
       }
     }
-  }
+  },
+  "challengeSwitchToMath": "لا توجد سجادة؟ أكمل بتحدي الحساب"
 }

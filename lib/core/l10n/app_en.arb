@@ -168,23 +168,7 @@
   "challengeBarcodeTitle": "Bathroom Barcode Challenge",
   "challengeBarcodeInstruction": "Walk to the bathroom and scan your registered product barcode.",
   "challengeBarcodeMismatch": "Scanned barcode does not match your registered bathroom product.",
-  "challengeTypingTitle": "Standing Typing Challenge",
-  "challengeTypingInstruction": "Hold your phone at a typing angle (-60° to 25°) and type the 120-character text exactly without pasting.",
-  "challengeTypingCounter": "{current} / {target}",
-  "@challengeTypingCounter": {
-    "placeholders": {
-      "current": {
-        "type": "int"
-      },
-      "target": {
-        "type": "int"
-      }
-    }
-  },
-  "challengeTypingSubmit": "Verify Text",
-  "challengeTypingMismatch": "Text does not match exactly or is incomplete.",
-  "challengeCameraUnavailable": "Camera unavailable. Switching to Standing Typing Challenge.",
-  "challengeAdhkarPrompt": "SubhanAllah wa bihamdihi, SubhanAllahil Azeem, Astaghfirullah al-Azeem wa atubu ilayhi, La ilaha illa Allah wahdahu now.",
+  "challengeCameraUnavailable": "Camera unavailable. Switching to Standing Math Challenge.",
   "onboardingTitle": "Fajr-Alarm Setup",
   "onboardingStepOf": "Step {current} of {total}",
   "@onboardingStepOf": {
@@ -328,26 +312,62 @@
   "settingsAlarmAndLocationSavedMessage": "Alarm and location settings saved.",
   "onboardingPermNotificationsTitle": "Notifications",
   "onboardingPermNotificationsDesc": "Without them the alarm screen never appears when it rings; only the sound plays.",
-  "challengeSwitchToTyping": "No prayer rug? Finish with the typing challenge",
-  "challengeTypingWrongWord": "Word {position} is wrong: expected “{expected}”",
   "challengeTiltOutOfRange": "Hold the phone at the standing angle, then try again.",
-  "@challengeTypingWrongWord": {
+  "challengeMathTitle": "Standing Math Challenge",
+  "challengeMathInstruction": "Stand up, hold your phone between -60° and 25°, and solve 3 problems with the number pad.",
+  "challengeMathProgress": "Problem {current} of {total}",
+  "@challengeMathProgress": {
     "placeholders": {
-      "position": {
+      "current": {
         "type": "int"
       },
-      "expected": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "challengeMathProblemAddSemantics": "{left} plus {right}",
+  "@challengeMathProblemAddSemantics": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
         "type": "String"
       }
     }
   },
-  "challengeTypingExtraWords": "You typed extra words past the end of the text; delete them.",
-  "challengeTypingTiltInvalid": "Hold the phone between -60° and 25° (current: {degrees}°)",
-  "@challengeTypingTiltInvalid": {
+  "challengeMathProblemSubtractSemantics": "{left} minus {right}",
+  "@challengeMathProblemSubtractSemantics": {
+    "placeholders": {
+      "left": {
+        "type": "String"
+      },
+      "right": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeMathAnswerSemantics": "Your answer: {answer}",
+  "@challengeMathAnswerSemantics": {
+    "placeholders": {
+      "answer": {
+        "type": "String"
+      }
+    }
+  },
+  "challengeMathAnswerEmptySemantics": "No answer entered yet",
+  "challengeMathDelete": "Delete",
+  "challengeMathConfirm": "Confirm",
+  "challengeMathWrong": "Wrong answer. Here is a new problem; the ones you solved still count.",
+  "challengeMathAdjustPhone": "Stand up and adjust the phone, then confirm again.",
+  "challengeMathTiltInvalid": "Hold the phone between -60° and 25° (current: {degrees}°)",
+  "@challengeMathTiltInvalid": {
     "placeholders": {
       "degrees": {
         "type": "String"
       }
     }
-  }
+  },
+  "challengeSwitchToMath": "No prayer rug? Finish with the math challenge"
 }

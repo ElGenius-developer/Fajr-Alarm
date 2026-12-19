@@ -3,12 +3,13 @@ import 'dart:typed_data';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/math_problem.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/resolve_offline_fallback_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_bathroom_barcode_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_prayer_rug_photo_usecase.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_typing_usecase.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_math_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -154,111 +155,65 @@ void main() {
     });
   });
 
-  group('VerifyStandingTypingUseCase', () {
-    late VerifyStandingTypingUseCase useCase;
-    final String validPrompt = 'a' * 120;
+  group('VerifyStandingMathUseCase', () {
+    late VerifyStandingMathUseCase useCase;
+    const MathProblem problem = MathProblem(
+      left: 47,
+      right: 38,
+      operation: MathOperation.add,
+    );
 
     setUp(() {
-      useCase = VerifyStandingTypingUseCase(repository);
+      useCase = VerifyStandingMathUseCase(repository);
     });
 
-    test(
-      'returns ValidationFailure if expectedText is not 120 chars',
-      () async {
-        final result = await useCase(typedText: 'abc', expectedText: 'abc');
-        expect(result.isLeft(), isTrue);
+    void holdPhoneAt(double pitch) {
+      when(() => repository.getCurrentTiltAngle())
+          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(pitch)));
+    }
+
+    test('accepts the correct answer at a standing angle', () async {
+      holdPhoneAt(10);
+      expect(
+        await useCase(problem: problem, answer: 85),
+        const Right<Failure, bool>(true),
+      );
+    });
+
+    test('rejects a wrong answer at a standing angle', () async {
+      holdPhoneAt(10);
+      expect(
+        await useCase(problem: problem, answer: 75),
+        const Right<Failure, bool>(false),
+      );
+    });
+
+    test('accepts the natural reading grip at -45°', () async {
+      holdPhoneAt(-45);
+      expect(
+        await useCase(problem: problem, answer: 85),
+        const Right<Failure, bool>(true),
+      );
+    });
+
+    for (final double pitch in <double>[-70, 30]) {
+      test('returns SensorFailure instead of judging at $pitch°', () async {
+        holdPhoneAt(pitch);
+        final result = await useCase(problem: problem, answer: 85);
         result.fold(
-          (f) => expect(f, isA<ValidationFailure>()),
+          (f) => expect(f, isA<SensorFailure>()),
           (_) => fail('Expected Left'),
         );
-      },
-    );
+      });
+    }
 
-    test('returns SensorFailure if tilt is steeper than -60°', () async {
-      when(() => repository.getCurrentTiltAngle())
-          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-70.0)));
-
-      final result = await useCase(
-        typedText: validPrompt,
-        expectedText: validPrompt,
+    test('passes a sensor error through', () async {
+      when(() => repository.getCurrentTiltAngle()).thenAnswer(
+        (_) async => const Left(Failure.sensor(message: 'no accelerometer')),
       );
+      final result = await useCase(problem: problem, answer: 85);
       expect(result.isLeft(), isTrue);
-      result.fold(
-        (f) => expect(f, isA<SensorFailure>()),
-        (_) => fail('Expected Left'),
-      );
     });
-
-    test('returns Right(false) when typed text does not match', () async {
-      when(() => repository.getCurrentTiltAngle())
-          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(5.0)));
-
-      final result = await useCase(
-        typedText: '${'a' * 119}b',
-        expectedText: validPrompt,
-      );
-      expect(result, const Right<Failure, bool>(false));
-    });
-
-    test(
-      'accepts typing that differs from the prompt only in hamza on alef',
-      () async {
-        const String prompt =
-            'سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه '
-            'لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله';
-        final String typed = prompt.replaceAll('أ', 'ا').replaceAll('إ', 'ا');
-        when(() => repository.getCurrentTiltAngle())
-            .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(10.0)));
-        when(
-          () => repository.verifyStandingTyping(
-            typedText: typed,
-            expectedText: prompt,
-          ),
-        ).thenAnswer((_) async => const Right(true));
-
-        final result = await useCase(typedText: typed, expectedText: prompt);
-
-        expect(result, const Right<Failure, bool>(true));
-      },
-    );
-
-    test('accepts the natural typing grip at -45°', () async {
-      when(() => repository.getCurrentTiltAngle())
-          .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(-45.0)));
-      when(
-        () => repository.verifyStandingTyping(
-          typedText: validPrompt,
-          expectedText: validPrompt,
-        ),
-      ).thenAnswer((_) async => const Right(true));
-
-      final result = await useCase(
-        typedText: validPrompt,
-        expectedText: validPrompt,
-      );
-
-      expect(result, const Right<Failure, bool>(true));
-    });
-
-    test(
-      'returns Right(true) on exact 120-char match with valid tilt',
-      () async {
-        when(() => repository.getCurrentTiltAngle())
-            .thenAnswer((_) async => Right(TiltAngleReading.fromPitch(10.0)));
-        when(
-          () => repository.verifyStandingTyping(
-            typedText: validPrompt,
-            expectedText: validPrompt,
-          ),
-        ).thenAnswer((_) async => const Right(true));
-
-        final result = await useCase(
-          typedText: validPrompt,
-          expectedText: validPrompt,
-        );
-        expect(result, const Right<Failure, bool>(true));
-      },
-    );
   });
 
   group('ResolveOfflineFallbackUseCase', () {
@@ -282,24 +237,24 @@ void main() {
       },
     );
 
-    test('returns standingTyping when no barcode is registered', () async {
+    test('returns standingMath when no barcode is registered', () async {
       when(() => repository.hasRegisteredBathroomBarcode())
           .thenAnswer((_) async => const Right(false));
 
       final result = await useCase(isCameraAvailable: true);
       expect(
         result,
-        const Right<Failure, ChallengeMode>(ChallengeMode.standingTyping),
+        const Right<Failure, ChallengeMode>(ChallengeMode.standingMath),
       );
     });
 
     test(
-      'returns standingTyping immediately when camera is unavailable',
+      'returns standingMath immediately when camera is unavailable',
       () async {
         final result = await useCase(isCameraAvailable: false);
         expect(
           result,
-          const Right<Failure, ChallengeMode>(ChallengeMode.standingTyping),
+          const Right<Failure, ChallengeMode>(ChallengeMode.standingMath),
         );
         verifyNever(() => repository.hasRegisteredBathroomBarcode());
       },

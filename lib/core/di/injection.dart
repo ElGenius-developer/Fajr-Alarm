@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dio/dio.dart';
 import 'package:fajr_alarm/core/time/monotonic_clock.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/datasources/alarm_platform_data_source.dart';
@@ -12,10 +14,11 @@ import 'package:fajr_alarm/features/challenge_verification/data/datasources/gemi
 import 'package:fajr_alarm/features/challenge_verification/data/datasources/tilt_sensor_datasource.dart';
 import 'package:fajr_alarm/features/challenge_verification/data/repositories/challenge_verification_repository_impl.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/math_problem_generator.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/resolve_offline_fallback_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_bathroom_barcode_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_prayer_rug_photo_usecase.dart';
-import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_typing_usecase.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/usecases/verify_standing_math_usecase.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/onboarding/data/datasources/gemini_key_validator_data_source.dart';
 import 'package:fajr_alarm/features/onboarding/data/datasources/onboarding_local_data_source.dart';
@@ -371,8 +374,8 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<VerifyBathroomBarcodeUseCase>(
       () => VerifyBathroomBarcodeUseCase(sl()),
     )
-    ..registerLazySingleton<VerifyStandingTypingUseCase>(
-      () => VerifyStandingTypingUseCase(sl()),
+    ..registerLazySingleton<VerifyStandingMathUseCase>(
+      () => VerifyStandingMathUseCase(sl()),
     )
     ..registerLazySingleton<ResolveOfflineFallbackUseCase>(
       () => ResolveOfflineFallbackUseCase(sl()),
@@ -381,8 +384,9 @@ Future<void> initDependencies({String? hivePath}) async {
       () => ChallengeCubit(
         verifyPrayerRugPhoto: sl(),
         verifyBathroomBarcode: sl(),
-        verifyStandingTyping: sl(),
+        verifyStandingMath: sl(),
         resolveOfflineFallback: sl(),
+        mathProblemGenerator: MathProblemGenerator(Random()),
         repository: sl(),
       ),
     );

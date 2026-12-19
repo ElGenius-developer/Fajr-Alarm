@@ -332,30 +332,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'الباركود الممسوح لا يطابق المنتج المسجل.';
 
   @override
-  String get challengeTypingTitle => 'تحدي الكتابة واقفاً';
-
-  @override
-  String get challengeTypingInstruction =>
-      'احمل الهاتف بزاوية الكتابة (-60° إلى 25°) واكتب نص الأذكار من 120 حرفاً بدقة تامة دون لصق.';
-
-  @override
-  String challengeTypingCounter(int current, int target) {
-    return '$current / $target';
-  }
-
-  @override
-  String get challengeTypingSubmit => 'تحقق من النص';
-
-  @override
-  String get challengeTypingMismatch => 'النص غير مطابق تماماً أو غير مكتمل.';
-
-  @override
   String get challengeCameraUnavailable =>
-      'الكاميرا غير متاحة. تم التبديل إلى تحدي الكتابة واقفاً.';
-
-  @override
-  String get challengeAdhkarPrompt =>
-      'سبحان الله وبحمده سبحان الله العظيم أستغفر الله العظيم وأتوب إليه لا إله إلا الله وحده لا شريك له له الملك وله الحمد كله';
+      'الكاميرا غير متاحة. تم التبديل إلى تحدي الحساب واقفاً.';
 
   @override
   String get onboardingTitle => 'إعداد منبه الفجر';
@@ -747,23 +725,58 @@ class AppLocalizationsAr extends AppLocalizations {
       'بدونها لا تظهر شاشة المنبه عند الرنين، ويرن الصوت فقط.';
 
   @override
-  String get challengeSwitchToTyping => 'لا توجد سجادة؟ أكمل بتحدي الكتابة';
-
-  @override
-  String challengeTypingWrongWord(int position, String expected) {
-    return 'خطأ في الكلمة رقم $position: المطلوب «$expected»';
-  }
-
-  @override
   String get challengeTiltOutOfRange =>
       'أمسك الهاتف بزاوية الوقوف ثم حاول مرة أخرى.';
 
   @override
-  String get challengeTypingExtraWords =>
-      'كتبت كلمات زيادة بعد نهاية النص، امسحها.';
+  String get challengeMathTitle => 'تحدي الحساب واقفاً';
 
   @override
-  String challengeTypingTiltInvalid(String degrees) {
+  String get challengeMathInstruction =>
+      'قف وأمسك الهاتف بزاوية بين -60° و 25° ثم حل ثلاث مسائل بلوحة الأرقام.';
+
+  @override
+  String challengeMathProgress(int current, int total) {
+    return 'المسألة $current من $total';
+  }
+
+  @override
+  String challengeMathProblemAddSemantics(String left, String right) {
+    return '$left زائد $right';
+  }
+
+  @override
+  String challengeMathProblemSubtractSemantics(String left, String right) {
+    return '$left ناقص $right';
+  }
+
+  @override
+  String challengeMathAnswerSemantics(String answer) {
+    return 'إجابتك: $answer';
+  }
+
+  @override
+  String get challengeMathAnswerEmptySemantics => 'لم تُدخل إجابة بعد';
+
+  @override
+  String get challengeMathDelete => 'حذف';
+
+  @override
+  String get challengeMathConfirm => 'تأكيد';
+
+  @override
+  String get challengeMathWrong =>
+      'الإجابة غير صحيحة. هذه مسألة جديدة، وما حللته يبقى محسوباً.';
+
+  @override
+  String get challengeMathAdjustPhone =>
+      'قف واضبط وضع الهاتف ثم أكّد الإجابة مرة أخرى.';
+
+  @override
+  String challengeMathTiltInvalid(String degrees) {
     return 'اضبط زاوية الهاتف بين -60° و 25° (الحالية: $degrees°)';
   }
+
+  @override
+  String get challengeSwitchToMath => 'لا توجد سجادة؟ أكمل بتحدي الحساب';
 }
