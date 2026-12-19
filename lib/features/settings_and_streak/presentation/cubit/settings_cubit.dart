@@ -10,7 +10,9 @@ import '../../../prayer_schedule/domain/usecases/update_fajr_alarm_config_usecas
 import '../../domain/entities/user_settings.dart';
 import '../../domain/usecases/activate_vacation_mode_usecase.dart';
 import '../../domain/usecases/auto_resume_vacation_usecase.dart';
+import '../../domain/entities/alarm_occurrence.dart';
 import '../../domain/usecases/cancel_dry_run_alarm_usecase.dart';
+import '../../domain/usecases/cancel_future_occurrences_usecase.dart';
 import '../../domain/usecases/get_settings_usecase.dart';
 import '../../domain/usecases/get_streak_stats_usecase.dart';
 import '../../domain/usecases/pre_fajr_lock_window.dart';
@@ -34,6 +36,7 @@ class SettingsCubit extends Cubit<SettingsState> {
     this._prayerScheduleRepository,
     this._updateFajrAlarmConfig,
     this._rescheduleTomorrowFajr,
+    this._cancelFutureOccurrences,
   }) : _nowProvider = nowProvider ?? DateTime.now,
        super(const SettingsState());
 
@@ -50,6 +53,7 @@ class SettingsCubit extends Cubit<SettingsState> {
   final PrayerScheduleRepository? _prayerScheduleRepository;
   final UpdateFajrAlarmConfigUseCase? _updateFajrAlarmConfig;
   final RescheduleTomorrowFajrUseCase? _rescheduleTomorrowFajr;
+  final CancelFutureOccurrencesUseCase? _cancelFutureOccurrences;
 
   Future<DateTime?> _resolveNextAlarm(DateTime? explicit) async {
     if (explicit != null) {
@@ -247,6 +251,10 @@ class SettingsCubit extends Cubit<SettingsState> {
     await result.fold(
       (failure) async => _safeEmit(state.copyWith(failure: failure)),
       (updatedSettings) async {
+        await _cancelFutureOccurrences?.call(
+          prayerId: fajrPrayerId,
+          now: _nowProvider(),
+        );
         final statsResult = await _getStreakStats();
         if (isClosed) return;
         statsResult.fold(

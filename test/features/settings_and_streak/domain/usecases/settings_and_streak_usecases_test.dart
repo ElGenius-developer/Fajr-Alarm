@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/in_memory_fakes.dart';
+
 class MockSettingsAndStreakRepository extends Mock
     implements SettingsAndStreakRepository {}
 
@@ -362,7 +364,10 @@ void main() {
     late RecordAlarmCompletionUseCase useCase;
 
     setUp(() {
-      useCase = RecordAlarmCompletionUseCase(repository);
+      useCase = RecordAlarmCompletionUseCase(
+        repository,
+        InMemoryAlarmOccurrenceRepository(),
+      );
     });
 
     test('skips streak and KPI updates when isDryRun is true', () async {
