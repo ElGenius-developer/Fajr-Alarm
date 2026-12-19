@@ -250,6 +250,18 @@ void main() {
     });
   });
 
+  test('clears a photo captured after the user left the photo challenge', () {
+    fakeAsync((FakeAsync async) {
+      cubit.switchToStandingTyping();
+
+      unawaited(submit());
+      async.flushMicrotasks();
+
+      expect(photo.every((int b) => b == 0), isTrue);
+      expect(repository.calls, isEmpty);
+    });
+  });
+
   test('uses injected timeouts', () {
     cubit = ChallengeCubit(
       verifyPrayerRugPhoto: VerifyPrayerRugPhotoUseCase(repository),

@@ -89,7 +89,10 @@ class ChallengeCubit extends Cubit<ChallengeState> {
     required Uint8List imageBytes,
     required String localeCode,
   }) async {
-    if (isClosed || state.mode != ChallengeMode.photoVision) return;
+    if (isClosed || state.mode != ChallengeMode.photoVision) {
+      _wipe(imageBytes);
+      return;
+    }
     final int attempt = ++_photoAttempt;
     final Completer<Either<Failure, ChallengeVerificationResult>> outcome =
         Completer<Either<Failure, ChallengeVerificationResult>>();
