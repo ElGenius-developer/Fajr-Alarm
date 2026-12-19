@@ -44,6 +44,13 @@
 - Device install: pass `DEVELOPMENT_TEAM=J52H7284YY CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates` on the xcodebuild CLI (personal Apple account's Personal Team, never committed). After clearing `iOS DeviceSupport`, the first install needs a USB cable.
 - Android snooze (PR #20): snooze arms a native `setAlarmClock` (request code 1003, separate from next-Fajr 1001) *before* stopping the ringing service; if arming fails it keeps ringing. `AlarmStorage` keeps the snooze mark (2h window) + due time so a relaunch can't grant a fresh snooze and `DirectBootReceiver` re-arms it after reboot. Trigger payloads carry `snoozeUsed`; the bloc then goes straight to relentless. iOS `scheduleSnoozeAlarm` is a no-op (cascade rings at T0+5m). Settings paths (disable, vacation, dry-run cancel) call `cancelNextFajrAlarm` (1001 only, snooze kept); only completion and emergency override call `cancelAllAlarms`. On iOS both map to the full cancel.
 
+## SRS v1.1 Decisions (2026-12-19, map `#28`; spec only, not implemented yet)
+- **Scope:** one alarm per prayer (Fajr, Dhuhr, Asr, Maghrib, Isha, Jumuah) with its own strictness (strict/medium/light) and challenge. Fajr is always strict, with photo or barcode only. Details: `FR-08` to `FR-13` in `docs/SRS-Fajr-alarm.md`.
+- **Standing Math Challenge replaces typing entirely** (`FR-4.2`); the typing facts above describe the shipped v1.0 code until v1.1 is built.
+- **AlarmKit limits measured** on iPhone 16 Pro Max (iOS 27.3): 1000 alarms accepted, rings after force-quit and after restart before passcode entry; a past date is rejected (`com.apple.AlarmKit.Alarm Code=0`).
+- **Known v1.0 bug:** an unanswered Fajr is never recorded, so the streak does not reset; fixed by `FR-10.1`.
+- **README and Fastlane texts** change with the v1.1 release, not before (`FR-13`).
+
 ## F-Droid & FOSS Distribution (v1.0.0, 2026-11-25)
 - **License & App ID:** MIT (`LICENSE` at repo root); `applicationId` remains `com.elgenius.fajralarm.fajr_alarm`.
 - **FOSS Barcode Decoding:** Replaced `mobile_scanner` (which pulled Google ML Kit, Play Services, Firebase, and Clearcut `transport-backend-cct`) with `FossBarcodeScanner` (`lib/core/widgets/foss_barcode_scanner.dart`) over MethodChannel `com.elgenius.fajralarm/barcode_decoder`: `com.google.zxing:core:3.5.3` (`BarcodeDecoderPlugin.kt` on Android, stride-safe YUV + 90° CW portrait 1D fallback) and Apple `Vision` (`VNDetectBarcodesRequest` in `ios/Runner/AppDelegate.swift`).
