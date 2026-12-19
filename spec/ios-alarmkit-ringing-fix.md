@@ -99,7 +99,7 @@ approval.
    - Run `dart format --output=none --set-exit-if-changed .`,
      `dart analyze --fatal-infos`, and `flutter test --no-pub --coverage`.
    - Build a wireless Release iOS binary signed with Personal Team
-     the personal team onto `Ahmed's iphone` (`iOS 27.2.1`) and run a live 2-minute
+     onto `Ahmed's iphone` (`iOS 27.2.1`) and run a live 2-minute
      alarm verification covering lock screen, background, and foreground states.
 6. **Ship via Pull Request:** Open a PR from `fix/ios-alarmkit-ringing-flow` into
    `main`, review against `.claude/CONSTITUTION.md` gates, and merge after
