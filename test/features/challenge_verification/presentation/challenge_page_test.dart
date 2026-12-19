@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
+import 'package:fajr_alarm/core/l10n/localized_digits.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/math_problem.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/tilt_angle_reading.dart';
@@ -198,6 +199,31 @@ void main() {
     );
     expect(find.text('7'), findsNothing);
   });
+
+  for (final (String language, bool firstIsOnTheRight) in <(String, bool)>[
+    ('ar', true),
+    ('en', false),
+  ]) {
+    testWidgets('$language puts the first number where reading starts', (
+      WidgetTester tester,
+    ) async {
+      await openMath(tester, locale: Locale(language));
+
+      final Finder numbers = find.descendant(
+        of: find.byKey(const Key('challenge_math_problem')),
+        matching: find.byType(Text),
+      );
+      final String first = localizeDigits(
+        '${cubit.state.mathProblem!.left}',
+        language,
+      );
+      expect(tester.widget<Text>(numbers.first).data, first);
+      expect(
+        tester.getCenter(numbers.first).dx > tester.getCenter(numbers.last).dx,
+        firstIsOnTheRight,
+      );
+    });
+  }
 
   testWidgets('English shows Latin digits on the pad and the answer', (
     WidgetTester tester,

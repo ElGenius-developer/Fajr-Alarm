@@ -158,21 +158,18 @@ class _ProblemCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(tokens.radiusCard),
             border: Border.all(color: tokens.borderSubtle),
           ),
-          // Separate texts in a forced LTR row: one string would let the
-          // bidi algorithm put the second Arabic-Indic number on the left.
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    Text(left, style: style),
-                    Text(isAddition ? '  +  ' : '  −  ', style: style),
-                    Text(right, style: style),
-                  ],
-                ),
+          // Separate texts, so the row follows the reading direction: Arabic
+          // reads the first number from the right. Bidi would scramble one string.
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(left, style: style),
+                  Text(isAddition ? '  +  ' : '  −  ', style: style),
+                  Text(right, style: style),
+                ],
               ),
             ),
           ),
