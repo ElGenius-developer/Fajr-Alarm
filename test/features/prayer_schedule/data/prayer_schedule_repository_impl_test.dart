@@ -1,14 +1,18 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/datasources/prayer_schedule_local_data_source.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/fajr_alarm_config_hive_model.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_day_hive_model.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/repositories/prayer_schedule_repository_impl.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_challenge.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_alarm.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../support/fake_prayer_alarm_repository.dart';
 
 class MockPrayerScheduleLocalDataSource extends Mock
     implements PrayerScheduleLocalDataSource {}
@@ -18,20 +22,17 @@ class MockAlarmPlatformRepository extends Mock
 
 void main() {
   late MockPrayerScheduleLocalDataSource mockDataSource;
+  late FakePrayerAlarmRepository alarms;
   late PrayerScheduleRepositoryImpl repository;
 
   setUpAll(() {
-    registerFallbackValue(
-      FajrAlarmConfigHiveModel.fromDomain(
-        PrayerScheduleRepositoryImpl.defaultConfig,
-      ),
-    );
-    registerFallbackValue(<PrayerScheduleHiveModel>[]);
+    registerFallbackValue(<PrayerScheduleDayHiveModel>[]);
   });
 
   setUp(() {
     mockDataSource = MockPrayerScheduleLocalDataSource();
-    repository = PrayerScheduleRepositoryImpl(mockDataSource);
+    alarms = FakePrayerAlarmRepository();
+    repository = PrayerScheduleRepositoryImpl(mockDataSource, alarms);
   });
 
   group('PrayerScheduleRepositoryImpl', () {
@@ -40,14 +41,14 @@ void main() {
         date: DateTime(2026, 5, 1),
         fajrTime: DateTime(2026, 5, 1, 4, 15),
         sunriseTime: DateTime(2026, 5, 1, 5, 45),
-        latitude: 30.0444,
-        longitude: 31.2357,
-        calculationMethod: 'egyptian',
-        madhab: 'shafi',
+        dhuhrTime: DateTime(2026, 5, 1, 12, 0),
+        asrTime: DateTime(2026, 5, 1, 15, 30),
+        maghribTime: DateTime(2026, 5, 1, 18, 40),
+        ishaTime: DateTime(2026, 5, 1, 20, 5),
       );
-      when(
-        () => mockDataSource.get30DaySchedule(),
-      ).thenAnswer((_) async => [PrayerScheduleHiveModel.fromDomain(entity)]);
+      when(() => mockDataSource.get30DaySchedule()).thenAnswer(
+        (_) async => [PrayerScheduleDayHiveModel.fromDomain(entity)],
+      );
 
       final result = await repository.getCached30DaySchedule();
 
@@ -67,35 +68,11 @@ void main() {
       );
     });
 
-    test('getAlarmConfig returns defaultConfig when none stored', () async {
-      when(() => mockDataSource.getAlarmConfig()).thenAnswer((_) async => null);
-
-      final result = await repository.getAlarmConfig();
-
-      expect(
-        result.getOrElse(
-          (_) => const FajrAlarmConfig(latitude: 0, longitude: 0),
-        ),
-        PrayerScheduleRepositoryImpl.defaultConfig,
-      );
-    });
-
-    test('saveAlarmConfig delegates to local data source', () async {
-      when(() => mockDataSource.saveAlarmConfig(any()))
-          .thenAnswer((_) async {});
-
-      final result = await repository.saveAlarmConfig(
-        PrayerScheduleRepositoryImpl.defaultConfig,
-      );
-
-      expect(result, const Right<Failure, Unit>(unit));
-      verify(() => mockDataSource.saveAlarmConfig(any())).called(1);
-    });
-
     test('saveNextScheduledAlarm schedules OS alarm when non-null', () async {
       final mockPlatform = MockAlarmPlatformRepository();
       final wiredRepo = PrayerScheduleRepositoryImpl(
         mockDataSource,
+        alarms,
         alarmPlatformRepository: mockPlatform,
       );
       final target = DateTime(2026, 5, 1, 4, 15);
@@ -118,6 +95,7 @@ void main() {
       final mockPlatform = MockAlarmPlatformRepository();
       final wiredRepo = PrayerScheduleRepositoryImpl(
         mockDataSource,
+        alarms,
         alarmPlatformRepository: mockPlatform,
       );
       when(() => mockDataSource.saveNextScheduledAlarm(null))
@@ -137,6 +115,7 @@ void main() {
       final mockPlatform = MockAlarmPlatformRepository();
       final wiredRepo = PrayerScheduleRepositoryImpl(
         mockDataSource,
+        alarms,
         alarmPlatformRepository: mockPlatform,
       );
       final target = DateTime(2026, 5, 1, 4, 15);
@@ -163,10 +142,10 @@ void main() {
           date: DateTime(2026, 5, 1),
           fajrTime: DateTime(2026, 5, 1, 4, 15),
           sunriseTime: DateTime(2026, 5, 1, 5, 45),
-          latitude: 30.0444,
-          longitude: 31.2357,
-          calculationMethod: 'egyptian',
-          madhab: 'shafi',
+          dhuhrTime: DateTime(2026, 5, 1, 12, 0),
+          asrTime: DateTime(2026, 5, 1, 15, 30),
+          maghribTime: DateTime(2026, 5, 1, 18, 40),
+          ishaTime: DateTime(2026, 5, 1, 20, 5),
         );
         when(() => mockDataSource.save30DaySchedule(any()))
             .thenAnswer((_) async {});
@@ -177,48 +156,6 @@ void main() {
         when(() => mockDataSource.save30DaySchedule(any()))
             .thenThrow(Exception('write err'));
         final err = await repository.save30DaySchedule([entity]);
-        err.fold(
-          (f) => expect(f, isA<CacheFailure>()),
-          (_) => fail('Expected CacheFailure'),
-        );
-      },
-    );
-
-    test(
-      'getAlarmConfig returns stored domain config and handles errors',
-      () async {
-        final custom = FajrAlarmConfig(
-          latitude: 21.4225,
-          longitude: 39.8262,
-          cityName: 'Makkah',
-          calculationMethod: FajrCalculationMethod.ummAlQura,
-        );
-        when(
-          () => mockDataSource.getAlarmConfig(),
-        ).thenAnswer((_) async => FajrAlarmConfigHiveModel.fromDomain(custom));
-
-        final ok = await repository.getAlarmConfig();
-        expect(ok, Right<Failure, FajrAlarmConfig>(custom));
-
-        when(() => mockDataSource.getAlarmConfig())
-            .thenThrow(Exception('read err'));
-        final err = await repository.getAlarmConfig();
-        err.fold(
-          (f) => expect(f, isA<CacheFailure>()),
-          (_) => fail('Expected CacheFailure'),
-        );
-      },
-    );
-
-    test(
-      'saveAlarmConfig returns CacheFailure when data source throws',
-      () async {
-        when(() => mockDataSource.saveAlarmConfig(any()))
-            .thenThrow(Exception('write err'));
-
-        final err = await repository.saveAlarmConfig(
-          PrayerScheduleRepositoryImpl.defaultConfig,
-        );
         err.fold(
           (f) => expect(f, isA<CacheFailure>()),
           (_) => fail('Expected CacheFailure'),
@@ -269,10 +206,10 @@ void main() {
           date: DateTime(2026, 5, 1),
           fajrTime: DateTime(2026, 5, 1, 4, 15),
           sunriseTime: DateTime(2026, 5, 1, 5, 45),
-          latitude: 30.0444,
-          longitude: 31.2357,
-          calculationMethod: 'egyptian',
-          madhab: 'shafi',
+          dhuhrTime: DateTime(2026, 5, 1, 12, 0),
+          asrTime: DateTime(2026, 5, 1, 15, 30),
+          maghribTime: DateTime(2026, 5, 1, 18, 40),
+          ishaTime: DateTime(2026, 5, 1, 20, 5),
         );
         when(() => mockDataSource.save30DaySchedule(any()))
             .thenAnswer((_) async {});
@@ -283,48 +220,6 @@ void main() {
         when(() => mockDataSource.save30DaySchedule(any()))
             .thenThrow(Exception('write err'));
         final err = await repository.save30DaySchedule([entity]);
-        err.fold(
-          (f) => expect(f, isA<CacheFailure>()),
-          (_) => fail('Expected CacheFailure'),
-        );
-      },
-    );
-
-    test(
-      'getAlarmConfig returns stored domain config and handles errors',
-      () async {
-        final custom = FajrAlarmConfig(
-          latitude: 21.4225,
-          longitude: 39.8262,
-          cityName: 'Makkah',
-          calculationMethod: FajrCalculationMethod.ummAlQura,
-        );
-        when(
-          () => mockDataSource.getAlarmConfig(),
-        ).thenAnswer((_) async => FajrAlarmConfigHiveModel.fromDomain(custom));
-
-        final ok = await repository.getAlarmConfig();
-        expect(ok, Right<Failure, FajrAlarmConfig>(custom));
-
-        when(() => mockDataSource.getAlarmConfig())
-            .thenThrow(Exception('read err'));
-        final err = await repository.getAlarmConfig();
-        err.fold(
-          (f) => expect(f, isA<CacheFailure>()),
-          (_) => fail('Expected CacheFailure'),
-        );
-      },
-    );
-
-    test(
-      'saveAlarmConfig returns CacheFailure when data source throws',
-      () async {
-        when(() => mockDataSource.saveAlarmConfig(any()))
-            .thenThrow(Exception('write err'));
-
-        final err = await repository.saveAlarmConfig(
-          PrayerScheduleRepositoryImpl.defaultConfig,
-        );
         err.fold(
           (f) => expect(f, isA<CacheFailure>()),
           (_) => fail('Expected CacheFailure'),
@@ -365,6 +260,91 @@ void main() {
           (f) => expect(f, isA<CacheFailure>()),
           (_) => fail('Expected CacheFailure'),
         );
+      },
+    );
+
+    test(
+      'getAlarmConfig reads as the default config when nothing was saved',
+      () async {
+        final result = await repository.getAlarmConfig();
+
+        expect(
+          result.getOrElse(
+            (_) => const FajrAlarmConfig(latitude: 0, longitude: 0),
+          ),
+          PrayerScheduleRepositoryImpl.defaultConfig,
+        );
+      },
+    );
+
+    test(
+      'saveAlarmConfig then getAlarmConfig round-trips a Fajr config',
+      () async {
+        const custom = FajrAlarmConfig(
+          latitude: 21.4225,
+          longitude: 39.8262,
+          cityName: 'Makkah',
+          calculationMethod: FajrCalculationMethod.ummAlQura,
+          madhab: FajrMadhab.hanafi,
+          offsetDirection: FajrOffsetDirection.before,
+          offsetMinutes: 20,
+          isEnabled: false,
+        );
+
+        final saved = await repository.saveAlarmConfig(custom);
+        final loaded = await repository.getAlarmConfig();
+
+        expect(saved, const Right<Failure, Unit>(unit));
+        expect(loaded, const Right<Failure, FajrAlarmConfig>(custom));
+      },
+    );
+
+    test(
+      'saveAlarmConfig leaves the other five prayer alarms untouched',
+      () async {
+        final dhuhr = PrayerAlarm.defaultFor(Prayer.dhuhr)
+            .withEnabled(isEnabled: true);
+        await alarms.saveAlarm(dhuhr);
+
+        await repository.saveAlarmConfig(
+          PrayerScheduleRepositoryImpl.defaultConfig.copyWith(isEnabled: false),
+        );
+
+        expect(alarms.alarms[Prayer.dhuhr], dhuhr);
+      },
+    );
+
+    test(
+      'saveAlarmConfig keeps the challenge the Fajr alarm already has',
+      () async {
+        final barcodeFajr = PrayerAlarm.defaultFor(Prayer.fajr)
+            .withChallenge(AlarmChallenge.barcode)
+            .getOrElse((_) => throw StateError('invalid'));
+        await alarms.saveAlarm(barcodeFajr);
+
+        await repository.saveAlarmConfig(
+          PrayerScheduleRepositoryImpl.defaultConfig.copyWith(
+            offsetDirection: FajrOffsetDirection.after,
+            offsetMinutes: 10,
+          ),
+        );
+
+        expect(alarms.alarms[Prayer.fajr]!.challenge, AlarmChallenge.barcode);
+      },
+    );
+
+    test(
+      'getAlarmConfig and saveAlarmConfig surface alarm storage failures',
+      () async {
+        alarms.failure = const Failure.cache(message: 'disk');
+
+        final read = await repository.getAlarmConfig();
+        final write = await repository.saveAlarmConfig(
+          PrayerScheduleRepositoryImpl.defaultConfig,
+        );
+
+        expect(read.isLeft(), isTrue);
+        expect(write.isLeft(), isTrue);
       },
     );
   });

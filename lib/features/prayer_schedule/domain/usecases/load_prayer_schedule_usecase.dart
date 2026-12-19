@@ -1,9 +1,11 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/time/monotonic_clock.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config_mapping.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_alarm_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/is_within_pre_fajr_lock_window_usecase.dart';
 import 'package:fpdart/fpdart.dart';
@@ -33,12 +35,14 @@ class LoadPrayerScheduleUseCase {
     required this._calculate30DaySchedule,
     required this._getNextFajrAlarm,
     required this._isWithinLockWindow,
+    this._alarms,
   });
 
   final PrayerScheduleRepository _repository;
-  final Calculate30DayFajrScheduleUseCase _calculate30DaySchedule;
+  final Calculate30DayScheduleUseCase _calculate30DaySchedule;
   final GetNextFajrAlarmUseCase _getNextFajrAlarm;
   final IsWithinPreFajrLockWindowUseCase _isWithinLockWindow;
+  final PrayerAlarmRepository? _alarms;
 
   Future<Either<Failure, PrayerScheduleOverview>> call({
     DateTime? now,
@@ -58,7 +62,7 @@ class LoadPrayerScheduleUseCase {
 
       if (cachedResult.isLeft() || schedules.isEmpty || !hasUpcomingDay) {
         final calcResult = await _calculate30DaySchedule(
-          config: config,
+          settings: config.toCalculationSettings(),
           startDate: effectiveNow,
         );
         if (calcResult.isLeft()) {
@@ -82,6 +86,7 @@ class LoadPrayerScheduleUseCase {
           (Failure failure) => failure,
           (_) => null,
         );
+        final Failure? migrationFailure = await _alarms?.takeMigrationFailure();
         final lockResult = _isWithinLockWindow(
           alarmTime: nextAlarm,
           now: effectiveNow,
@@ -94,7 +99,7 @@ class LoadPrayerScheduleUseCase {
             schedules: schedules,
             nextAlarmTime: nextAlarm,
             isWithinLockWindow: isLocked,
-            actionFailure: schedulingFailure,
+            actionFailure: schedulingFailure ?? migrationFailure,
           ),
         );
       });

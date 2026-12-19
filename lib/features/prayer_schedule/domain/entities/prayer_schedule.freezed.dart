@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PrayerSchedule {
 
- DateTime get date; DateTime get fajrTime; DateTime get sunriseTime; double get latitude; double get longitude; String get calculationMethod; String get madhab;
+ DateTime get date; DateTime get fajrTime; DateTime get sunriseTime; DateTime get dhuhrTime; DateTime get asrTime; DateTime get maghribTime; DateTime get ishaTime;
 /// Create a copy of PrayerSchedule
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $PrayerScheduleCopyWith<PrayerSchedule> get copyWith => _$PrayerScheduleCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as PrayerSchedule;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrayerSchedule&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.fajrTime, _this.fajrTime) || other.fajrTime == _this.fajrTime)&&(identical(other.sunriseTime, _this.sunriseTime) || other.sunriseTime == _this.sunriseTime)&&(identical(other.latitude, _this.latitude) || other.latitude == _this.latitude)&&(identical(other.longitude, _this.longitude) || other.longitude == _this.longitude)&&(identical(other.calculationMethod, _this.calculationMethod) || other.calculationMethod == _this.calculationMethod)&&(identical(other.madhab, _this.madhab) || other.madhab == _this.madhab));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrayerSchedule&&(identical(other.date, _this.date) || other.date == _this.date)&&(identical(other.fajrTime, _this.fajrTime) || other.fajrTime == _this.fajrTime)&&(identical(other.sunriseTime, _this.sunriseTime) || other.sunriseTime == _this.sunriseTime)&&(identical(other.dhuhrTime, _this.dhuhrTime) || other.dhuhrTime == _this.dhuhrTime)&&(identical(other.asrTime, _this.asrTime) || other.asrTime == _this.asrTime)&&(identical(other.maghribTime, _this.maghribTime) || other.maghribTime == _this.maghribTime)&&(identical(other.ishaTime, _this.ishaTime) || other.ishaTime == _this.ishaTime));
 }
 
 
 @override
 int get hashCode {
   final _this = this as PrayerSchedule;
-  return Object.hash(runtimeType,_this.date,_this.fajrTime,_this.sunriseTime,_this.latitude,_this.longitude,_this.calculationMethod,_this.madhab);
+  return Object.hash(runtimeType,_this.date,_this.fajrTime,_this.sunriseTime,_this.dhuhrTime,_this.asrTime,_this.maghribTime,_this.ishaTime);
 }
 
 @override
 String toString() {
   final _this = this as PrayerSchedule;
-  return 'PrayerSchedule(date: ${_this.date}, fajrTime: ${_this.fajrTime}, sunriseTime: ${_this.sunriseTime}, latitude: ${_this.latitude}, longitude: ${_this.longitude}, calculationMethod: ${_this.calculationMethod}, madhab: ${_this.madhab})';
+  return 'PrayerSchedule(date: ${_this.date}, fajrTime: ${_this.fajrTime}, sunriseTime: ${_this.sunriseTime}, dhuhrTime: ${_this.dhuhrTime}, asrTime: ${_this.asrTime}, maghribTime: ${_this.maghribTime}, ishaTime: ${_this.ishaTime})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $PrayerScheduleCopyWith<$Res>  {
   factory $PrayerScheduleCopyWith(PrayerSchedule value, $Res Function(PrayerSchedule) _then) = _$PrayerScheduleCopyWithImpl;
 @useResult
 $Res call({
- DateTime date, DateTime fajrTime, DateTime sunriseTime, double latitude, double longitude, String calculationMethod, String madhab
+ DateTime date, DateTime fajrTime, DateTime sunriseTime, DateTime dhuhrTime, DateTime asrTime, DateTime maghribTime, DateTime ishaTime
 });
 
 
@@ -68,16 +68,16 @@ class _$PrayerScheduleCopyWithImpl<$Res>
 
 /// Create a copy of PrayerSchedule
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? fajrTime = null,Object? sunriseTime = null,Object? latitude = null,Object? longitude = null,Object? calculationMethod = null,Object? madhab = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? date = null,Object? fajrTime = null,Object? sunriseTime = null,Object? dhuhrTime = null,Object? asrTime = null,Object? maghribTime = null,Object? ishaTime = null,}) {
   return _then(PrayerSchedule(
 date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as DateTime,fajrTime: null == fajrTime ? _self.fajrTime : fajrTime // ignore: cast_nullable_to_non_nullable
 as DateTime,sunriseTime: null == sunriseTime ? _self.sunriseTime : sunriseTime // ignore: cast_nullable_to_non_nullable
-as DateTime,latitude: null == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
-as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
-as double,calculationMethod: null == calculationMethod ? _self.calculationMethod : calculationMethod // ignore: cast_nullable_to_non_nullable
-as String,madhab: null == madhab ? _self.madhab : madhab // ignore: cast_nullable_to_non_nullable
-as String,
+as DateTime,dhuhrTime: null == dhuhrTime ? _self.dhuhrTime : dhuhrTime // ignore: cast_nullable_to_non_nullable
+as DateTime,asrTime: null == asrTime ? _self.asrTime : asrTime // ignore: cast_nullable_to_non_nullable
+as DateTime,maghribTime: null == maghribTime ? _self.maghribTime : maghribTime // ignore: cast_nullable_to_non_nullable
+as DateTime,ishaTime: null == ishaTime ? _self.ishaTime : ishaTime // ignore: cast_nullable_to_non_nullable
+as DateTime,
   ));
 }
 
@@ -159,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime date,  DateTime fajrTime,  DateTime sunriseTime,  double latitude,  double longitude,  String calculationMethod,  String madhab)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime date,  DateTime fajrTime,  DateTime sunriseTime,  DateTime dhuhrTime,  DateTime asrTime,  DateTime maghribTime,  DateTime ishaTime)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PrayerSchedule() when $default != null:
-return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.latitude,_that.longitude,_that.calculationMethod,_that.madhab);case _:
+return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.dhuhrTime,_that.asrTime,_that.maghribTime,_that.ishaTime);case _:
   return orElse();
 
 }
@@ -180,10 +180,10 @@ return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.latitude,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime date,  DateTime fajrTime,  DateTime sunriseTime,  double latitude,  double longitude,  String calculationMethod,  String madhab)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime date,  DateTime fajrTime,  DateTime sunriseTime,  DateTime dhuhrTime,  DateTime asrTime,  DateTime maghribTime,  DateTime ishaTime)  $default,) {final _that = this;
 switch (_that) {
 case _PrayerSchedule():
-return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.latitude,_that.longitude,_that.calculationMethod,_that.madhab);}
+return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.dhuhrTime,_that.asrTime,_that.maghribTime,_that.ishaTime);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -197,10 +197,10 @@ return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.latitude,_that
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime date,  DateTime fajrTime,  DateTime sunriseTime,  double latitude,  double longitude,  String calculationMethod,  String madhab)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime date,  DateTime fajrTime,  DateTime sunriseTime,  DateTime dhuhrTime,  DateTime asrTime,  DateTime maghribTime,  DateTime ishaTime)?  $default,) {final _that = this;
 switch (_that) {
 case _PrayerSchedule() when $default != null:
-return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.latitude,_that.longitude,_that.calculationMethod,_that.madhab);case _:
+return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.dhuhrTime,_that.asrTime,_that.maghribTime,_that.ishaTime);case _:
   return null;
 
 }
@@ -211,17 +211,17 @@ return $default(_that.date,_that.fajrTime,_that.sunriseTime,_that.latitude,_that
 /// @nodoc
 
 
-class _PrayerSchedule implements PrayerSchedule {
-  const _PrayerSchedule({required this.date, required this.fajrTime, required this.sunriseTime, required this.latitude, required this.longitude, required this.calculationMethod, required this.madhab});
+class _PrayerSchedule extends PrayerSchedule {
+  const _PrayerSchedule({required this.date, required this.fajrTime, required this.sunriseTime, required this.dhuhrTime, required this.asrTime, required this.maghribTime, required this.ishaTime}): super._();
   
 
 @override final  DateTime date;
 @override final  DateTime fajrTime;
 @override final  DateTime sunriseTime;
-@override final  double latitude;
-@override final  double longitude;
-@override final  String calculationMethod;
-@override final  String madhab;
+@override final  DateTime dhuhrTime;
+@override final  DateTime asrTime;
+@override final  DateTime maghribTime;
+@override final  DateTime ishaTime;
 
 /// Create a copy of PrayerSchedule
 /// with the given fields replaced by the non-null parameter values.
@@ -233,18 +233,18 @@ _$PrayerScheduleCopyWith<_PrayerSchedule> get copyWith => __$PrayerScheduleCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrayerSchedule&&(identical(other.date, date) || other.date == date)&&(identical(other.fajrTime, fajrTime) || other.fajrTime == fajrTime)&&(identical(other.sunriseTime, sunriseTime) || other.sunriseTime == sunriseTime)&&(identical(other.latitude, latitude) || other.latitude == latitude)&&(identical(other.longitude, longitude) || other.longitude == longitude)&&(identical(other.calculationMethod, calculationMethod) || other.calculationMethod == calculationMethod)&&(identical(other.madhab, madhab) || other.madhab == madhab));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrayerSchedule&&(identical(other.date, date) || other.date == date)&&(identical(other.fajrTime, fajrTime) || other.fajrTime == fajrTime)&&(identical(other.sunriseTime, sunriseTime) || other.sunriseTime == sunriseTime)&&(identical(other.dhuhrTime, dhuhrTime) || other.dhuhrTime == dhuhrTime)&&(identical(other.asrTime, asrTime) || other.asrTime == asrTime)&&(identical(other.maghribTime, maghribTime) || other.maghribTime == maghribTime)&&(identical(other.ishaTime, ishaTime) || other.ishaTime == ishaTime));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,date,fajrTime,sunriseTime,latitude,longitude,calculationMethod,madhab);
+    return Object.hash(runtimeType,date,fajrTime,sunriseTime,dhuhrTime,asrTime,maghribTime,ishaTime);
 }
 
 @override
 String toString() {
-    return 'PrayerSchedule(date: $date, fajrTime: $fajrTime, sunriseTime: $sunriseTime, latitude: $latitude, longitude: $longitude, calculationMethod: $calculationMethod, madhab: $madhab)';
+    return 'PrayerSchedule(date: $date, fajrTime: $fajrTime, sunriseTime: $sunriseTime, dhuhrTime: $dhuhrTime, asrTime: $asrTime, maghribTime: $maghribTime, ishaTime: $ishaTime)';
 }
 
 
@@ -255,7 +255,7 @@ abstract mixin class _$PrayerScheduleCopyWith<$Res> implements $PrayerScheduleCo
   factory _$PrayerScheduleCopyWith(_PrayerSchedule value, $Res Function(_PrayerSchedule) _then) = __$PrayerScheduleCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime date, DateTime fajrTime, DateTime sunriseTime, double latitude, double longitude, String calculationMethod, String madhab
+ DateTime date, DateTime fajrTime, DateTime sunriseTime, DateTime dhuhrTime, DateTime asrTime, DateTime maghribTime, DateTime ishaTime
 });
 
 
@@ -272,16 +272,16 @@ class __$PrayerScheduleCopyWithImpl<$Res>
 
 /// Create a copy of PrayerSchedule
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? date = null,Object? fajrTime = null,Object? sunriseTime = null,Object? latitude = null,Object? longitude = null,Object? calculationMethod = null,Object? madhab = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? date = null,Object? fajrTime = null,Object? sunriseTime = null,Object? dhuhrTime = null,Object? asrTime = null,Object? maghribTime = null,Object? ishaTime = null,}) {
   return _then(_PrayerSchedule(
 date: null == date ? _self.date : date // ignore: cast_nullable_to_non_nullable
 as DateTime,fajrTime: null == fajrTime ? _self.fajrTime : fajrTime // ignore: cast_nullable_to_non_nullable
 as DateTime,sunriseTime: null == sunriseTime ? _self.sunriseTime : sunriseTime // ignore: cast_nullable_to_non_nullable
-as DateTime,latitude: null == latitude ? _self.latitude : latitude // ignore: cast_nullable_to_non_nullable
-as double,longitude: null == longitude ? _self.longitude : longitude // ignore: cast_nullable_to_non_nullable
-as double,calculationMethod: null == calculationMethod ? _self.calculationMethod : calculationMethod // ignore: cast_nullable_to_non_nullable
-as String,madhab: null == madhab ? _self.madhab : madhab // ignore: cast_nullable_to_non_nullable
-as String,
+as DateTime,dhuhrTime: null == dhuhrTime ? _self.dhuhrTime : dhuhrTime // ignore: cast_nullable_to_non_nullable
+as DateTime,asrTime: null == asrTime ? _self.asrTime : asrTime // ignore: cast_nullable_to_non_nullable
+as DateTime,maghribTime: null == maghribTime ? _self.maghribTime : maghribTime // ignore: cast_nullable_to_non_nullable
+as DateTime,ishaTime: null == ishaTime ? _self.ishaTime : ishaTime // ignore: cast_nullable_to_non_nullable
+as DateTime,
   ));
 }
 

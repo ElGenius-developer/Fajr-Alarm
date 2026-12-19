@@ -1,9 +1,7 @@
 import 'dart:io';
 
 import 'package:fajr_alarm/features/prayer_schedule/data/datasources/prayer_schedule_local_data_source.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/fajr_alarm_config_hive_model.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_hive_model.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_day_hive_model.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive_ce/hive.dart';
@@ -31,15 +29,15 @@ void main() {
       () async {
         final schedules = List.generate(
           30,
-          (i) => PrayerScheduleHiveModel.fromDomain(
+          (i) => PrayerScheduleDayHiveModel.fromDomain(
             PrayerSchedule(
               date: DateTime(2026, 5, 1 + i),
               fajrTime: DateTime(2026, 5, 1 + i, 4, 15),
               sunriseTime: DateTime(2026, 5, 1 + i, 5, 45),
-              latitude: 30.0444,
-              longitude: 31.2357,
-              calculationMethod: 'egyptian',
-              madhab: 'shafi',
+              dhuhrTime: DateTime(2026, 5, 1 + i, 12, 0),
+              asrTime: DateTime(2026, 5, 1 + i, 15, 30),
+              maghribTime: DateTime(2026, 5, 1 + i, 18, 40),
+              ishaTime: DateTime(2026, 5, 1 + i, 20, 5),
             ),
           ),
         );
@@ -51,33 +49,7 @@ void main() {
         expect(loaded.first.toDomain().date, DateTime(2026, 5, 1));
         expect(loaded.last.toDomain().date, DateTime(2026, 5, 30));
         expect(loaded.first.toDomain().fajrTime, DateTime(2026, 5, 1, 4, 15));
-      },
-    );
-
-    test(
-      'persists and retrieves FajrAlarmConfig via explicit TypeAdapter',
-      () async {
-        const config = FajrAlarmConfig(
-          latitude: 30.0444,
-          longitude: 31.2357,
-          cityName: 'Cairo',
-          calculationMethod: FajrCalculationMethod.egyptian,
-          madhab: FajrMadhab.hanafi,
-          mode: FajrAlarmMode.relativeToAdhan,
-          offsetDirection: FajrOffsetDirection.before,
-          offsetMinutes: 15,
-          manualHour: 4,
-          manualMinute: 20,
-          isEnabled: true,
-        );
-
-        await dataSource.saveAlarmConfig(
-          FajrAlarmConfigHiveModel.fromDomain(config),
-        );
-        final loaded = await dataSource.getAlarmConfig();
-
-        expect(loaded, isNotNull);
-        expect(loaded!.toDomain(), config);
+        expect(loaded.first.toDomain().ishaTime, DateTime(2026, 5, 1, 20, 5));
       },
     );
 

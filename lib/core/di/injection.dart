@@ -29,17 +29,25 @@ import 'package:fajr_alarm/features/onboarding/domain/usecases/register_bathroom
 import 'package:fajr_alarm/features/onboarding/domain/usecases/save_location_usecase.dart';
 import 'package:fajr_alarm/features/onboarding/domain/usecases/validate_and_save_gemini_key_usecase.dart';
 import 'package:fajr_alarm/features/onboarding/presentation/bloc/onboarding_cubit.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/datasources/prayer_alarm_local_data_source.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/datasources/prayer_schedule_local_data_source.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/migration/prayer_alarm_migrator.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/models/fajr_alarm_config_hive_model.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_alarm_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_alarm_hive_type_ids.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_calculation_settings_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_day_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/repositories/prayer_alarm_repository_impl.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/repositories/prayer_schedule_repository_impl.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_alarm_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/is_within_pre_fajr_lock_window_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_tomorrow_fajr_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_fajr_alarm_config_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_prayer_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/alarm_occurrence_local_data_source.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/settings_local_data_source.dart';
@@ -103,12 +111,20 @@ Future<void> initDependencies({String? hivePath}) async {
   }
   registerSettingsAdapters(Hive);
   registerAlarmOccurrenceAdapter(Hive);
-  if (!Hive.isAdapterRegistered(PrayerScheduleHiveAdapter.adapterTypeId)) {
-    Hive.registerAdapter<PrayerScheduleHiveModel>(
-      const PrayerScheduleHiveAdapter(),
+  if (!Hive.isAdapterRegistered(PrayerAlarmHiveTypeIds.scheduleDay)) {
+    Hive.registerAdapter<PrayerScheduleDayHiveModel>(
+      const PrayerScheduleDayHiveAdapter(),
     );
   }
-  if (!Hive.isAdapterRegistered(FajrAlarmConfigHiveAdapter.adapterTypeId)) {
+  if (!Hive.isAdapterRegistered(PrayerAlarmHiveTypeIds.calculationSettings)) {
+    Hive.registerAdapter<PrayerCalculationSettingsHiveModel>(
+      const PrayerCalculationSettingsHiveAdapter(),
+    );
+  }
+  if (!Hive.isAdapterRegistered(PrayerAlarmHiveTypeIds.prayerAlarm)) {
+    Hive.registerAdapter<PrayerAlarmHiveModel>(const PrayerAlarmHiveAdapter());
+  }
+  if (!Hive.isAdapterRegistered(PrayerAlarmHiveTypeIds.legacyFajrConfig)) {
     Hive.registerAdapter<FajrAlarmConfigHiveModel>(
       const FajrAlarmConfigHiveAdapter(),
     );
@@ -153,8 +169,15 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<PrayerScheduleLocalDataSource>(
       () => PrayerScheduleLocalDataSourceImpl(Hive),
     )
+    ..registerLazySingleton<PrayerAlarmLocalDataSource>(
+      () => PrayerAlarmLocalDataSourceImpl(Hive),
+    )
+    ..registerLazySingleton<PrayerAlarmRepository>(
+      () => PrayerAlarmRepositoryImpl(sl(), PrayerAlarmMigrator(sl())),
+    )
     ..registerLazySingleton<PrayerScheduleRepository>(
       () => PrayerScheduleRepositoryImpl(
+        sl(),
         sl(),
         alarmPlatformRepository: LedgerAlarmPlatformRepository(
           inner: sl(),
@@ -164,8 +187,8 @@ Future<void> initDependencies({String? hivePath}) async {
         ),
       ),
     )
-    ..registerLazySingleton<Calculate30DayFajrScheduleUseCase>(
-      () => Calculate30DayFajrScheduleUseCase(sl()),
+    ..registerLazySingleton<Calculate30DayScheduleUseCase>(
+      () => Calculate30DayScheduleUseCase(sl()),
     )
     ..registerLazySingleton<GetNextFajrAlarmUseCase>(
       GetNextFajrAlarmUseCase.new,
@@ -179,6 +202,7 @@ Future<void> initDependencies({String? hivePath}) async {
         calculate30DaySchedule: sl(),
         getNextFajrAlarm: sl(),
         isWithinLockWindow: sl(),
+        alarms: sl(),
       ),
     )
     ..registerLazySingleton<UpdateFajrAlarmConfigUseCase>(
@@ -188,6 +212,9 @@ Future<void> initDependencies({String? hivePath}) async {
         getNextFajrAlarm: sl(),
         isWithinLockWindow: sl(),
       ),
+    )
+    ..registerLazySingleton<UpdatePrayerAlarmUseCase>(
+      () => UpdatePrayerAlarmUseCase(alarms: sl(), updateFajr: sl()),
     )
     ..registerLazySingleton<RescheduleTomorrowFajrUseCase>(
       () => RescheduleTomorrowFajrUseCase(

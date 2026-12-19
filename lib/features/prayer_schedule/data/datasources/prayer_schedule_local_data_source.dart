@@ -1,13 +1,12 @@
-import 'package:fajr_alarm/features/prayer_schedule/data/models/fajr_alarm_config_hive_model.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_alarm_hive_type_ids.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_day_hive_model.dart';
 import 'package:hive_ce/hive.dart';
 
-/// Local persistence contract for the 30-day rolling Fajr schedule and config.
+/// Local persistence contract for the 30-day rolling schedule cache and the
+/// next scheduled alarm time.
 abstract interface class PrayerScheduleLocalDataSource {
-  Future<List<PrayerScheduleHiveModel>> get30DaySchedule();
-  Future<void> save30DaySchedule(List<PrayerScheduleHiveModel> schedules);
-  Future<FajrAlarmConfigHiveModel?> getAlarmConfig();
-  Future<void> saveAlarmConfig(FajrAlarmConfigHiveModel config);
+  Future<List<PrayerScheduleDayHiveModel>> get30DaySchedule();
+  Future<void> save30DaySchedule(List<PrayerScheduleDayHiveModel> schedules);
   Future<DateTime?> getNextScheduledAlarm();
   Future<void> saveNextScheduledAlarm(DateTime? alarmTime);
 }
@@ -17,38 +16,27 @@ class PrayerScheduleLocalDataSourceImpl
     implements PrayerScheduleLocalDataSource {
   PrayerScheduleLocalDataSourceImpl(this._hive);
 
-  static const String scheduleBoxName = 'prayer_schedule_30d_box';
-  static const String configBoxName = 'fajr_alarm_config_box';
+  /// The v1.0 cache box `prayer_schedule_30d_box` is deliberately left
+  /// unopened: it is only a cache and is recomputed into this one.
+  static const String scheduleBoxName = 'prayer_schedule_days_box';
   static const String metaBoxName = 'prayer_schedule_meta_box';
 
-  static const String _configKey = 'current_config';
   static const String _nextAlarmKey = 'next_scheduled_alarm_ms';
 
   final HiveInterface _hive;
 
   void _ensureAdaptersRegistered() {
-    if (!_hive.isAdapterRegistered(PrayerScheduleHiveAdapter.adapterTypeId)) {
-      _hive.registerAdapter(const PrayerScheduleHiveAdapter());
-    }
-    if (!_hive.isAdapterRegistered(FajrAlarmConfigHiveAdapter.adapterTypeId)) {
-      _hive.registerAdapter(const FajrAlarmConfigHiveAdapter());
+    if (!_hive.isAdapterRegistered(PrayerAlarmHiveTypeIds.scheduleDay)) {
+      _hive.registerAdapter(const PrayerScheduleDayHiveAdapter());
     }
   }
 
-  Future<Box<PrayerScheduleHiveModel>> _openScheduleBox() async {
+  Future<Box<PrayerScheduleDayHiveModel>> _openScheduleBox() async {
     _ensureAdaptersRegistered();
     if (_hive.isBoxOpen(scheduleBoxName)) {
-      return _hive.box<PrayerScheduleHiveModel>(scheduleBoxName);
+      return _hive.box<PrayerScheduleDayHiveModel>(scheduleBoxName);
     }
-    return _hive.openBox<PrayerScheduleHiveModel>(scheduleBoxName);
-  }
-
-  Future<Box<FajrAlarmConfigHiveModel>> _openConfigBox() async {
-    _ensureAdaptersRegistered();
-    if (_hive.isBoxOpen(configBoxName)) {
-      return _hive.box<FajrAlarmConfigHiveModel>(configBoxName);
-    }
-    return _hive.openBox<FajrAlarmConfigHiveModel>(configBoxName);
+    return _hive.openBox<PrayerScheduleDayHiveModel>(scheduleBoxName);
   }
 
   Future<Box<int>> _openMetaBox() async {
@@ -59,7 +47,7 @@ class PrayerScheduleLocalDataSourceImpl
   }
 
   @override
-  Future<List<PrayerScheduleHiveModel>> get30DaySchedule() async {
+  Future<List<PrayerScheduleDayHiveModel>> get30DaySchedule() async {
     final box = await _openScheduleBox();
     final items = box.values.toList(growable: false)
       ..sort((a, b) => a.dateMillis.compareTo(b.dateMillis));
@@ -68,27 +56,15 @@ class PrayerScheduleLocalDataSourceImpl
 
   @override
   Future<void> save30DaySchedule(
-    List<PrayerScheduleHiveModel> schedules,
+    List<PrayerScheduleDayHiveModel> schedules,
   ) async {
     final box = await _openScheduleBox();
     await box.clear();
-    final entries = <String, PrayerScheduleHiveModel>{};
+    final entries = <String, PrayerScheduleDayHiveModel>{};
     for (var i = 0; i < schedules.length; i++) {
       entries['day_$i'] = schedules[i];
     }
     await box.putAll(entries);
-  }
-
-  @override
-  Future<FajrAlarmConfigHiveModel?> getAlarmConfig() async {
-    final box = await _openConfigBox();
-    return box.get(_configKey);
-  }
-
-  @override
-  Future<void> saveAlarmConfig(FajrAlarmConfigHiveModel config) async {
-    final box = await _openConfigBox();
-    await box.put(_configKey, config);
   }
 
   @override

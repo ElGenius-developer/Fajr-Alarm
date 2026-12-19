@@ -11,7 +11,7 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/start_relentle
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_tomorrow_fajr_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
@@ -101,9 +101,7 @@ void main() {
       ..registerLazySingleton<RescheduleTomorrowFajrUseCase>(
         () => RescheduleTomorrowFajrUseCase(
           repository: scheduleRepo,
-          calculate30DaySchedule: Calculate30DayFajrScheduleUseCase(
-            scheduleRepo,
-          ),
+          calculate30DaySchedule: Calculate30DayScheduleUseCase(scheduleRepo),
           getNextFajrAlarm: const GetNextFajrAlarmUseCase(),
         ),
       )

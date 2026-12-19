@@ -2,7 +2,7 @@ import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/is_within_pre_fajr_lock_window_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_schedule_usecase.dart';
@@ -11,12 +11,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../support/fake_prayer_alarm_repository.dart';
+
 class MockPrayerScheduleRepository extends Mock
     implements PrayerScheduleRepository {}
 
 void main() {
   late MockPrayerScheduleRepository mockRepository;
-  late Calculate30DayFajrScheduleUseCase calculateUseCase;
+  late Calculate30DayScheduleUseCase calculateUseCase;
   late GetNextFajrAlarmUseCase getNextUseCase;
   late IsWithinPreFajrLockWindowUseCase lockWindowUseCase;
   late LoadPrayerScheduleUseCase loadUseCase;
@@ -36,7 +38,7 @@ void main() {
 
   setUp(() {
     mockRepository = MockPrayerScheduleRepository();
-    calculateUseCase = Calculate30DayFajrScheduleUseCase(mockRepository);
+    calculateUseCase = Calculate30DayScheduleUseCase(mockRepository);
     getNextUseCase = const GetNextFajrAlarmUseCase();
     lockWindowUseCase = const IsWithinPreFajrLockWindowUseCase();
     loadUseCase = LoadPrayerScheduleUseCase(
@@ -74,6 +76,40 @@ void main() {
       });
       verify(() => mockRepository.save30DaySchedule(any())).called(1);
     });
+  });
+
+  group('LoadPrayerScheduleUseCase migration failure', () {
+    test(
+      'shows the v1.0 migration failure once as an action failure',
+      () async {
+        final alarms = FakePrayerAlarmRepository()
+          ..pendingMigrationFailure = const Failure.cache(message: 'legacy');
+        final load = LoadPrayerScheduleUseCase(
+          repository: mockRepository,
+          calculate30DaySchedule: calculateUseCase,
+          getNextFajrAlarm: getNextUseCase,
+          isWithinLockWindow: lockWindowUseCase,
+          alarms: alarms,
+        );
+        when(() => mockRepository.getAlarmConfig())
+            .thenAnswer((_) async => const Right(config));
+        when(() => mockRepository.getCached30DaySchedule())
+            .thenAnswer((_) async => const Right([]));
+        when(() => mockRepository.save30DaySchedule(any()))
+            .thenAnswer((_) async => const Right(unit));
+        when(() => mockRepository.saveNextScheduledAlarm(any()))
+            .thenAnswer((_) async => const Right(unit));
+
+        final first = await load(now: DateTime(2026, 5, 1, 2, 0));
+        final second = await load(now: DateTime(2026, 5, 1, 2, 0));
+
+        expect(
+          first.getOrElse((_) => throw 'x').actionFailure,
+          const Failure.cache(message: 'legacy'),
+        );
+        expect(second.getOrElse((_) => throw 'x').actionFailure, isNull);
+      },
+    );
   });
 
   group('UpdateFajrAlarmConfigUseCase', () {

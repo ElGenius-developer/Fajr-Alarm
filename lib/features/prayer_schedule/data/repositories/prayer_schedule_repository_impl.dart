@@ -1,30 +1,36 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/datasources/prayer_schedule_local_data_source.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/fajr_alarm_config_hive_model.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_hive_model.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_day_hive_model.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config_mapping.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_alarm.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_calculation_settings.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_alarm_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// Repository implementation backed by [PrayerScheduleLocalDataSource] and
-/// optional [AlarmPlatformRepository] for OS alarm scheduling.
+/// optional [AlarmPlatformRepository] for OS alarm scheduling. The Fajr config
+/// the v1.0 screens edit is stored as the shared settings plus the Fajr alarm
+/// of [PrayerAlarmRepository].
 class PrayerScheduleRepositoryImpl implements PrayerScheduleRepository {
   const PrayerScheduleRepositoryImpl(
-    this._localDataSource, {
+    this._localDataSource,
+    this._alarmRepository, {
     this._alarmPlatformRepository,
   });
 
   final PrayerScheduleLocalDataSource _localDataSource;
+  final PrayerAlarmRepository _alarmRepository;
   final AlarmPlatformRepository? _alarmPlatformRepository;
 
-  /// Default Cairo coordinates when no user config has been persisted yet.
-  static const FajrAlarmConfig defaultConfig = FajrAlarmConfig(
-    latitude: 30.0444,
-    longitude: 31.2357,
-    cityName: 'Cairo',
-    calculationMethod: FajrCalculationMethod.egyptian,
+  /// What the Fajr config reads as before any location is saved.
+  static final FajrAlarmConfig defaultConfig = fajrConfigFrom(
+    PrayerCalculationSettings.cairo,
+    PrayerAlarm.defaultFor(Prayer.fajr),
   );
 
   @override
@@ -45,7 +51,7 @@ class PrayerScheduleRepositoryImpl implements PrayerScheduleRepository {
   ) async {
     try {
       final models = schedules
-          .map(PrayerScheduleHiveModel.fromDomain)
+          .map(PrayerScheduleDayHiveModel.fromDomain)
           .toList(growable: false);
       await _localDataSource.save30DaySchedule(models);
       return const Right(unit);
@@ -56,28 +62,33 @@ class PrayerScheduleRepositoryImpl implements PrayerScheduleRepository {
 
   @override
   Future<Either<Failure, FajrAlarmConfig>> getAlarmConfig() async {
-    try {
-      final model = await _localDataSource.getAlarmConfig();
-      if (model == null) {
-        return const Right(defaultConfig);
-      }
-      return Right(model.toDomain());
-    } catch (e) {
-      return Left(Failure.cache(message: 'Failed to read alarm config: $e'));
-    }
+    final settingsResult = await _alarmRepository.getCalculationSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      final alarmsResult = await _alarmRepository.getAlarms();
+      return alarmsResult.map(
+        (alarms) => fajrConfigFrom(settings, _fajrOf(alarms)),
+      );
+    });
   }
 
   @override
   Future<Either<Failure, Unit>> saveAlarmConfig(FajrAlarmConfig config) async {
-    try {
-      await _localDataSource.saveAlarmConfig(
-        FajrAlarmConfigHiveModel.fromDomain(config),
+    final alarmsResult = await _alarmRepository.getAlarms();
+    return alarmsResult.fold(Left.new, (alarms) async {
+      final saveSettings = await _alarmRepository.saveCalculationSettings(
+        config.toCalculationSettings(),
       );
-      return const Right(unit);
-    } catch (e) {
-      return Left(Failure.cache(message: 'Failed to save alarm config: $e'));
-    }
+      if (saveSettings.isLeft()) {
+        return saveSettings;
+      }
+      return _alarmRepository.saveAlarm(
+        config.toFajrAlarm(previous: _fajrOf(alarms)),
+      );
+    });
   }
+
+  PrayerAlarm _fajrOf(List<PrayerAlarm> alarms) =>
+      alarms.firstWhere((PrayerAlarm a) => a.prayer == Prayer.fajr);
 
   @override
   Future<Either<Failure, DateTime?>> getNextScheduledAlarm() async {
