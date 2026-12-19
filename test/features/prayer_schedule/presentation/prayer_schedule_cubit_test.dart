@@ -38,10 +38,10 @@ void main() {
       date: DateTime(2026, 5, 1),
       fajrTime: nextAlarm,
       sunriseTime: DateTime(2026, 5, 1, 5, 45),
-      latitude: 30.0444,
-      longitude: 31.2357,
-      calculationMethod: 'egyptian',
-      madhab: 'shafi',
+      dhuhrTime: DateTime(2026, 1, 1, 12),
+      asrTime: DateTime(2026, 1, 1, 15),
+      maghribTime: DateTime(2026, 1, 1, 18),
+      ishaTime: DateTime(2026, 1, 1, 19),
     ),
   ];
 

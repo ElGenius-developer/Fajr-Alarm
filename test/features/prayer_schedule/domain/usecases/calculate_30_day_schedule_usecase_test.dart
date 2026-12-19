@@ -1,8 +1,9 @@
 import 'package:fajr_alarm/core/error/failures.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_calculation_settings.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,15 +13,9 @@ class MockPrayerScheduleRepository extends Mock
 
 void main() {
   late MockPrayerScheduleRepository mockRepository;
-  late Calculate30DayFajrScheduleUseCase useCase;
+  late Calculate30DayScheduleUseCase useCase;
 
-  const cairoConfig = FajrAlarmConfig(
-    latitude: 30.0444,
-    longitude: 31.2357,
-    cityName: 'Cairo',
-    calculationMethod: FajrCalculationMethod.egyptian,
-    madhab: FajrMadhab.shafi,
-  );
+  const cairo = PrayerCalculationSettings.cairo;
 
   setUpAll(() {
     registerFallbackValue(<PrayerSchedule>[]);
@@ -28,10 +23,10 @@ void main() {
 
   setUp(() {
     mockRepository = MockPrayerScheduleRepository();
-    useCase = Calculate30DayFajrScheduleUseCase(mockRepository);
+    useCase = Calculate30DayScheduleUseCase(mockRepository);
   });
 
-  group('Calculate30DayFajrScheduleUseCase', () {
+  group('Calculate30DayScheduleUseCase', () {
     test(
       'calculates 30 consecutive days offline and persists to repository',
       () async {
@@ -39,7 +34,7 @@ void main() {
             .thenAnswer((_) async => const Right(unit));
 
         final startDate = DateTime(2026, 5, 1, 14, 30);
-        final result = await useCase(config: cairoConfig, startDate: startDate);
+        final result = await useCase(settings: cairo, startDate: startDate);
 
         expect(result.isRight(), isTrue);
         result.fold((failure) => fail('Expected Right, got $failure'), (
@@ -50,20 +45,64 @@ void main() {
           expect(schedules.last.date, DateTime(2026, 5, 30));
           for (final day in schedules) {
             expect(day.fajrTime.isBefore(day.sunriseTime), isTrue);
-            expect(day.latitude, cairoConfig.latitude);
-            expect(day.longitude, cairoConfig.longitude);
-            expect(day.calculationMethod, 'egyptian');
-            expect(day.madhab, 'shafi');
           }
         });
         verify(() => mockRepository.save30DaySchedule(any())).called(1);
       },
     );
 
-    test('returns ValidationFailure when latitude is out of range', () async {
-      const invalidConfig = FajrAlarmConfig(latitude: 95.0, longitude: 31.0);
+    test('orders the five prayers and sunrise within each day', () async {
+      final result = await useCase(
+        settings: cairo,
+        startDate: DateTime(2026, 5, 1),
+        persist: false,
+      );
 
-      final result = await useCase(config: invalidConfig, persist: false);
+      final days = result.getOrElse((_) => const []);
+      expect(days, hasLength(30));
+      for (final day in days) {
+        final times = [
+          day.fajrTime,
+          day.sunriseTime,
+          day.dhuhrTime,
+          day.asrTime,
+          day.maghribTime,
+          day.ishaTime,
+        ];
+        for (var i = 1; i < times.length; i++) {
+          expect(times[i].isAfter(times[i - 1]), isTrue, reason: '${day.date}');
+        }
+      }
+    });
+
+    test(
+      'derives Jumuah from Friday Dhuhr and nothing on other days',
+      () async {
+        final result = await useCase(
+          settings: cairo,
+          startDate: DateTime(2026, 5, 1),
+          persist: false,
+        );
+
+        final days = result.getOrElse((_) => const []);
+        final friday = days.firstWhere(
+          (d) => d.date.weekday == DateTime.friday,
+        );
+        final saturday = days.firstWhere(
+          (d) => d.date.weekday == DateTime.saturday,
+        );
+        expect(friday.adhanOf(Prayer.jumuah), friday.dhuhrTime);
+        expect(saturday.adhanOf(Prayer.jumuah), isNull);
+      },
+    );
+
+    test('returns ValidationFailure when latitude is out of range', () async {
+      const invalid = PrayerCalculationSettings(
+        latitude: 95.0,
+        longitude: 31.0,
+      );
+
+      final result = await useCase(settings: invalid, persist: false);
 
       expect(result, isA<Left<Failure, List<PrayerSchedule>>>());
       result.fold(
@@ -74,9 +113,12 @@ void main() {
     });
 
     test('returns ValidationFailure when longitude is out of range', () async {
-      const invalidConfig = FajrAlarmConfig(latitude: 30.0, longitude: -181.0);
+      const invalid = PrayerCalculationSettings(
+        latitude: 30.0,
+        longitude: -181.0,
+      );
 
-      final result = await useCase(config: invalidConfig, persist: false);
+      final result = await useCase(settings: invalid, persist: false);
 
       result.fold(
         (failure) => expect(failure, isA<ValidationFailure>()),
@@ -90,7 +132,7 @@ void main() {
       );
 
       final result = await useCase(
-        config: cairoConfig,
+        settings: cairo,
         startDate: DateTime(2026, 5, 1),
       );
 

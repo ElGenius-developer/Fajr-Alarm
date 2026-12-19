@@ -1,36 +1,38 @@
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_calculation_settings.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// Calculates a 30-day rolling Fajr schedule offline using `adhan` and caches it.
-class Calculate30DayFajrScheduleUseCase {
-  const Calculate30DayFajrScheduleUseCase(this._repository);
+/// Calculates a 30-day rolling schedule of the five prayers and sunrise
+/// offline using `adhan` and caches it.
+class Calculate30DayScheduleUseCase {
+  const Calculate30DayScheduleUseCase(this._repository);
 
   static const int defaultRollingDays = 30;
 
   final PrayerScheduleRepository _repository;
 
-  /// Calculates [days] days of Fajr times starting from [startDate] (defaults to today)
+  /// Calculates [days] days of prayer times starting from [startDate] (defaults to today)
   /// and persists the rolling cache unless [persist] is false.
   Future<Either<Failure, List<PrayerSchedule>>> call({
-    required FajrAlarmConfig config,
+    required PrayerCalculationSettings settings,
     DateTime? startDate,
     int days = defaultRollingDays,
     bool persist = true,
   }) async {
-    if (!config.latitude.isFinite ||
-        config.latitude < -90 ||
-        config.latitude > 90) {
+    if (!settings.latitude.isFinite ||
+        settings.latitude < -90 ||
+        settings.latitude > 90) {
       return const Left(
         Failure.validation(message: 'Latitude must be between -90 and 90.'),
       );
     }
-    if (!config.longitude.isFinite ||
-        config.longitude < -180 ||
-        config.longitude > 180) {
+    if (!settings.longitude.isFinite ||
+        settings.longitude < -180 ||
+        settings.longitude > 180) {
       return const Left(
         Failure.validation(message: 'Longitude must be between -180 and 180.'),
       );
@@ -43,9 +45,12 @@ class Calculate30DayFajrScheduleUseCase {
 
     final base = startDate ?? DateTime.now();
     final normalizedStart = DateTime(base.year, base.month, base.day);
-    final coordinates = adhan.Coordinates(config.latitude, config.longitude);
-    final params = _mapMethod(config.calculationMethod).getParameters()
-      ..madhab = _mapMadhab(config.madhab);
+    final coordinates = adhan.Coordinates(
+      settings.latitude,
+      settings.longitude,
+    );
+    final params = _mapMethod(settings.method).getParameters()
+      ..madhab = _mapMadhab(settings.madhab);
 
     final schedules = <PrayerSchedule>[];
     for (var i = 0; i < days; i++) {
@@ -70,10 +75,10 @@ class Calculate30DayFajrScheduleUseCase {
           date: targetDate,
           fajrTime: prayerTimes.fajr,
           sunriseTime: prayerTimes.sunrise,
-          latitude: config.latitude,
-          longitude: config.longitude,
-          calculationMethod: config.calculationMethod.name,
-          madhab: config.madhab.name,
+          dhuhrTime: prayerTimes.dhuhr,
+          asrTime: prayerTimes.asr,
+          maghribTime: prayerTimes.maghrib,
+          ishaTime: prayerTimes.isha,
         ),
       );
     }

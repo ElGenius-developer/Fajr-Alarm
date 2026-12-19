@@ -1,6 +1,7 @@
 import 'package:fajr_alarm/core/error/failures.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config_mapping.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -14,7 +15,7 @@ class RescheduleTomorrowFajrUseCase {
   });
 
   final PrayerScheduleRepository _repository;
-  final Calculate30DayFajrScheduleUseCase _calculate30DaySchedule;
+  final Calculate30DayScheduleUseCase _calculate30DaySchedule;
   final GetNextFajrAlarmUseCase _getNextFajrAlarm;
 
   /// Computes and persists the next Fajr alarm after [completedAt].
@@ -32,7 +33,7 @@ class RescheduleTomorrowFajrUseCase {
 
       if (schedulesResult.isLeft() || schedules.length < 2 || !hasUpcoming) {
         final recalcResult = await _calculate30DaySchedule(
-          config: config,
+          settings: config.toCalculationSettings(),
           startDate: effectiveCompletedAt,
         );
         if (recalcResult.isLeft()) {

@@ -2,7 +2,7 @@ import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer_schedule.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_tomorrow_fajr_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +14,7 @@ class MockPrayerScheduleRepository extends Mock
 
 void main() {
   late MockPrayerScheduleRepository mockRepository;
-  late Calculate30DayFajrScheduleUseCase calculateUseCase;
+  late Calculate30DayScheduleUseCase calculateUseCase;
   late GetNextFajrAlarmUseCase getNextUseCase;
   late RescheduleTomorrowFajrUseCase rescheduleUseCase;
 
@@ -30,7 +30,7 @@ void main() {
 
   setUp(() {
     mockRepository = MockPrayerScheduleRepository();
-    calculateUseCase = Calculate30DayFajrScheduleUseCase(mockRepository);
+    calculateUseCase = Calculate30DayScheduleUseCase(mockRepository);
     getNextUseCase = const GetNextFajrAlarmUseCase();
     rescheduleUseCase = RescheduleTomorrowFajrUseCase(
       repository: mockRepository,
@@ -47,19 +47,19 @@ void main() {
           date: DateTime(2026, 5, 1),
           fajrTime: DateTime(2026, 5, 1, 4, 15),
           sunriseTime: DateTime(2026, 5, 1, 5, 45),
-          latitude: 30.0444,
-          longitude: 31.2357,
-          calculationMethod: 'egyptian',
-          madhab: 'shafi',
+          dhuhrTime: DateTime(2026, 1, 1, 12),
+          asrTime: DateTime(2026, 1, 1, 15),
+          maghribTime: DateTime(2026, 1, 1, 18),
+          ishaTime: DateTime(2026, 1, 1, 19),
         );
         final tomorrow = PrayerSchedule(
           date: DateTime(2026, 5, 2),
           fajrTime: DateTime(2026, 5, 2, 4, 14),
           sunriseTime: DateTime(2026, 5, 2, 5, 44),
-          latitude: 30.0444,
-          longitude: 31.2357,
-          calculationMethod: 'egyptian',
-          madhab: 'shafi',
+          dhuhrTime: DateTime(2026, 1, 1, 12),
+          asrTime: DateTime(2026, 1, 1, 15),
+          maghribTime: DateTime(2026, 1, 1, 18),
+          ishaTime: DateTime(2026, 1, 1, 19),
         );
 
         when(() => mockRepository.getAlarmConfig())

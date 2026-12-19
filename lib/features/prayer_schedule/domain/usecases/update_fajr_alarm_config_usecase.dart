@@ -1,7 +1,8 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config_mapping.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_fajr_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/is_within_pre_fajr_lock_window_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_schedule_usecase.dart';
@@ -18,7 +19,7 @@ class UpdateFajrAlarmConfigUseCase {
   });
 
   final PrayerScheduleRepository _repository;
-  final Calculate30DayFajrScheduleUseCase _calculate30DaySchedule;
+  final Calculate30DayScheduleUseCase _calculate30DaySchedule;
   final GetNextFajrAlarmUseCase _getNextFajrAlarm;
   final IsWithinPreFajrLockWindowUseCase _isWithinLockWindow;
 
@@ -56,7 +57,7 @@ class UpdateFajrAlarmConfigUseCase {
     }
 
     final calcResult = await _calculate30DaySchedule(
-      config: newConfig,
+      settings: newConfig.toCalculationSettings(),
       startDate: effectiveNow,
     );
 
