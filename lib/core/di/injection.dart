@@ -41,7 +41,15 @@ import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_tomorrow_fajr_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_fajr_alarm_config_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart';
+import 'package:fajr_alarm/features/settings_and_streak/data/datasources/alarm_occurrence_local_data_source.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/settings_local_data_source.dart';
+import 'package:fajr_alarm/features/settings_and_streak/data/repositories/alarm_occurrence_repository_impl.dart';
+import 'package:fajr_alarm/features/settings_and_streak/data/repositories/ledger_alarm_platform_repository.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_occurrence.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_occurrence_repository.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/cancel_future_occurrences_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_scheduled_occurrence_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/repositories/settings_and_streak_repository_impl.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/user_settings.dart';
@@ -94,6 +102,7 @@ Future<void> initDependencies({String? hivePath}) async {
     await Hive.initFlutter();
   }
   registerSettingsAdapters(Hive);
+  registerAlarmOccurrenceAdapter(Hive);
   if (!Hive.isAdapterRegistered(PrayerScheduleHiveAdapter.adapterTypeId)) {
     Hive.registerAdapter<PrayerScheduleHiveModel>(
       const PrayerScheduleHiveAdapter(),
@@ -120,6 +129,10 @@ Future<void> initDependencies({String? hivePath}) async {
       : await Hive.openBox<StreakStats>(
           HiveSettingsLocalDataSource.streakBoxName,
         );
+  final Box<AlarmOccurrence> occurrenceBox =
+      Hive.isBoxOpen(AlarmOccurrenceHive.boxName)
+      ? Hive.box<AlarmOccurrence>(AlarmOccurrenceHive.boxName)
+      : await Hive.openBox<AlarmOccurrence>(AlarmOccurrenceHive.boxName);
   const String onboardingBoxName = 'onboarding_state_box';
   final Box<OnboardingStateModel> onboardingBox =
       Hive.isBoxOpen(onboardingBoxName)
@@ -141,7 +154,15 @@ Future<void> initDependencies({String? hivePath}) async {
       () => PrayerScheduleLocalDataSourceImpl(Hive),
     )
     ..registerLazySingleton<PrayerScheduleRepository>(
-      () => PrayerScheduleRepositoryImpl(sl(), alarmPlatformRepository: sl()),
+      () => PrayerScheduleRepositoryImpl(
+        sl(),
+        alarmPlatformRepository: LedgerAlarmPlatformRepository(
+          inner: sl(),
+          recordScheduled: sl(),
+          cancelFuture: sl(),
+          now: DateTime.now,
+        ),
+      ),
     )
     ..registerLazySingleton<Calculate30DayFajrScheduleUseCase>(
       () => Calculate30DayFajrScheduleUseCase(sl()),
@@ -226,8 +247,23 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<AutoResumeVacationUseCase>(
       () => AutoResumeVacationUseCase(sl()),
     )
+    ..registerLazySingleton<AlarmOccurrenceLocalDataSource>(
+      () => HiveAlarmOccurrenceLocalDataSource(box: occurrenceBox),
+    )
+    ..registerLazySingleton<AlarmOccurrenceRepository>(
+      () => AlarmOccurrenceRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton<CancelFutureOccurrencesUseCase>(
+      () => CancelFutureOccurrencesUseCase(sl()),
+    )
+    ..registerLazySingleton<RecordScheduledOccurrenceUseCase>(
+      () => RecordScheduledOccurrenceUseCase(sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<SettleMissedOccurrencesUseCase>(
+      () => SettleMissedOccurrencesUseCase(sl(), sl()),
+    )
     ..registerLazySingleton<RecordAlarmCompletionUseCase>(
-      () => RecordAlarmCompletionUseCase(sl()),
+      () => RecordAlarmCompletionUseCase(sl(), sl()),
     )
     ..registerLazySingleton<ConsumeEmergencyQuotaUseCase>(
       () => ConsumeEmergencyQuotaUseCase(sl()),
@@ -251,6 +287,7 @@ Future<void> initDependencies({String? hivePath}) async {
         prayerScheduleRepository: sl(),
         updateFajrAlarmConfig: sl(),
         rescheduleTomorrowFajr: sl(),
+        cancelFutureOccurrences: sl(),
         nextAlarmProvider: () async {
           final result = await sl<PrayerScheduleRepository>()
               .getNextScheduledAlarm();

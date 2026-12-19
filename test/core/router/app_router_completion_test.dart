@@ -24,6 +24,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/settings_and_streak/support/in_memory_fakes.dart';
+
 class _MockAlarmPlatformRepository extends Mock
     implements AlarmPlatformRepository {}
 
@@ -88,7 +90,10 @@ void main() {
         () => CompleteAlarmUseCase(alarmRepo),
       )
       ..registerLazySingleton<RecordAlarmCompletionUseCase>(
-        () => RecordAlarmCompletionUseCase(settingsRepo),
+        () => RecordAlarmCompletionUseCase(
+          settingsRepo,
+          InMemoryAlarmOccurrenceRepository(),
+        ),
       )
       ..registerLazySingleton<ConsumeEmergencyQuotaUseCase>(
         () => ConsumeEmergencyQuotaUseCase(settingsRepo),

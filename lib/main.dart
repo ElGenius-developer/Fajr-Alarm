@@ -6,6 +6,7 @@ import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_state.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,36 +42,67 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
         ({required bool isDryRun, required bool snoozeUsed}) =>
             _openAlarmRinging(isDryRun: isDryRun, snoozeUsed: snoozeUsed),
       );
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        unawaited(_consumePendingAlarmTrigger());
-      });
     }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_onAppForeground());
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(_consumePendingAlarmTrigger());
+      unawaited(_onAppForeground());
     }
   }
 
-  Future<void> _consumePendingAlarmTrigger() async {
+  Future<void> _onAppForeground() async {
+    final bool ringingOpened = await _consumePendingAlarmTrigger();
+    await _settleMissedOccurrences(alarmJustTriggered: ringingOpened);
+  }
+
+  /// Returns true when a pending real (non dry-run) alarm trigger was opened.
+  Future<bool> _consumePendingAlarmTrigger() async {
     if (!mounted || !sl.isRegistered<AlarmPlatformRepository>()) {
-      return;
+      return false;
     }
     final result = await sl<AlarmPlatformRepository>()
         .consumePendingAlarmTrigger();
     if (!mounted) {
+      return false;
+    }
+    return result.fold((_) => false, (Map<String, dynamic>? payload) {
+      if (payload == null) {
+        return false;
+      }
+      final bool isDryRun = payload['isDryRun'] as bool? ?? false;
+      _openAlarmRinging(
+        isDryRun: isDryRun,
+        snoozeUsed: payload['snoozeUsed'] as bool? ?? false,
+      );
+      return !isDryRun;
+    });
+  }
+
+  Future<void> _settleMissedOccurrences({
+    required bool alarmJustTriggered,
+  }) async {
+    if (!mounted || !sl.isRegistered<SettleMissedOccurrencesUseCase>()) {
       return;
     }
-    result.fold((_) {}, (Map<String, dynamic>? payload) {
-      if (payload != null) {
-        _openAlarmRinging(
-          isDryRun: payload['isDryRun'] as bool? ?? false,
-          snoozeUsed: payload['snoozeUsed'] as bool? ?? false,
-        );
-      }
-    });
+    final Uri location = _router.routeInformationProvider.value.uri;
+    final bool isAlarmActive =
+        alarmJustTriggered ||
+        (location.path == AppRoutes.alarmRinging ||
+                location.path == AppRoutes.challenge) &&
+            location.queryParameters['dryRun'] != 'true';
+    final result = await sl<SettleMissedOccurrencesUseCase>()(
+      now: DateTime.now(),
+      isAlarmActive: isAlarmActive,
+    );
+    final int settled = result.getOrElse((_) => 0);
+    if (settled > 0 && mounted && sl.isRegistered<SettingsCubit>()) {
+      await sl<SettingsCubit>().load();
+    }
   }
 
   void _openAlarmRinging({required bool isDryRun, bool snoozeUsed = false}) {
