@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعدادات المنبه — نموذج تصميم v2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<style>
+/* PROTOTYPE - throwaway. Three layouts of the prayer alarm settings screen. */
+:root{color-scheme:dark;--bg:#0B0D11;--screen:#12151B;--card:#1B2029;--raised:#222834;--line:#2B3240;--edge:#6E7787;--ink:#ECEFF4;--mute:#A3ACBA;--gold:#C8A97E;--gold-strong:#D6BB94;--on-gold:#12151B;--warn:#F0B27A;--strict:#E59A9A;--mid:#D9B877;--light:#8FCBA8;--off:#4A5364;--shadow:rgba(0,0,0,.5);
+--rn-surface:var(--card);--rn-sunken:var(--raised);--rn-line:var(--line);--rn-line-strong:var(--edge);--rn-ink:var(--ink);--rn-ink-2:var(--ink);--rn-ink-3:var(--mute);--rn-accent:var(--gold);--rn-accent-hover:var(--gold-strong);--rn-on-accent:var(--on-gold);--rn-err:var(--strict);--rn-err-line:var(--strict);--rn-err-bg:var(--raised);--rn-shadow:var(--shadow)}
+:root[data-mode=light]{color-scheme:light;--bg:#EAE6DF;--screen:#F5F3EF;--card:#FAF9F6;--raised:#EAE6DF;--line:#DDD8CE;--edge:#7D8593;--ink:#1E232B;--mute:#5A6270;--gold:#805F38;--gold-strong:#6B4E2C;--on-gold:#FAF9F6;--warn:#8A4F10;--strict:#9E5252;--mid:#8A6A1F;--light:#3F6E57;--off:#C4BFB4;--shadow:rgba(30,35,43,.2)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans Arabic',system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;min-height:44px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2,h3,h4,p{margin:0}
+:where([hidden]){display:none}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 16px;background:var(--card);border-bottom:1px solid var(--line)}
+.top h1{font-size:17px;flex:1 1 220px}
+.wrap{max-width:1320px;margin:auto;padding:16px 16px 100px;display:grid;gap:14px}
+.decide{border:1px solid var(--gold);border-radius:14px;padding:12px 16px;background:var(--card);font-size:15px}
+.decide ol{margin:6px 0;padding-inline-start:22px}
+h2.sec{font-size:22px;line-height:1.3;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:20px;align-items:start;justify-items:center}
+body.w375 .frames{grid-template-columns:minmax(0,375px);justify-content:center}
+.scr{width:min(390px,100%)}
+.lbl{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--mute);padding:0 12px 8px}
+.lbl b{color:var(--on-gold);background:var(--gold);border-radius:99px;padding:0 10px}
+.pick{padding:0 14px;border:1px solid var(--edge);border-radius:12px;font-size:14px}
+.pick[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.phone{width:100%;min-height:800px;background:var(--screen);border:1px solid var(--line);border-radius:36px;padding:28px 20px;display:flex;flex-direction:column;gap:16px;position:relative;overflow:hidden}
+.head{display:flex;align-items:center;gap:12px}
+.head h3{font-size:22px;line-height:1.3;flex:1}
+.icon{width:44px;height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:20px;flex:none}
+.sw{width:52px;height:44px;padding:0;flex:none;display:grid;place-items:center}
+.sw i{width:51px;height:31px;border-radius:16px;border:1.5px solid var(--edge);position:relative;display:block}
+.sw i::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:50%;background:var(--mute)}
+.sw[aria-checked=true] i{background:var(--gold);border-color:var(--gold)}
+.sw[aria-checked=true] i::after{inset-inline-start:auto;inset-inline-end:4px;background:var(--on-gold)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:12px}
+.box h4{font-size:16px;font-weight:600}
+.sub{font-size:13px;color:var(--mute)}
+.big{font-size:48px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--screen);border-radius:14px;padding:4px;gap:4px}
+.seg button{border-radius:11px;font-size:14px;color:var(--mute);padding:0 4px}
+.seg button[aria-pressed=true]{background:var(--raised);color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1.5px var(--gold)}
+.step{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.step button{width:48px;height:48px;border-radius:14px;border:1px solid var(--edge);font-size:22px}
+.step b{font-size:18px;font-variant-numeric:tabular-nums}
+input[type=time]{width:100%;height:52px;border-radius:14px;border:1px solid var(--edge);background:var(--screen);padding:0 14px;font-size:20px;direction:ltr;text-align:center}
+.warn{border:1px solid var(--warn);color:var(--warn);border-radius:14px;padding:10px 12px;font-size:14px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:10px 12px;border:1px solid var(--line);border-radius:14px;min-height:56px}
+.opt[aria-pressed=true]{border-color:var(--gold);background:var(--raised)}
+.opt span:nth-child(2){flex:1;display:grid}
+.opt small{font-size:13px;color:var(--mute)}
+.dot{width:20px;height:20px;border-radius:50%;border:2px solid var(--edge);flex:none}
+[aria-pressed=true]>.dot{border:6px solid var(--gold)}
+.bars{display:inline-flex;gap:3px;align-items:flex-end;height:16px;flex:none}
+.bars i{width:4px;border-radius:2px;background:var(--off)}
+.bars i:nth-child(1){height:7px}.bars i:nth-child(2){height:11px}.bars i:nth-child(3){height:16px}
+.l1 i:nth-child(-n+1){background:var(--light)}.l2 i:nth-child(-n+2){background:var(--mid)}.l3 i{background:var(--strict)}
+.lock{display:flex;gap:10px;align-items:center;font-size:14px;background:var(--screen);border-radius:14px;padding:12px}
+.dim{opacity:.28;pointer-events:none;display:grid;gap:12px}
+.dim div{height:56px;border-bottom:1px solid var(--edge);display:flex;align-items:center;justify-content:space-between}
+.sheet{position:absolute;inset:150px 0 0;background:var(--card);border-top:1px solid var(--gold);border-radius:28px 28px 0 0;padding:12px 20px 24px;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--edge);margin:0 auto;flex:none}
+.acc{border-top:1px solid var(--line)}
+.acc>button{width:100%;min-height:56px;display:flex;align-items:center;gap:10px;text-align:start;padding:0}
+.acc>button span:nth-child(1){flex:1;color:var(--mute);font-size:14px}
+.acc>button b{font-weight:600;font-size:15px}
+.acc>div{display:grid;gap:12px;padding-bottom:16px}
+.say{font-size:25px;line-height:2.05;font-weight:500}
+.say button{min-height:44px;padding:0 4px;color:var(--gold);font-weight:700;border-bottom:2px dashed var(--gold);line-height:1.3}
+.say button[aria-expanded=true]{background:var(--gold);color:var(--on-gold);border-radius:10px;border-bottom-style:solid}
+.say em{font-style:normal;font-weight:700;color:var(--strict)}
+.line{display:grid;gap:0;list-style:none;margin:0;padding:0}
+.line li{display:flex;gap:12px;font-size:14px;padding-bottom:12px;position:relative}
+.line li::before{content:"";width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--gold);flex:none;z-index:1}
+.line li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:4px;top:12px;bottom:-6px;width:2px;background:var(--line)}
+.off{opacity:.5}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>إعدادات المنبه — نموذج تصميم v2</h1>
+  <button class="pick" type="button" data-width="desktop" aria-pressed="true">سطح المكتب</button>
+  <button class="pick" type="button" data-width="375" aria-pressed="false">عرض الهاتف</button>
+  <button class="pick" type="button" data-mode-set="dark" aria-pressed="true">داكن</button>
+  <button class="pick" type="button" data-mode-set="light" aria-pressed="false">فاتح</button>
+</header>
+<main class="wrap">
+  <section class="decide"><b>المطلوب مراجعته في هذه الصفحة:</b>
+    <ol><li>أي شكل تفضّل لشاشة إعدادات المنبه؟ المقترح: ب.</li><li>هل النصوص والخيارات واضحة في كل مستوى صرامة؟</li></ol>
+    <p class="sub">أوقف «وضع الملاحظات» أسفل الصفحة لتجرّب الأزرار، وفعّله لتضع ملاحظة على أي عنصر أو تعدّل نصه مباشرة. ثم اضغط «تصدير الملاحظات».</p>
+  </section>
+  <h2 class="sec">1 · الأشكال الثلاثة</h2>
+  <p class="sub">المواعيد تجريبية. اختر الفجر لترى الخيارات المقفلة، واختر ساعة ثابتة بعيدة لترى التحذير.</p>
+  <div class="row" id="prayers" role="group" aria-label="الصلاة"></div>
+  <div class="frames" id="frames"></div>
+</main>
+<script>
+{
+const SHAPES=[['a','أ: بطاقات'],['b','ب: لوحة فوق القائمة'],['c','ج: جملة']];
+const P={fajr:['الفجر',312,405,'الشروق'],dhuhr:['الظهر',712,880,'أذان العصر'],jumuah:['الجمعة',712,880,'أذان العصر'],asr:['العصر',880,1021,'أذان المغرب'],maghrib:['المغرب',1021,1103,'أذان العشاء'],isha:['العشاء',1103,1752,'أذان الفجر']};
+const LV={light:['خفيف',1,'زر إيقاف عادي، وغفوة دون حد'],mid:['متوسط',2,'ثلاث رنات على الأكثر، وينتهي بإتمام التحدي'],strict:['صارم',3,'يستمر الرنين حتى تتم التحدي']};
+const CH={photo:['صورة السجادة','يحتاج إلى الإنترنت'],barcode:['باركود الحمام','يعمل دون إنترنت'],math:['حل مسائل حسابية واقفاً','يعمل في أي مكان']};
+const st={};
+for(const k in P)st[k]={on:k==='fajr'||k==='asr',mode:'adhan',dir:'at',min:15,fixed:P[k][1],lv:k==='fajr'?'strict':k==='asr'?'mid':'light',ch:k==='fajr'?'photo':'math'};
+let cur='asr',open='time';const opens={a:'time',b:'time',c:'time'};
+const $=i=>document.getElementById(i);
+const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+const hm=m=>{m=(m+1440)%1440;const h=Math.floor(m/60);return ar((h%12||12)+':'+String(m%60).padStart(2,'0'))+(h<12?' ص':' م')};
+const s=()=>st[cur];
+const at=()=>{const x=s(),a=P[cur][1];return x.mode==='fixed'?x.fixed:x.dir==='at'?a:x.dir==='before'?a-x.min:a+x.min};
+const rule=()=>{const x=s();return x.mode==='fixed'?'ساعة ثابتة':x.dir==='at'?'مع الأذان':(x.dir==='before'?'قبل':'بعد')+' الأذان بـ '+ar(x.min)+' دقيقة'};
+const far=()=>{const x=s(),[n,a,e,en]=P[cur];if(x.mode!=='fixed')return'';let t=x.fixed;if(e>1440&&t<e-1440)t+=1440;
+  if(t>=e)return`هذا الموعد بعد انتهاء وقت ${n} (${en} ${hm(e)}).`;if(t<a-60)return`هذا الموعد قبل أذان ${n} بأكثر من ساعة (الأذان ${hm(a)}).`;return''};
+const bars=n=>`<span class="bars l${n}" aria-hidden="true"><i></i><i></i><i></i></span>`;
+const btn=(k,v,t,on)=>`<button data-k="${k}" data-v="${v}" aria-pressed="${on}">${t}</button>`;
+const sw=()=>`<button class="sw" role="switch" data-k="on" data-v="${s().on?'':1}" aria-checked="${s().on}" aria-label="تشغيل منبه ${P[cur][0]}"><i></i></button>`;
+const timeUI=()=>{const x=s();return`<div class="seg">${btn('mode','adhan','حسب الأذان',x.mode==='adhan')}${btn('mode','fixed','ساعة ثابتة',x.mode==='fixed')}</div>`+(x.mode==='fixed'
+  ?`<input type="time" aria-label="وقت المنبه" value="${String(Math.floor(x.fixed/60)).padStart(2,'0')}:${String(x.fixed%60).padStart(2,'0')}">`+(far()?`<p class="warn" role="status">${far()} سيعمل المنبه كالمعتاد، لكن تأكد من الموعد.</p>`:'')
+  :`<div class="seg">${btn('dir','before','قبله',x.dir==='before')}${btn('dir','at','معه',x.dir==='at')}${btn('dir','after','بعده',x.dir==='after')}</div>`+(x.dir==='at'?'':`<div class="step"><button data-k="min" data-v="${Math.max(5,x.min-5)}" data-id="less" aria-label="أقل">−</button><b>${ar(x.min)} دقيقة</b><button data-k="min" data-v="${Math.min(60,x.min+5)}" data-id="more" aria-label="أكثر">+</button></div>`))};
+const lvUI=()=>cur==='fajr'?`<p class="lock">${bars(3)}<span>منبه الفجر صارم دائماً ولا يمكن تغيير مستواه.</span></p>`:Object.keys(LV).map(k=>`<button class="opt" data-k="lv" data-v="${k}" aria-pressed="${s().lv===k}"><span class="dot"></span><span>${LV[k][0]}<small>${LV[k][2]}</small></span>${bars(LV[k][1])}</button>`).join('');
+const chUI=()=>s().lv==='light'?`<p class="lock">المستوى الخفيف بلا تحدٍّ، ويكفي زر الإيقاف.</p>`:Object.keys(CH).filter(k=>cur!=='fajr'||k!=='math').map(k=>`<button class="opt" data-k="ch" data-v="${k}" aria-pressed="${s().ch===k}"><span class="dot"></span><span>${CH[k][0]}<small>${CH[k][1]}</small></span></button>`).join('')+(s().ch==='math'?'':`<p class="sub">إذا تعذّر هذا التحدي وقت الرنين، تظهر المسائل الحسابية تلقائياً.</p>`);
+const lvName=()=>LV[s().lv][0],chName=()=>s().lv==='light'?'بلا تحدٍّ':CH[s().ch][0];
+const A=()=>`<div class="head"><button class="icon" aria-label="رجوع">→</button><h3>منبه ${P[cur][0]}</h3>${sw()}</div>
+<section class="box"><div><p class="big">${hm(at())}</p><p class="sub">${rule()} · الأذان ${hm(P[cur][1])}</p></div>${timeUI()}</section>
+<section class="box"><h4>الصرامة</h4>${lvUI()}</section><section class="box"><h4>التحدي</h4>${chUI()}</section>`;
+const acc=(id,t,v,ui)=>`<div class="acc"><button data-open="${id}" aria-expanded="${open===id}"><span>${t}</span><b>${v}</b><span aria-hidden="true">${open===id?'▴':'▾'}</span></button>${open===id?`<div>${ui()}</div>`:''}</div>`;
+const B=()=>`<div class="dim" aria-hidden="true"><h3>منبهات الصلاة</h3>${Object.keys(P).slice(0,2).map(k=>`<div><span>${P[k][0]}</span><span>${hm(P[k][1])}</span></div>`).join('')}</div>
+<section class="sheet"><div class="grab"></div><div class="head"><h3>منبه ${P[cur][0]}</h3>${sw()}</div><div><p class="big">${hm(at())}</p><p class="sub">الأذان ${hm(P[cur][1])}</p></div>${far()&&open!=='time'?`<p class="warn">${far()}</p>`:''}
+${acc('time','الموعد',rule(),timeUI)}${acc('lv','الصرامة',bars(LV[s().lv][1])+' '+lvName(),lvUI)}${acc('ch','التحدي',chName(),chUI)}<div class="acc"><h4 style="font-size:15px;margin:14px 0 10px">ما سيحدث</h4><ul class="line">${tl().map(x=>`<li>${x}</li>`).join('')}</ul></div></section>`;
+const w=(id,t)=>`<button data-open="${id}" aria-expanded="${open===id}">${t}</button>`;
+const tl=()=>{const t=at(),l=s().lv;return l==='light'?[`${hm(t)} يرن المنبه، وينتهي بزر الإيقاف`]:l==='mid'?[`${hm(t)} الرنة الأولى`,`${hm(t+5)} الرنة الثانية`,`${hm(t+10)} الرنة الثالثة، ثم يُسجَّل «فائت»`]:[`${hm(t)} الرنة الأولى، مع غفوة واحدة`,`${hm(t+5)} يتكرر الرنين كل دقيقة`,'يتوقف عند إتمام التحدي']};
+const C=()=>`<div class="head"><button class="icon" aria-label="رجوع">→</button><h3>منبه ${P[cur][0]}</h3>${sw()}</div>
+<p class="say">يرن المنبه ${w('time',s().mode==='fixed'?'الساعة '+hm(s().fixed):rule())}، بمستوى ${cur==='fajr'?'<em>صارم</em>':w('lv',lvName())}${s().lv==='light'?'، وينتهي بزر الإيقاف.':'، وينتهي بعد '+w('ch',CH[s().ch][0])+'.'}</p>
+${cur==='fajr'?'<p class="sub">منبه الفجر صارم دائماً، فلا يمكن تغيير هذه الكلمة.</p>':''}${far()&&open!=='time'?`<p class="warn">${far()}</p>`:''}
+<section class="box">${open==='lv'&&cur!=='fajr'?'<h4>الصرامة</h4>'+lvUI():open==='ch'&&s().lv!=='light'?'<h4>التحدي</h4>'+chUI():'<h4>الموعد</h4>'+timeUI()}</section>
+<section class="box"><h4>ما سيحدث</h4><ul class="line">${tl().map(x=>`<li>${x}</li>`).join('')}</ul></section>`;
+const VIEW={a:A,b:B,c:C};
+const drawPrayers=()=>{$('prayers').innerHTML=Object.keys(P).map(k=>`<button class="pick" type="button" data-p="${k}" aria-pressed="${cur===k}">${P[k][0]}</button>`).join('')};
+const draw=()=>{for(const [k,t] of SHAPES){open=opens[k];const f=document.querySelector(`[data-shape="${k}"]`);f.querySelector('.lbl span').textContent=` ${t.slice(3)} — منبه ${P[cur][0]}`;f.querySelector('.phone').innerHTML=VIEW[k]()}};
+$('frames').innerHTML=SHAPES.map(([k,t])=>`<div class="scr" data-shape="${k}"><div class="lbl"><b>${t[0]}</b><span></span></div><div class="phone"></div></div>`).join('');
+const press=(q,b)=>document.querySelectorAll(q).forEach(x=>x.setAttribute('aria-pressed',x===b));
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.closest('.rn-ui'))return;const d=b.dataset,f=b.closest('.scr');
+  if(d.width){document.body.classList.toggle('w375',d.width==='375');press('[data-width]',b);return}
+  if(d.modeSet){document.documentElement.dataset.mode=d.modeSet;press('[data-mode-set]',b);return}
+  if(d.p){cur=d.p;for(const k in opens)opens[k]='time';drawPrayers();draw();document.querySelector(`[data-p="${cur}"]`).focus({preventScroll:true});return}
+  if(!f)return;const sh=f.dataset.shape;
+  if(d.open)opens[sh]=sh==='b'&&opens.b===d.open?'':d.open;
+  else if(d.k)s()[d.k]=d.k==='on'?!!d.v:d.k==='min'?+d.v:d.v;
+  else return;
+  const sel=d.id?`[data-id="${d.id}"]`:d.open?`[data-open="${d.open}"]`:d.k==='on'?'.sw':`[data-k="${d.k}"][data-v="${d.v}"]`;
+  draw();f.querySelector(sel)?.focus({preventScroll:true});
+});
+document.addEventListener('change',e=>{if(e.target.matches('input[type=time]')&&e.target.value){const f=e.target.closest('.scr'),[h,m]=e.target.value.split(':');s().fixed=h*60+ +m;draw();f.querySelector('input[type=time]')?.focus({preventScroll:true})}});
+drawPrayers();
+draw();
+}
+if(location.hash==='#notes')addEventListener('load',()=>{const b=document.querySelector('.rn-bar .rn-btn');if(b&&b.getAttribute('aria-pressed')!=='true')b.click()});
+</script>
+<script src="review-notes.js"></script>
+</body>
+</html>
