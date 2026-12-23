@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc_test/bloc_test.dart';
+import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
@@ -8,21 +9,26 @@ import 'package:fajr_alarm/core/widgets/barcode_scanner_input.dart';
 import 'package:fajr_alarm/features/onboarding/domain/entities/onboarding_state_entity.dart';
 import 'package:fajr_alarm/features/onboarding/domain/repositories/onboarding_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_schedule_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_tomorrow_fajr_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_fajr_alarm_config_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/prayer_result.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/user_settings.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/vacation_mode_config.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/settings_and_streak_repository.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/activate_vacation_mode_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/auto_resume_vacation_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/cancel_dry_run_alarm_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/get_other_prayer_summaries_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/get_settings_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/get_streak_stats_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/trigger_dry_run_alarm_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/update_settings_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/other_prayers_stats_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_state.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/pages/settings_page.dart';
@@ -31,6 +37,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+
+import '../support/in_memory_fakes.dart';
 
 class MockSettingsAndStreakRepository extends Mock
     implements SettingsAndStreakRepository {}
@@ -48,6 +56,7 @@ class MockRescheduleTomorrowFajrUseCase extends Mock
 
 void main() {
   late MockSettingsAndStreakRepository repository;
+  late InMemoryPrayerResultRepository history;
   final fixedNow = DateTime(2026, 11, 13, 21, 0);
 
   setUpAll(() {
@@ -60,7 +69,15 @@ void main() {
 
   setUp(() {
     repository = MockSettingsAndStreakRepository();
+    history = InMemoryPrayerResultRepository();
+    sl.registerFactory<OtherPrayersStatsCubit>(
+      () => OtherPrayersStatsCubit(
+        GetOtherPrayerSummariesUseCase(results: history, now: () => fixedNow),
+      ),
+    );
   });
+
+  tearDown(() => sl.unregister<OtherPrayersStatsCubit>());
 
   SettingsCubit buildCubit({
     DateTime Function()? nowProvider,
@@ -260,6 +277,33 @@ void main() {
         ),
       );
     }
+
+    testWidgets('shows the other prayers right below the Fajr figures', (
+      tester,
+    ) async {
+      history.add(
+        PrayerResult(
+          prayer: Prayer.asr,
+          scheduledAt: DateTime(2026, 11, 12, 15),
+          outcome: AlarmOutcome.completed,
+        ),
+      );
+      when(() => repository.getSettings())
+          .thenAnswer((_) async => const Right(UserSettings(locale: 'en')));
+      when(() => repository.getStreakStats())
+          .thenAnswer((_) async => const Right(StreakStats()));
+      final cubit = buildCubit();
+      await cubit.load();
+
+      await tester.pumpWidget(buildTestApp(cubit));
+      await tester.pumpAndSettle();
+
+      final double fajrTop = tester.getTopLeft(find.text('Longest Streak')).dy;
+      final double othersTop = tester
+          .getTopLeft(find.text('Asr: completed 1 of 1'))
+          .dy;
+      expect(othersTop, greaterThan(fajrTop));
+    });
 
     testWidgets(
       'renders KPIs, language switcher, vacation, quota, and dry-run in EN',
