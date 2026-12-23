@@ -20,7 +20,12 @@ import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/sett
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/consume_emergency_quota_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_alarm_completion_usecase.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.dart';
+import 'package:fajr_alarm/features/alarm_ringing/presentation/deferred_alarm_triggers.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -43,6 +48,8 @@ void main() {
   setUpAll(() {
     registerFallbackValue(const StreakStats());
     registerFallbackValue(const UserSettings());
+    registerFallbackValue(Prayer.fajr);
+    registerFallbackValue(AlarmStrictness.strict);
   });
 
   setUp(() async {
@@ -55,10 +62,21 @@ void main() {
         .thenAnswer((_) async => const Right(unit));
     when(() => alarmRepo.disableScreenPinning())
         .thenAnswer((_) async => const Right(unit));
-    when(() => alarmRepo.cancelAllAlarms())
-        .thenAnswer((_) async => const Right(unit));
-    when(() => alarmRepo.startRinging(isDryRun: any(named: 'isDryRun')))
-        .thenAnswer((_) async => const Right(unit));
+    when(
+      () => alarmRepo.endActiveAlarm(
+        prayer: any(named: 'prayer'),
+        scheduledAt: any(named: 'scheduledAt'),
+        isDryRun: any(named: 'isDryRun'),
+      ),
+    ).thenAnswer((_) async => const Right(unit));
+    when(
+      () => alarmRepo.startRinging(
+        isDryRun: any(named: 'isDryRun'),
+        prayer: any(named: 'prayer'),
+        scheduledAt: any(named: 'scheduledAt'),
+        strictness: any(named: 'strictness'),
+      ),
+    ).thenAnswer((_) async => const Right(unit));
     when(() => alarmRepo.enableScreenPinning())
         .thenAnswer((_) async => const Right(unit));
 
@@ -133,9 +151,39 @@ void main() {
 
       verify(() => alarmRepo.stopRinging()).called(1);
       verify(() => alarmRepo.disableScreenPinning()).called(1);
-      verify(() => alarmRepo.cancelAllAlarms()).called(1);
+      verify(
+        () => alarmRepo.endActiveAlarm(
+          prayer: Prayer.fajr,
+          scheduledAt: null,
+          isDryRun: false,
+        ),
+      ).called(1);
+      verifyNever(() => alarmRepo.cancelAllAlarms());
       verify(() => settingsRepo.saveStreakStats(any())).called(1);
       verify(() => scheduleRepo.saveNextScheduledAlarm(any())).called(1);
+    },
+  );
+
+  test(
+    'finishing a Dhuhr alarm ends only Dhuhr and leaves the Fajr streak alone',
+    () async {
+      final ringing = DateTime(2026, 5, 6, 12);
+
+      await finalizeChallengeCompletion(
+        isDryRun: false,
+        prayer: Prayer.dhuhr,
+        scheduledAt: ringing,
+      );
+
+      verify(
+        () => alarmRepo.endActiveAlarm(
+          prayer: Prayer.dhuhr,
+          scheduledAt: ringing,
+          isDryRun: false,
+        ),
+      ).called(1);
+      verifyNever(() => alarmRepo.cancelAllAlarms());
+      verifyNever(() => settingsRepo.saveStreakStats(any()));
     },
   );
 
@@ -174,4 +222,89 @@ void main() {
       expect(find.text('Time for Fajr!'), findsOneWidget);
     },
   );
+
+  group('a second alarm while one is on screen', () {
+    AlarmTrigger trigger(Prayer prayer, DateTime at) => AlarmTrigger(
+      isDryRun: false,
+      snoozeUsed: false,
+      prayer: prayer,
+      scheduledAt: at,
+    );
+
+    final noon = DateTime(2026, 5, 6, 12);
+    final afternoon = DateTime(2026, 5, 6, 12, 2);
+
+    GoRouter ringingDhuhr() {
+      final router = createAppRouter(
+        initialLocation: alarmRingingLocation(
+          trigger(Prayer.dhuhr, noon),
+          remainingOverrides: 3,
+        ),
+      );
+      addTearDown(router.dispose);
+      return router;
+    }
+
+    setUp(() {
+      sl.registerLazySingleton<DeferredAlarmTriggers>(
+        DeferredAlarmTriggers.new,
+      );
+      when(() => alarmRepo.consumePendingAlarmTrigger())
+          .thenAnswer((_) async => const Right(null));
+    });
+
+    test('is kept and shown after the first one ends', () async {
+      showOrDeferAlarm(ringingDhuhr(), trigger(Prayer.asr, afternoon));
+
+      final next = await locationAfterAlarm();
+
+      expect(Uri.parse(next).queryParameters['prayer'], 'asr');
+    });
+
+    test('is not kept when it is the alarm already on screen', () async {
+      showOrDeferAlarm(ringingDhuhr(), trigger(Prayer.dhuhr, noon));
+
+      expect(await locationAfterAlarm(), AppRoutes.schedule);
+    });
+
+    test('does not reopen the alarm that just ended', () async {
+      final answers = <AlarmTrigger?>[trigger(Prayer.dhuhr, noon), null];
+      when(() => alarmRepo.consumePendingAlarmTrigger())
+          .thenAnswer((_) async => Right(answers.removeAt(0)));
+
+      final next = await locationAfterAlarm(ended: trigger(Prayer.dhuhr, noon));
+
+      expect(next, AppRoutes.schedule);
+    });
+
+    testWidgets('restarts ringing for the next prayer', (tester) async {
+      final router = ringingDhuhr();
+      await tester.pumpWidget(
+        MaterialApp.router(
+          locale: const Locale('en'),
+          localizationsDelegates: appLocalizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          routerConfig: router,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      router.go(
+        alarmRingingLocation(
+          trigger(Prayer.asr, afternoon),
+          remainingOverrides: 3,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      verify(
+        () => alarmRepo.startRinging(
+          isDryRun: false,
+          prayer: Prayer.asr,
+          scheduledAt: afternoon,
+          strictness: AlarmStrictness.strict,
+        ),
+      ).called(1);
+    });
+  });
 }

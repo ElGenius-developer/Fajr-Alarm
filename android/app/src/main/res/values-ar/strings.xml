@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">منبه الفجر</string>
+    <string name="alarm_title_fajr">صلاة الفجر</string>
+    <string name="alarm_title_dhuhr">صلاة الظهر</string>
+    <string name="alarm_title_asr">صلاة العصر</string>
+    <string name="alarm_title_maghrib">صلاة المغرب</string>
+    <string name="alarm_title_isha">صلاة العشاء</string>
+    <string name="alarm_title_jumuah">صلاة الجمعة</string>
+    <string name="alarm_text">قف على سجادة الصلاة للتحقق وإيقاف المنبه</string>
 </resources>

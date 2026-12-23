@@ -10,6 +10,8 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/start_relentle
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_event.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_state.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
@@ -33,12 +35,22 @@ class FakeMonotonicClock implements MonotonicClock {
 void main() {
   late MockAlarmPlatformRepository mockRepo;
 
-  setUpAll(() => registerFallbackValue(DateTime(0)));
+  setUpAll(() {
+    registerFallbackValue(DateTime(0));
+    registerFallbackValue(Prayer.fajr);
+    registerFallbackValue(AlarmStrictness.strict);
+  });
 
   setUp(() {
     mockRepo = MockAlarmPlatformRepository();
-    when(() => mockRepo.startRinging(isDryRun: any(named: 'isDryRun')))
-        .thenAnswer((_) async => right(unit));
+    when(
+      () => mockRepo.startRinging(
+        isDryRun: any(named: 'isDryRun'),
+        prayer: any(named: 'prayer'),
+        scheduledAt: any(named: 'scheduledAt'),
+        strictness: any(named: 'strictness'),
+      ),
+    ).thenAnswer((_) async => right(unit));
     when(() => mockRepo.stopRinging()).thenAnswer((_) async => right(unit));
     when(() => mockRepo.muteRingingAudio())
         .thenAnswer((_) async => right(unit));
@@ -48,11 +60,20 @@ void main() {
         .thenAnswer((_) async => right(unit));
     when(() => mockRepo.disableScreenPinning())
         .thenAnswer((_) async => right(unit));
-    when(() => mockRepo.cancelAllAlarms()).thenAnswer((_) async => right(unit));
+    when(
+      () => mockRepo.endActiveAlarm(
+        prayer: any(named: 'prayer'),
+        scheduledAt: any(named: 'scheduledAt'),
+        isDryRun: any(named: 'isDryRun'),
+      ),
+    ).thenAnswer((_) async => right(unit));
     when(
       () => mockRepo.scheduleSnoozeAlarm(
         at: any(named: 'at'),
         isDryRun: any(named: 'isDryRun'),
+        prayer: any(named: 'prayer'),
+        occurrenceAt: any(named: 'occurrenceAt'),
+        strictness: any(named: 'strictness'),
       ),
     ).thenAnswer((_) async => right(unit));
   });
@@ -129,10 +150,24 @@ void main() {
         ),
       ],
       verify: (_) {
-        verify(() => mockRepo.startRinging(isDryRun: false)).called(1);
+        verify(
+          () => mockRepo.startRinging(
+            isDryRun: false,
+            prayer: any(named: 'prayer'),
+            scheduledAt: any(named: 'scheduledAt'),
+            strictness: any(named: 'strictness'),
+          ),
+        ).called(1);
         verify(() => mockRepo.stopRinging()).called(1);
         verify(() => mockRepo.disableScreenPinning()).called(1);
-        verify(() => mockRepo.cancelAllAlarms()).called(1);
+        verify(
+          () => mockRepo.endActiveAlarm(
+            prayer: any(named: 'prayer'),
+            scheduledAt: any(named: 'scheduledAt'),
+            isDryRun: false,
+          ),
+        ).called(1);
+        verifyNever(() => mockRepo.cancelAllAlarms());
       },
     );
 

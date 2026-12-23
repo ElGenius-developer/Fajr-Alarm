@@ -6,6 +6,7 @@ import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/is_within_pre_fajr_lock_window_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_schedule_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/sync_prayer_alarms_usecase.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// Updates [FajrAlarmConfig], recalculates the 30-day rolling schedule,
@@ -16,12 +17,14 @@ class UpdateFajrAlarmConfigUseCase {
     required this._calculate30DaySchedule,
     required this._getNextFajrAlarm,
     required this._isWithinLockWindow,
+    this._syncAlarms,
   });
 
   final PrayerScheduleRepository _repository;
   final Calculate30DayScheduleUseCase _calculate30DaySchedule;
   final GetNextFajrAlarmUseCase _getNextFajrAlarm;
   final IsWithinPreFajrLockWindowUseCase _isWithinLockWindow;
+  final SyncPrayerAlarmsUseCase? _syncAlarms;
 
   Future<Either<Failure, PrayerScheduleOverview>> call({
     required FajrAlarmConfig newConfig,
@@ -67,13 +70,19 @@ class UpdateFajrAlarmConfigUseCase {
         config: newConfig,
         now: effectiveNow,
       );
-      return nextAlarmResult.fold(Left.new, (nextAlarm) async {
+      return nextAlarmResult.fold(Left.new, (computedNext) async {
         final saveNextResult = await _repository.saveNextScheduledAlarm(
-          nextAlarm,
+          computedNext,
         );
-        final Failure? schedulingFailure = saveNextResult.fold(
+        Failure? schedulingFailure = saveNextResult.fold(
           (Failure failure) => failure,
           (_) => null,
+        );
+        DateTime? nextAlarm = computedNext;
+        final synced = await _syncAlarms?.call(now: effectiveNow);
+        synced?.fold(
+          (Failure failure) => schedulingFailure ??= failure,
+          (AlarmSyncResult result) => nextAlarm = result.nextFajr,
         );
         final updatedLock = _isWithinLockWindow(
           alarmTime: nextAlarm,

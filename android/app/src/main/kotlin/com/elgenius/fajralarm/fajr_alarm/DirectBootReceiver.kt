@@ -6,38 +6,16 @@ import android.content.Intent
 
 /**
  * Restores the exact alarm schedule after a device reboot, including before lock-screen
- * unlock via `LOCKED_BOOT_COMPLETED` and `deviceProtectedStorage`.
+ * unlock via `LOCKED_BOOT_COMPLETED` and `deviceProtectedStorage`, and after an app update.
+ * It only re-registers with AlarmManager and never starts the foreground service from boot.
  */
 class DirectBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        val action = intent.action ?: return
-        if (action != Intent.ACTION_LOCKED_BOOT_COMPLETED &&
-            action != Intent.ACTION_BOOT_COMPLETED
-        ) {
-            return
+        val fromBoot = when (intent.action) {
+            Intent.ACTION_LOCKED_BOOT_COMPLETED, Intent.ACTION_BOOT_COMPLETED -> true
+            Intent.ACTION_MY_PACKAGE_REPLACED -> false
+            else -> return
         }
-
-        val now = System.currentTimeMillis()
-        // AlarmManager drops pending alarms on reboot; a snooze in progress must still end in a ring.
-        AlarmStorage.pendingSnooze(context, now)?.let { snooze ->
-            AlarmReceiver.scheduleSnoozeAlarm(
-                context = context,
-                scheduledAtEpochMillis = maxOf(snooze.scheduledAtEpochMillis, now + 1_000L),
-                isDryRun = snooze.isDryRun,
-            )
-        }
-
-        val saved = AlarmStorage.loadAlarm(context) ?: return
-        // Re-schedule via AlarmManager instead of starting ForegroundService from BOOT_COMPLETED.
-        val triggerAt = if (saved.scheduledAtEpochMillis > now) {
-            saved.scheduledAtEpochMillis
-        } else {
-            now + 1_000L
-        }
-        AlarmReceiver.scheduleExactAlarm(
-            context = context,
-            scheduledAtEpochMillis = triggerAt,
-            isDryRun = saved.isDryRun,
-        )
+        AlarmScheduler.restoreAll(context, fromBoot, System.currentTimeMillis())
     }
 }

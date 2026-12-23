@@ -6,6 +6,8 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/complete_alarm
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/emergency_override_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/snooze_alarm_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/start_relentless_ringing_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
@@ -22,7 +24,11 @@ void main() {
 
   final snoozedAt = DateTime(2026, 1, 1, 5, 0);
 
-  setUpAll(() => registerFallbackValue(DateTime(0)));
+  setUpAll(() {
+    registerFallbackValue(DateTime(0));
+    registerFallbackValue(Prayer.fajr);
+    registerFallbackValue(AlarmStrictness.strict);
+  });
 
   setUp(() {
     mockRepo = MockAlarmPlatformRepository();
@@ -32,8 +38,14 @@ void main() {
     completeUseCase = CompleteAlarmUseCase(mockRepo);
 
     when(() => mockRepo.stopRinging()).thenAnswer((_) async => right(unit));
-    when(() => mockRepo.startRinging(isDryRun: any(named: 'isDryRun')))
-        .thenAnswer((_) async => right(unit));
+    when(
+      () => mockRepo.startRinging(
+        isDryRun: any(named: 'isDryRun'),
+        prayer: any(named: 'prayer'),
+        scheduledAt: any(named: 'scheduledAt'),
+        strictness: any(named: 'strictness'),
+      ),
+    ).thenAnswer((_) async => right(unit));
     when(() => mockRepo.muteRingingAudio())
         .thenAnswer((_) async => right(unit));
     when(() => mockRepo.unmuteRingingAudio())
@@ -42,11 +54,20 @@ void main() {
         .thenAnswer((_) async => right(unit));
     when(() => mockRepo.disableScreenPinning())
         .thenAnswer((_) async => right(unit));
-    when(() => mockRepo.cancelAllAlarms()).thenAnswer((_) async => right(unit));
+    when(
+      () => mockRepo.endActiveAlarm(
+        prayer: any(named: 'prayer'),
+        scheduledAt: any(named: 'scheduledAt'),
+        isDryRun: any(named: 'isDryRun'),
+      ),
+    ).thenAnswer((_) async => right(unit));
     when(
       () => mockRepo.scheduleSnoozeAlarm(
         at: any(named: 'at'),
         isDryRun: any(named: 'isDryRun'),
+        prayer: any(named: 'prayer'),
+        occurrenceAt: any(named: 'occurrenceAt'),
+        strictness: any(named: 'strictness'),
       ),
     ).thenAnswer((_) async => right(unit));
   });
@@ -81,6 +102,9 @@ void main() {
         () => mockRepo.scheduleSnoozeAlarm(
           at: snoozedAt.add(const Duration(minutes: 5)),
           isDryRun: true,
+          prayer: Prayer.fajr,
+          occurrenceAt: null,
+          strictness: AlarmStrictness.strict,
         ),
       ).called(1);
     });
@@ -92,6 +116,9 @@ void main() {
           () => mockRepo.scheduleSnoozeAlarm(
             at: any(named: 'at'),
             isDryRun: any(named: 'isDryRun'),
+            prayer: any(named: 'prayer'),
+            occurrenceAt: any(named: 'occurrenceAt'),
+            strictness: any(named: 'strictness'),
           ),
         ).thenAnswer(
           (_) async =>
@@ -220,7 +247,13 @@ void main() {
       );
       verify(() => mockRepo.stopRinging()).called(1);
       verify(() => mockRepo.disableScreenPinning()).called(1);
-      verify(() => mockRepo.cancelAllAlarms()).called(1);
+      verify(
+        () => mockRepo.endActiveAlarm(
+          prayer: Prayer.fajr,
+          scheduledAt: null,
+          isDryRun: false,
+        ),
+      ).called(1);
     });
 
     test('completeOverride does not decrement quota in dry-run mode', () async {
@@ -258,7 +291,59 @@ void main() {
       );
       verify(() => mockRepo.stopRinging()).called(1);
       verify(() => mockRepo.disableScreenPinning()).called(1);
-      verify(() => mockRepo.cancelAllAlarms()).called(1);
+      verify(
+        () => mockRepo.endActiveAlarm(
+          prayer: Prayer.fajr,
+          scheduledAt: null,
+          isDryRun: false,
+        ),
+      ).called(1);
     });
+
+    test(
+      'completing Dhuhr ends only Dhuhr and never resets all alarms',
+      () async {
+        final ringing = DateTime(2026, 5, 6, 12);
+        final state = AlarmStateEntity(
+          status: AlarmStatus.challengeActive,
+          prayer: Prayer.dhuhr,
+          scheduledAt: ringing,
+        );
+
+        await completeUseCase(state);
+
+        verify(
+          () => mockRepo.endActiveAlarm(
+            prayer: Prayer.dhuhr,
+            scheduledAt: ringing,
+            isDryRun: false,
+          ),
+        ).called(1);
+        verifyNever(() => mockRepo.cancelAllAlarms());
+      },
+    );
+
+    test(
+      'overriding an Asr alarm ends only Asr and never resets all alarms',
+      () async {
+        final ringing = DateTime(2026, 5, 6, 15, 20);
+        final state = AlarmStateEntity(
+          status: AlarmStatus.ringingRelentless,
+          prayer: Prayer.asr,
+          scheduledAt: ringing,
+        );
+
+        await emergencyUseCase.completeOverride(state);
+
+        verify(
+          () => mockRepo.endActiveAlarm(
+            prayer: Prayer.asr,
+            scheduledAt: ringing,
+            isDryRun: false,
+          ),
+        ).called(1);
+        verifyNever(() => mockRepo.cancelAllAlarms());
+      },
+    );
   });
 }

@@ -116,4 +116,35 @@ void main() {
     expect(settings.stats.currentStreak, 3);
     expect(settings.stats.totalAlarms, 0);
   });
+
+  test('finishing another prayer leaves Fajr stats and ledger alone', () async {
+    await ledger.save(fajrAt(fajr));
+
+    await useCase(
+      timeToWakeSeconds: 30,
+      isDryRun: false,
+      completed: true,
+      completedAt: DateTime(2026, 11, 14, 12, 5),
+      prayerId: 'dhuhr',
+    );
+
+    expect(settings.stats.currentStreak, 3);
+    expect(settings.stats.totalAlarms, 0);
+    expect(ledger.all.single.status, OccurrenceStatus.pending);
+  });
+
+  test('a later Dhuhr entry does not steal the Fajr completion', () async {
+    await ledger.save(fajrAt(fajr));
+    await ledger.save(
+      AlarmOccurrence(
+        prayerId: 'dhuhr',
+        scheduledAt: DateTime(2026, 11, 14, 12),
+      ),
+    );
+
+    await complete(DateTime(2026, 11, 14, 12, 10));
+
+    final resolved = ledger.all.where((e) => !e.isPending).single;
+    expect(resolved.prayerId, fajrPrayerId);
+  });
 }

@@ -5,7 +5,9 @@ import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/sync_prayer_alarms_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_state.dart';
@@ -38,10 +40,7 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (sl.isRegistered<AlarmPlatformRepository>()) {
-      sl<AlarmPlatformRepository>().listenForAlarmTriggers(
-        ({required bool isDryRun, required bool snoozeUsed}) =>
-            _openAlarmRinging(isDryRun: isDryRun, snoozeUsed: snoozeUsed),
-      );
+      sl<AlarmPlatformRepository>().listenForAlarmTriggers(_openAlarmRinging);
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       unawaited(_onAppForeground());
@@ -58,6 +57,14 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
   Future<void> _onAppForeground() async {
     final bool ringingOpened = await _consumePendingAlarmTrigger();
     await _settleMissedOccurrences(alarmJustTriggered: ringingOpened);
+    await _syncAlarms();
+  }
+
+  Future<void> _syncAlarms() async {
+    if (!mounted || !sl.isRegistered<SyncPrayerAlarmsUseCase>()) {
+      return;
+    }
+    await sl<SyncPrayerAlarmsUseCase>()();
   }
 
   /// Returns true when a pending real (non dry-run) alarm trigger was opened.
@@ -70,16 +77,12 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
     if (!mounted) {
       return false;
     }
-    return result.fold((_) => false, (Map<String, dynamic>? payload) {
-      if (payload == null) {
+    return result.fold((_) => false, (AlarmTrigger? trigger) {
+      if (trigger == null) {
         return false;
       }
-      final bool isDryRun = payload['isDryRun'] as bool? ?? false;
-      _openAlarmRinging(
-        isDryRun: isDryRun,
-        snoozeUsed: payload['snoozeUsed'] as bool? ?? false,
-      );
-      return !isDryRun;
+      _openAlarmRinging(trigger);
+      return !trigger.isDryRun;
     });
   }
 
@@ -105,21 +108,10 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
     }
   }
 
-  void _openAlarmRinging({required bool isDryRun, bool snoozeUsed = false}) {
-    if (!mounted) {
-      return;
+  void _openAlarmRinging(AlarmTrigger trigger) {
+    if (mounted) {
+      showOrDeferAlarm(_router, trigger);
     }
-    final String location = _router.routeInformationProvider.value.uri.path;
-    if (location == AppRoutes.alarmRinging || location == AppRoutes.challenge) {
-      return;
-    }
-    final int remainingOverrides = sl.isRegistered<SettingsCubit>()
-        ? sl<SettingsCubit>().state.settings.remainingEmergencyQuota
-        : 3;
-    final int startedAtMs = DateTime.now().millisecondsSinceEpoch;
-    _router.go(
-      '${AppRoutes.alarmRinging}?autoTrigger=true&dryRun=$isDryRun&remainingOverrides=$remainingOverrides&startedAt=$startedAtMs&snoozeUsed=$snoozeUsed',
-    );
   }
 
   @override

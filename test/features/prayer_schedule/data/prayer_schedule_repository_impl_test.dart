@@ -1,5 +1,4 @@
 import 'package:fajr_alarm/core/error/failures.dart';
-import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/datasources/prayer_schedule_local_data_source.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/models/prayer_schedule_day_hive_model.dart';
 import 'package:fajr_alarm/features/prayer_schedule/data/repositories/prayer_schedule_repository_impl.dart';
@@ -16,9 +15,6 @@ import '../support/fake_prayer_alarm_repository.dart';
 
 class MockPrayerScheduleLocalDataSource extends Mock
     implements PrayerScheduleLocalDataSource {}
-
-class MockAlarmPlatformRepository extends Mock
-    implements AlarmPlatformRepository {}
 
 void main() {
   late MockPrayerScheduleLocalDataSource mockDataSource;
@@ -68,71 +64,15 @@ void main() {
       );
     });
 
-    test('saveNextScheduledAlarm schedules OS alarm when non-null', () async {
-      final mockPlatform = MockAlarmPlatformRepository();
-      final wiredRepo = PrayerScheduleRepositoryImpl(
-        mockDataSource,
-        alarms,
-        alarmPlatformRepository: mockPlatform,
-      );
+    test('saveNextScheduledAlarm only stores the next alarm time', () async {
       final target = DateTime(2026, 5, 1, 4, 15);
       when(() => mockDataSource.saveNextScheduledAlarm(target))
           .thenAnswer((_) async {});
-      when(
-        () => mockPlatform.scheduleAlarm(scheduledAt: target, isDryRun: false),
-      ).thenAnswer((_) async => const Right(unit));
 
-      final result = await wiredRepo.saveNextScheduledAlarm(target);
+      final result = await repository.saveNextScheduledAlarm(target);
 
       expect(result, const Right<Failure, Unit>(unit));
       verify(() => mockDataSource.saveNextScheduledAlarm(target)).called(1);
-      verify(
-        () => mockPlatform.scheduleAlarm(scheduledAt: target, isDryRun: false),
-      ).called(1);
-    });
-
-    test('disabling the alarm cancels only the next Fajr so a pending snooze survives', () async {
-      final mockPlatform = MockAlarmPlatformRepository();
-      final wiredRepo = PrayerScheduleRepositoryImpl(
-        mockDataSource,
-        alarms,
-        alarmPlatformRepository: mockPlatform,
-      );
-      when(() => mockDataSource.saveNextScheduledAlarm(null))
-          .thenAnswer((_) async {});
-      when(() => mockPlatform.cancelNextFajrAlarm())
-          .thenAnswer((_) async => const Right(unit));
-
-      final result = await wiredRepo.saveNextScheduledAlarm(null);
-
-      expect(result, const Right<Failure, Unit>(unit));
-      verify(() => mockDataSource.saveNextScheduledAlarm(null)).called(1);
-      verify(() => mockPlatform.cancelNextFajrAlarm()).called(1);
-      verifyNever(() => mockPlatform.cancelAllAlarms());
-    });
-
-    test('saveNextScheduledAlarm propagates platform failure', () async {
-      final mockPlatform = MockAlarmPlatformRepository();
-      final wiredRepo = PrayerScheduleRepositoryImpl(
-        mockDataSource,
-        alarms,
-        alarmPlatformRepository: mockPlatform,
-      );
-      final target = DateTime(2026, 5, 1, 4, 15);
-      when(() => mockDataSource.saveNextScheduledAlarm(target))
-          .thenAnswer((_) async {});
-      when(
-        () => mockPlatform.scheduleAlarm(scheduledAt: target, isDryRun: false),
-      ).thenAnswer(
-        (_) async => const Left(Failure.permission(message: 'Denied')),
-      );
-
-      final result = await wiredRepo.saveNextScheduledAlarm(target);
-
-      result.fold(
-        (failure) => expect(failure, isA<PermissionFailure>()),
-        (_) => fail('Expected PermissionFailure'),
-      );
     });
 
     test(

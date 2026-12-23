@@ -87,6 +87,9 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
     _cancelAllTimers();
     final startResult = await _platformRepository.startRinging(
       isDryRun: event.isDryRun,
+      prayer: event.prayer,
+      scheduledAt: event.scheduledAt,
+      strictness: event.strictness,
     );
     if (isClosed) return;
 
@@ -107,6 +110,8 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
         entity: state.entity.copyWith(
           status: AlarmStatus.ringingInitial,
           scheduledAt: event.scheduledAt ?? state.entity.scheduledAt,
+          prayer: event.prayer,
+          strictness: event.strictness,
           isDryRun: event.isDryRun,
           snoozeUsed: event.snoozeUsed,
           remainingEmergencyOverrides: event.remainingEmergencyOverrides,
