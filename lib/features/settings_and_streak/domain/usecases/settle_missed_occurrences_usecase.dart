@@ -3,7 +3,9 @@ import 'dart:developer' as developer;
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../prayer_schedule/domain/entities/prayer.dart';
 import '../entities/alarm_occurrence.dart';
+import '../repositories/alarm_outcome_recorder.dart';
 import '../repositories/alarm_occurrence_repository.dart';
 import '../repositories/settings_and_streak_repository.dart';
 import 'settle_missed_prayer_results_usecase.dart';
@@ -15,11 +17,13 @@ class SettleMissedOccurrencesUseCase {
     this._ledger,
     this._settings, [
     this._settleOtherPrayers,
+    this._recorder,
   ]);
 
   final AlarmOccurrenceRepository _ledger;
   final SettingsAndStreakRepository _settings;
   final SettleMissedPrayerResultsUseCase? _settleOtherPrayers;
+  final AlarmOutcomeRecorder? _recorder;
 
   /// When [isAlarmActive] is true the alarm that is ringing or snoozed right
   /// now (the latest pending occurrence already due) is left alone.
@@ -65,6 +69,15 @@ class SettleMissedOccurrencesUseCase {
         );
         if (saved.isLeft()) {
           return saved.map((_) => 0);
+        }
+        final Prayer? prayer = Prayer.values.asNameMap()[entry.prayerId];
+        if (prayer != null) {
+          await _recorder?.record(
+            prayer: prayer,
+            scheduledAt: entry.scheduledAt,
+            outcome: AlarmOutcome.missed,
+            at: now,
+          );
         }
       }
 

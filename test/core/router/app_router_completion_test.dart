@@ -1,3 +1,6 @@
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
@@ -29,6 +32,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/alarm_ringing/support/session_fakes.dart';
 import '../../features/settings_and_streak/support/in_memory_fakes.dart';
 
 class _MockAlarmPlatformRepository extends Mock
@@ -305,6 +309,68 @@ void main() {
           strictness: AlarmStrictness.strict,
         ),
       ).called(1);
+    });
+  });
+
+  group('alarm outcomes', () {
+    final ringing = DateTime(2026, 5, 6, 12);
+    late FakeRingSessions sessions;
+    late RecordingOutcomes outcomes;
+
+    setUp(() {
+      sessions = FakeRingSessions();
+      outcomes = RecordingOutcomes();
+      sl
+        ..registerLazySingleton<AlarmOutcomeRecorder>(() => outcomes)
+        ..registerLazySingleton<SettleFinishedAlarmsUseCase>(
+          () => SettleFinishedAlarmsUseCase(sessions, outcomes),
+        );
+    });
+
+    Future<void> complete({bool isDryRun = false}) =>
+        finalizeChallengeCompletion(
+          isDryRun: isDryRun,
+          prayer: Prayer.dhuhr,
+          scheduledAt: ringing,
+        );
+
+    test('a finished challenge is recorded once as completed', () async {
+      await complete();
+
+      expect(outcomes.records, [
+        (Prayer.dhuhr, ringing, AlarmOutcome.completed),
+      ]);
+    });
+
+    test('an occurrence already missed is not also completed', () async {
+      sessions.finished = [
+        FinishedAlarm(
+          prayer: Prayer.dhuhr,
+          scheduledAt: ringing,
+          outcome: AlarmOutcome.missed,
+          at: ringing,
+        ),
+      ];
+
+      await complete();
+
+      expect(outcomes.records, [(Prayer.dhuhr, ringing, AlarmOutcome.missed)]);
+    });
+
+    test('an emergency override is recorded as overridden', () async {
+      await finalizeEmergencyOverride(
+        isDryRun: false,
+        prayer: Prayer.dhuhr,
+        scheduledAt: ringing,
+      );
+
+      expect(outcomes.records.single.$3, AlarmOutcome.overridden);
+    });
+
+    test('a dry run is never recorded', () async {
+      await complete(isDryRun: true);
+
+      expect(outcomes.records, isEmpty);
     });
   });
 }

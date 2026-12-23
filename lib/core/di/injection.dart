@@ -1,5 +1,10 @@
 import 'dart:math';
 
+import 'package:fajr_alarm/features/alarm_ringing/data/repositories/native_ring_session_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:dio/dio.dart';
 import 'package:fajr_alarm/core/time/monotonic_clock.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/datasources/alarm_platform_data_source.dart';
@@ -89,7 +94,6 @@ import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/update_s
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/prayer_result_local_data_source.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/repositories/prayer_result_repository_impl.dart';
-import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/prayer_result_repository.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/get_other_prayer_summaries_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_alarm_outcome_usecase.dart';
@@ -247,6 +251,7 @@ Future<void> initDependencies({String? hivePath}) async {
     )
     ..registerLazySingleton<UpdateFajrAlarmConfigUseCase>(
       () => UpdateFajrAlarmConfigUseCase(
+        activeAlarms: sl(),
         repository: sl(),
         calculate30DaySchedule: sl(),
         getNextFajrAlarm: sl(),
@@ -256,6 +261,8 @@ Future<void> initDependencies({String? hivePath}) async {
     )
     ..registerLazySingleton<UpdatePrayerAlarmUseCase>(
       () => UpdatePrayerAlarmUseCase(
+        activeAlarms: sl(),
+        sessions: sl(),
         alarms: sl(),
         updateFajr: sl(),
         syncAlarms: sl(),
@@ -336,7 +343,7 @@ Future<void> initDependencies({String? hivePath}) async {
       () => RecordScheduledOccurrencesUseCase(sl(), sl()),
     )
     ..registerLazySingleton<SettleMissedOccurrencesUseCase>(
-      () => SettleMissedOccurrencesUseCase(sl(), sl(), sl()),
+      () => SettleMissedOccurrencesUseCase(sl(), sl(), sl(), sl()),
     )
     ..registerLazySingleton<PrayerResultRepository>(
       () => PrayerResultRepositoryImpl(
@@ -413,7 +420,21 @@ Future<void> initDependencies({String? hivePath}) async {
         startRelentlessRingingUseCase: sl(),
         emergencyOverrideUseCase: sl(),
         completeAlarmUseCase: sl(),
+        sessions: sl(),
+        activeAlarms: sl(),
       ),
+    )
+    ..registerLazySingleton<NativeRingSessionRepository>(
+      NativeRingSessionRepository.new,
+    )
+    ..registerLazySingleton<RingSessionRepository>(
+      () => sl<NativeRingSessionRepository>(),
+    )
+    ..registerLazySingleton<ActiveAlarmRepository>(
+      () => sl<NativeRingSessionRepository>(),
+    )
+    ..registerLazySingleton<SettleFinishedAlarmsUseCase>(
+      () => SettleFinishedAlarmsUseCase(sl(), sl()),
     );
 
   // Feature 5: Challenge Verification

@@ -8,4 +8,6 @@
     <string name="alarm_title_isha">Isha prayer</string>
     <string name="alarm_title_jumuah">Jumuah prayer</string>
     <string name="alarm_text">Stand on your prayer rug to verify and stop the alarm</string>
+    <string name="alarm_action_stop">Stop</string>
+    <string name="alarm_action_snooze">Snooze</string>
 </resources>

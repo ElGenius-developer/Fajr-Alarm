@@ -56,13 +56,14 @@ extension AlarmRingingEventPatterns on AlarmRingingEvent {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PreFajrLockEntered value)?  preFajrLockEntered,TResult Function( AlarmTriggered value)?  alarmTriggered,TResult Function( SnoozeRequested value)?  snoozeRequested,TResult Function( SnoozeTicked value)?  snoozeTicked,TResult Function( RelentlessTicked value)?  relentlessTicked,TResult Function( ChallengeStarted value)?  challengeStarted,TResult Function( ChallengeRejected value)?  challengeRejected,TResult Function( ChallengeSucceeded value)?  challengeSucceeded,TResult Function( EmergencyHoldStarted value)?  emergencyHoldStarted,TResult Function( EmergencyHoldTicked value)?  emergencyHoldTicked,TResult Function( EmergencyHoldReleased value)?  emergencyHoldReleased,TResult Function( VacationFrozen value)?  vacationFrozen,TResult Function( VacationEnded value)?  vacationEnded,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( PreFajrLockEntered value)?  preFajrLockEntered,TResult Function( AlarmTriggered value)?  alarmTriggered,TResult Function( SnoozeRequested value)?  snoozeRequested,TResult Function( StopRequested value)?  stopRequested,TResult Function( SnoozeTicked value)?  snoozeTicked,TResult Function( RelentlessTicked value)?  relentlessTicked,TResult Function( ChallengeStarted value)?  challengeStarted,TResult Function( ChallengeRejected value)?  challengeRejected,TResult Function( ChallengeSucceeded value)?  challengeSucceeded,TResult Function( EmergencyHoldStarted value)?  emergencyHoldStarted,TResult Function( EmergencyHoldTicked value)?  emergencyHoldTicked,TResult Function( EmergencyHoldReleased value)?  emergencyHoldReleased,TResult Function( VacationFrozen value)?  vacationFrozen,TResult Function( VacationEnded value)?  vacationEnded,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case PreFajrLockEntered() when preFajrLockEntered != null:
 return preFajrLockEntered(_that);case AlarmTriggered() when alarmTriggered != null:
 return alarmTriggered(_that);case SnoozeRequested() when snoozeRequested != null:
-return snoozeRequested(_that);case SnoozeTicked() when snoozeTicked != null:
+return snoozeRequested(_that);case StopRequested() when stopRequested != null:
+return stopRequested(_that);case SnoozeTicked() when snoozeTicked != null:
 return snoozeTicked(_that);case RelentlessTicked() when relentlessTicked != null:
 return relentlessTicked(_that);case ChallengeStarted() when challengeStarted != null:
 return challengeStarted(_that);case ChallengeRejected() when challengeRejected != null:
@@ -90,13 +91,14 @@ return vacationEnded(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PreFajrLockEntered value)  preFajrLockEntered,required TResult Function( AlarmTriggered value)  alarmTriggered,required TResult Function( SnoozeRequested value)  snoozeRequested,required TResult Function( SnoozeTicked value)  snoozeTicked,required TResult Function( RelentlessTicked value)  relentlessTicked,required TResult Function( ChallengeStarted value)  challengeStarted,required TResult Function( ChallengeRejected value)  challengeRejected,required TResult Function( ChallengeSucceeded value)  challengeSucceeded,required TResult Function( EmergencyHoldStarted value)  emergencyHoldStarted,required TResult Function( EmergencyHoldTicked value)  emergencyHoldTicked,required TResult Function( EmergencyHoldReleased value)  emergencyHoldReleased,required TResult Function( VacationFrozen value)  vacationFrozen,required TResult Function( VacationEnded value)  vacationEnded,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( PreFajrLockEntered value)  preFajrLockEntered,required TResult Function( AlarmTriggered value)  alarmTriggered,required TResult Function( SnoozeRequested value)  snoozeRequested,required TResult Function( StopRequested value)  stopRequested,required TResult Function( SnoozeTicked value)  snoozeTicked,required TResult Function( RelentlessTicked value)  relentlessTicked,required TResult Function( ChallengeStarted value)  challengeStarted,required TResult Function( ChallengeRejected value)  challengeRejected,required TResult Function( ChallengeSucceeded value)  challengeSucceeded,required TResult Function( EmergencyHoldStarted value)  emergencyHoldStarted,required TResult Function( EmergencyHoldTicked value)  emergencyHoldTicked,required TResult Function( EmergencyHoldReleased value)  emergencyHoldReleased,required TResult Function( VacationFrozen value)  vacationFrozen,required TResult Function( VacationEnded value)  vacationEnded,}){
 final _that = this;
 switch (_that) {
 case PreFajrLockEntered():
 return preFajrLockEntered(_that);case AlarmTriggered():
 return alarmTriggered(_that);case SnoozeRequested():
-return snoozeRequested(_that);case SnoozeTicked():
+return snoozeRequested(_that);case StopRequested():
+return stopRequested(_that);case SnoozeTicked():
 return snoozeTicked(_that);case RelentlessTicked():
 return relentlessTicked(_that);case ChallengeStarted():
 return challengeStarted(_that);case ChallengeRejected():
@@ -120,13 +122,14 @@ return vacationEnded(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PreFajrLockEntered value)?  preFajrLockEntered,TResult? Function( AlarmTriggered value)?  alarmTriggered,TResult? Function( SnoozeRequested value)?  snoozeRequested,TResult? Function( SnoozeTicked value)?  snoozeTicked,TResult? Function( RelentlessTicked value)?  relentlessTicked,TResult? Function( ChallengeStarted value)?  challengeStarted,TResult? Function( ChallengeRejected value)?  challengeRejected,TResult? Function( ChallengeSucceeded value)?  challengeSucceeded,TResult? Function( EmergencyHoldStarted value)?  emergencyHoldStarted,TResult? Function( EmergencyHoldTicked value)?  emergencyHoldTicked,TResult? Function( EmergencyHoldReleased value)?  emergencyHoldReleased,TResult? Function( VacationFrozen value)?  vacationFrozen,TResult? Function( VacationEnded value)?  vacationEnded,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( PreFajrLockEntered value)?  preFajrLockEntered,TResult? Function( AlarmTriggered value)?  alarmTriggered,TResult? Function( SnoozeRequested value)?  snoozeRequested,TResult? Function( StopRequested value)?  stopRequested,TResult? Function( SnoozeTicked value)?  snoozeTicked,TResult? Function( RelentlessTicked value)?  relentlessTicked,TResult? Function( ChallengeStarted value)?  challengeStarted,TResult? Function( ChallengeRejected value)?  challengeRejected,TResult? Function( ChallengeSucceeded value)?  challengeSucceeded,TResult? Function( EmergencyHoldStarted value)?  emergencyHoldStarted,TResult? Function( EmergencyHoldTicked value)?  emergencyHoldTicked,TResult? Function( EmergencyHoldReleased value)?  emergencyHoldReleased,TResult? Function( VacationFrozen value)?  vacationFrozen,TResult? Function( VacationEnded value)?  vacationEnded,}){
 final _that = this;
 switch (_that) {
 case PreFajrLockEntered() when preFajrLockEntered != null:
 return preFajrLockEntered(_that);case AlarmTriggered() when alarmTriggered != null:
 return alarmTriggered(_that);case SnoozeRequested() when snoozeRequested != null:
-return snoozeRequested(_that);case SnoozeTicked() when snoozeTicked != null:
+return snoozeRequested(_that);case StopRequested() when stopRequested != null:
+return stopRequested(_that);case SnoozeTicked() when snoozeTicked != null:
 return snoozeTicked(_that);case RelentlessTicked() when relentlessTicked != null:
 return relentlessTicked(_that);case ChallengeStarted() when challengeStarted != null:
 return challengeStarted(_that);case ChallengeRejected() when challengeRejected != null:
@@ -153,12 +156,13 @@ return vacationEnded(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)?  alarmTriggered,TResult Function()?  snoozeRequested,TResult Function()?  snoozeTicked,TResult Function()?  relentlessTicked,TResult Function()?  challengeStarted,TResult Function()?  challengeRejected,TResult Function()?  challengeSucceeded,TResult Function()?  emergencyHoldStarted,TResult Function()?  emergencyHoldTicked,TResult Function()?  emergencyHoldReleased,TResult Function()?  vacationFrozen,TResult Function()?  vacationEnded,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)?  alarmTriggered,TResult Function()?  snoozeRequested,TResult Function()?  stopRequested,TResult Function()?  snoozeTicked,TResult Function()?  relentlessTicked,TResult Function()?  challengeStarted,TResult Function()?  challengeRejected,TResult Function()?  challengeSucceeded,TResult Function()?  emergencyHoldStarted,TResult Function()?  emergencyHoldTicked,TResult Function()?  emergencyHoldReleased,TResult Function()?  vacationFrozen,TResult Function()?  vacationEnded,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PreFajrLockEntered() when preFajrLockEntered != null:
 return preFajrLockEntered(_that.scheduledAt,_that.isDryRun,_that.remainingEmergencyOverrides);case AlarmTriggered() when alarmTriggered != null:
 return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides);case SnoozeRequested() when snoozeRequested != null:
-return snoozeRequested();case SnoozeTicked() when snoozeTicked != null:
+return snoozeRequested();case StopRequested() when stopRequested != null:
+return stopRequested();case SnoozeTicked() when snoozeTicked != null:
 return snoozeTicked();case RelentlessTicked() when relentlessTicked != null:
 return relentlessTicked();case ChallengeStarted() when challengeStarted != null:
 return challengeStarted();case ChallengeRejected() when challengeRejected != null:
@@ -186,12 +190,13 @@ return vacationEnded();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)  preFajrLockEntered,required TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)  alarmTriggered,required TResult Function()  snoozeRequested,required TResult Function()  snoozeTicked,required TResult Function()  relentlessTicked,required TResult Function()  challengeStarted,required TResult Function()  challengeRejected,required TResult Function()  challengeSucceeded,required TResult Function()  emergencyHoldStarted,required TResult Function()  emergencyHoldTicked,required TResult Function()  emergencyHoldReleased,required TResult Function()  vacationFrozen,required TResult Function()  vacationEnded,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)  preFajrLockEntered,required TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)  alarmTriggered,required TResult Function()  snoozeRequested,required TResult Function()  stopRequested,required TResult Function()  snoozeTicked,required TResult Function()  relentlessTicked,required TResult Function()  challengeStarted,required TResult Function()  challengeRejected,required TResult Function()  challengeSucceeded,required TResult Function()  emergencyHoldStarted,required TResult Function()  emergencyHoldTicked,required TResult Function()  emergencyHoldReleased,required TResult Function()  vacationFrozen,required TResult Function()  vacationEnded,}) {final _that = this;
 switch (_that) {
 case PreFajrLockEntered():
 return preFajrLockEntered(_that.scheduledAt,_that.isDryRun,_that.remainingEmergencyOverrides);case AlarmTriggered():
 return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides);case SnoozeRequested():
-return snoozeRequested();case SnoozeTicked():
+return snoozeRequested();case StopRequested():
+return stopRequested();case SnoozeTicked():
 return snoozeTicked();case RelentlessTicked():
 return relentlessTicked();case ChallengeStarted():
 return challengeStarted();case ChallengeRejected():
@@ -215,12 +220,13 @@ return vacationEnded();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult? Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)?  alarmTriggered,TResult? Function()?  snoozeRequested,TResult? Function()?  snoozeTicked,TResult? Function()?  relentlessTicked,TResult? Function()?  challengeStarted,TResult? Function()?  challengeRejected,TResult? Function()?  challengeSucceeded,TResult? Function()?  emergencyHoldStarted,TResult? Function()?  emergencyHoldTicked,TResult? Function()?  emergencyHoldReleased,TResult? Function()?  vacationFrozen,TResult? Function()?  vacationEnded,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult? Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)?  alarmTriggered,TResult? Function()?  snoozeRequested,TResult? Function()?  stopRequested,TResult? Function()?  snoozeTicked,TResult? Function()?  relentlessTicked,TResult? Function()?  challengeStarted,TResult? Function()?  challengeRejected,TResult? Function()?  challengeSucceeded,TResult? Function()?  emergencyHoldStarted,TResult? Function()?  emergencyHoldTicked,TResult? Function()?  emergencyHoldReleased,TResult? Function()?  vacationFrozen,TResult? Function()?  vacationEnded,}) {final _that = this;
 switch (_that) {
 case PreFajrLockEntered() when preFajrLockEntered != null:
 return preFajrLockEntered(_that.scheduledAt,_that.isDryRun,_that.remainingEmergencyOverrides);case AlarmTriggered() when alarmTriggered != null:
 return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides);case SnoozeRequested() when snoozeRequested != null:
-return snoozeRequested();case SnoozeTicked() when snoozeTicked != null:
+return snoozeRequested();case StopRequested() when stopRequested != null:
+return stopRequested();case SnoozeTicked() when snoozeTicked != null:
 return snoozeTicked();case RelentlessTicked() when relentlessTicked != null:
 return relentlessTicked();case ChallengeStarted() when challengeStarted != null:
 return challengeStarted();case ChallengeRejected() when challengeRejected != null:
@@ -412,6 +418,38 @@ int get hashCode => runtimeType.hashCode;
 @override
 String toString() {
     return 'AlarmRingingEvent.snoozeRequested()';
+}
+
+
+}
+
+
+
+
+/// @nodoc
+
+
+class StopRequested implements AlarmRingingEvent {
+  const StopRequested();
+  
+
+
+
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is StopRequested);
+}
+
+
+@override
+int get hashCode => runtimeType.hashCode;
+
+@override
+String toString() {
+    return 'AlarmRingingEvent.stopRequested()';
 }
 
 

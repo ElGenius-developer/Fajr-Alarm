@@ -61,3 +61,7 @@
 - `SyncPrayerAlarmsUseCase` is the only scheduler of real alarms: full 7-day set via `syncAlarms`, native code diffs. It recalculates times from current settings on every call and does nothing until onboarding is complete.
 - A normal flow never calls `cancelAllAlarms`; completion/override uses `endActiveAlarm` for one occurrence.
 - After boot (Android) only the newest overdue alarm younger than 30 minutes rings; the rest are dropped.
+
+## Strictness levels (#47)
+- Medium and light ring natively (ring count, next ring, missed/stopped live in native storage); Dart never calls `startRinging` or pins the screen for them. Strict is unchanged.
+- History (#51) implements `AlarmOutcomeRecorder`; home card (#48) and Light Check (#49) read `ActiveAlarmRepository`.

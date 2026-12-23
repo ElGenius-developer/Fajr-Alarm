@@ -18,6 +18,8 @@
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
 		A1C0DE0111000000000000 /* PrayerNames.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0100000000000000 /* PrayerNames.swift */; };
+		A1C0DE0B11000000000000 /* RingSessionPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0B00000000000000 /* RingSessionPolicy.swift */; };
+		A1C0DE0C11000000000000 /* AlarmKitManager+Sessions.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0C00000000000000 /* AlarmKitManager+Sessions.swift */; };
 		A1C0DE0A11000000000000 /* AlarmSyncExecutor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0A00000000000000 /* AlarmSyncExecutor.swift */; };
 		A1C0DE0211000000000000 /* FajrAlarmRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0200000000000000 /* FajrAlarmRecord.swift */; };
 		A1C0DE0311000000000000 /* FajrCascadePolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE0300000000000000 /* FajrCascadePolicy.swift */; };
@@ -72,6 +74,8 @@
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A1C0DE0100000000000000 /* PrayerNames.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "PrayerNames.swift"; sourceTree = "<group>"; };
+		A1C0DE0B00000000000000 /* RingSessionPolicy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "RingSessionPolicy.swift"; sourceTree = "<group>"; };
+		A1C0DE0C00000000000000 /* AlarmKitManager+Sessions.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AlarmKitManager+Sessions.swift"; sourceTree = "<group>"; };
 		A1C0DE0A00000000000000 /* AlarmSyncExecutor.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "AlarmSyncExecutor.swift"; sourceTree = "<group>"; };
 		A1C0DE0200000000000000 /* FajrAlarmRecord.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "FajrAlarmRecord.swift"; sourceTree = "<group>"; };
 		A1C0DE0300000000000000 /* FajrCascadePolicy.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "FajrCascadePolicy.swift"; sourceTree = "<group>"; };
@@ -146,6 +150,8 @@
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				74858FB01ED2DC5600515810 /* AlarmKitManager.swift */,
 				A1C0DE0100000000000000 /* PrayerNames.swift */,
+				A1C0DE0B00000000000000 /* RingSessionPolicy.swift */,
+				A1C0DE0C00000000000000 /* AlarmKitManager+Sessions.swift */,
 				A1C0DE0A00000000000000 /* AlarmSyncExecutor.swift */,
 				A1C0DE0200000000000000 /* FajrAlarmRecord.swift */,
 				A1C0DE0300000000000000 /* FajrCascadePolicy.swift */,
@@ -317,6 +323,8 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				74858FB11ED2DC5600515810 /* AlarmKitManager.swift in Sources */,
 				A1C0DE0111000000000000 /* PrayerNames.swift in Sources */,
+				A1C0DE0B11000000000000 /* RingSessionPolicy.swift in Sources */,
+				A1C0DE0C11000000000000 /* AlarmKitManager+Sessions.swift in Sources */,
 				A1C0DE0A11000000000000 /* AlarmSyncExecutor.swift in Sources */,
 				A1C0DE0211000000000000 /* FajrAlarmRecord.swift in Sources */,
 				A1C0DE0311000000000000 /* FajrCascadePolicy.swift in Sources */,

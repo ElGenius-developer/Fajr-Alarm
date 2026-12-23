@@ -1064,4 +1064,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsMadhabHanafi => 'Hanafi';
+
+  @override
+  String alarmPrayerTitle(String prayer) {
+    String _temp0 = intl.Intl.selectLogic(prayer, {
+      'fajr': 'Fajr',
+      'dhuhr': 'Dhuhr',
+      'asr': 'Asr',
+      'maghrib': 'Maghrib',
+      'isha': 'Isha',
+      'jumuah': 'Jumuah',
+      'other': '',
+    });
+    return '$_temp0 alarm';
+  }
+
+  @override
+  String alarmPrayerRinging(String prayer) {
+    String _temp0 = intl.Intl.selectLogic(prayer, {
+      'fajr': 'Fajr',
+      'dhuhr': 'Dhuhr',
+      'asr': 'Asr',
+      'maghrib': 'Maghrib',
+      'isha': 'Isha',
+      'jumuah': 'Jumuah',
+      'other': '',
+    });
+    return 'Time for $_temp0 prayer';
+  }
+
+  @override
+  String get alarmStopButton => 'Stop';
+
+  @override
+  String get alarmMediumHint =>
+      'Rings three times at most. Finishing the challenge ends it.';
 }

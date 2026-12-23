@@ -99,7 +99,8 @@ final class AlarmKitManager {
       enqueueTrigger(forAlertingAlarm: alarm.id)
     }
     if UIApplication.shared.applicationState == .active {
-      for alarm in newlyAlerting {
+      // Medium and light ring as system alarms; only strict rings in the app.
+      for alarm in newlyAlerting where isStrictAlarm(alarm.id) {
         try? AlarmManager.shared.stop(id: alarm.id)
       }
       deliverPendingTriggerIfActive()
@@ -117,8 +118,17 @@ final class AlarmKitManager {
         enqueueTrigger(forAlertingAlarm: alarm.id)
       }
       handledAlertingAlarmIds.insert(alarm.id)
-      try? AlarmManager.shared.stop(id: alarm.id)
+      if isStrictAlarm(alarm.id) {
+        try? AlarmManager.shared.stop(id: alarm.id)
+      }
     }
+  }
+
+  private func isStrictAlarm(_ id: UUID) -> Bool {
+    guard let record = AlarmRecordStore.loadRecords().first(where: { $0.id == id }) else {
+      return true
+    }
+    return RingSessionPolicy.isStrict(record.strictness)
   }
 
   @available(iOS 26.0, *)
@@ -203,6 +213,19 @@ final class AlarmKitManager {
 
     case "cancelAllAlarms":
       handleCancelAllAlarms(result: result)
+
+    case "snoozeAlarm", "stopRing", "holdForChallenge", "leaveChallenge":
+      guard let command = RingCommand(rawValue: call.method) else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      handleRingCommand(command, arguments: call.arguments, result: result)
+
+    case "getActiveAlarm":
+      result(activeAlarm())
+
+    case "takeFinishedAlarms":
+      MainActor.assumeIsolated { result(takeFinishedAlarms()) }
 
     case "startRinging":
       startForegroundAudio()

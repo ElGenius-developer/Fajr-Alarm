@@ -17,6 +17,8 @@ object AlarmStorage {
     private const val KEY_SCHEDULED = "scheduled_occurrences_v2"
     private const val KEY_SNOOZES = "snoozes_v2"
     private const val KEY_STARTED = "started_occurrences_v2"
+    private const val KEY_SESSIONS = "ring_sessions_v1"
+    private const val KEY_FINISHED = "finished_occurrences_v1"
 
     private const val LEGACY_SCHEDULED_AT = "scheduled_at_epoch_millis"
     private const val LEGACY_IS_DRY_RUN = "is_dry_run"
@@ -66,6 +68,28 @@ object AlarmStorage {
         }
     }
 
+    fun sessions(context: Context): List<RingSession> = synchronized(lock) {
+        AlarmStateCodec.decodeSessions(prefs(context).getString(KEY_SESSIONS, null))
+    }
+
+    fun updateSessions(context: Context, transform: (List<RingSession>) -> List<RingSession>) {
+        synchronized(lock) {
+            val updated = transform(sessions(context))
+            prefs(context).edit().putString(KEY_SESSIONS, AlarmStateCodec.encodeSessions(updated)).apply()
+        }
+    }
+
+    fun finished(context: Context): List<FinishedRecord> = synchronized(lock) {
+        AlarmStateCodec.decodeFinished(prefs(context).getString(KEY_FINISHED, null))
+    }
+
+    fun updateFinished(context: Context, transform: (List<FinishedRecord>) -> List<FinishedRecord>) {
+        synchronized(lock) {
+            val updated = transform(finished(context))
+            prefs(context).edit().putString(KEY_FINISHED, AlarmStateCodec.encodeFinished(updated)).apply()
+        }
+    }
+
     fun isSnoozeUsed(
         context: Context,
         nowEpochMillis: Long,
@@ -110,6 +134,8 @@ object AlarmStorage {
                 .remove(KEY_SCHEDULED)
                 .remove(KEY_SNOOZES)
                 .remove(KEY_STARTED)
+                .remove(KEY_SESSIONS)
+                .remove(KEY_FINISHED)
                 .apply()
             clearLegacy(context)
         }

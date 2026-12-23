@@ -9,7 +9,8 @@ data class ServiceRecovery(val ringing: Occurrence, val waiting: List<Occurrence
  */
 object ServiceRecoveryPolicy {
     fun recover(started: List<Occurrence>, nowEpochMillis: Long): ServiceRecovery {
-        val newestFirst = started.sortedByDescending { it.scheduledAtEpochMillis }
+        val newestFirst = started.filter { Strictness.isStrict(it.strictness) }
+            .sortedByDescending { it.scheduledAtEpochMillis }
         val ringing = newestFirst.firstOrNull()
             ?: Occurrence(AlarmDefaults.PRAYER, nowEpochMillis, AlarmDefaults.STRICTNESS)
         val waiting = newestFirst.drop(1)

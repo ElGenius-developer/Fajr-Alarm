@@ -24,6 +24,9 @@ sealed class AlarmRingingEvent with _$AlarmRingingEvent {
 
   const factory AlarmRingingEvent.snoozeRequested() = SnoozeRequested;
 
+  /// The Stop button of a medium or light alarm.
+  const factory AlarmRingingEvent.stopRequested() = StopRequested;
+
   const factory AlarmRingingEvent.snoozeTicked() = SnoozeTicked;
 
   const factory AlarmRingingEvent.relentlessTicked() = RelentlessTicked;

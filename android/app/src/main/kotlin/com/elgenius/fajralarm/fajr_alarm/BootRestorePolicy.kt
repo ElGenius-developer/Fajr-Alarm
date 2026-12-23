@@ -24,14 +24,17 @@ object BootRestorePolicy {
     const val STALE_GRACE_MS = 30 * 60 * 1_000L
     const val OVERDUE_RING_DELAY_MS = 1_000L
 
-    /** Started occurrences nobody ended. A snoozed one is left to its own snooze alarm. */
+    /**
+     * Started strict occurrences nobody ended. A snoozed one is left to its own snooze alarm, and
+     * medium and light ones to their sessions.
+     */
     fun resumable(
         started: List<Occurrence>,
         snoozes: List<SnoozeRecord>,
         nowEpochMillis: Long,
     ): List<Occurrence> {
         val snoozed = snoozes.filter { it.isSessionActive(nowEpochMillis) }.map { it.occurrenceKey }.toSet()
-        return started.filter { !it.isDryRun && it.key !in snoozed }
+        return started.filter { !it.isDryRun && Strictness.isStrict(it.strictness) && it.key !in snoozed }
     }
 
     fun decide(

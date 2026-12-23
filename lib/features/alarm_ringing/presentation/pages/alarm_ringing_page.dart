@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_event.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_state.dart';
@@ -16,10 +17,14 @@ class AlarmRingingPage extends StatelessWidget {
     super.key,
     this.onStartChallenge,
     this.onEmergencyCompleted,
+    this.onDismissed,
   });
 
   final VoidCallback? onStartChallenge;
   final VoidCallback? onEmergencyCompleted;
+
+  /// A medium or light ring was stopped or snoozed.
+  final VoidCallback? onDismissed;
 
   @override
   Widget build(BuildContext context) {
@@ -29,19 +34,31 @@ class AlarmRingingPage extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.alarmRingingTitle),
+        title: BlocBuilder<AlarmRingingBloc, AlarmRingingState>(
+          builder: (context, state) => Text(
+            state.entity.strictness.isStrict
+                ? l10n.alarmRingingTitle
+                : l10n.alarmPrayerTitle(state.entity.prayer.name),
+          ),
+        ),
         automaticallyImplyLeading: false,
       ),
       body: SafeArea(
         child: BlocConsumer<AlarmRingingBloc, AlarmRingingState>(
           listenWhen: (previous, current) =>
-              previous.entity.status != AlarmStatus.completed &&
-              current.entity.status == AlarmStatus.completed,
+              (previous.entity.status != AlarmStatus.completed &&
+                  current.entity.status == AlarmStatus.completed) ||
+              (!previous.isDismissed && current.isDismissed),
           listener: (context, state) {
-            onEmergencyCompleted?.call();
+            if (state.isDismissed) {
+              onDismissed?.call();
+            } else {
+              onEmergencyCompleted?.call();
+            }
           },
           builder: (context, state) {
             final status = state.entity.status;
+            final strictness = state.entity.strictness;
             final isRingingOrSnoozed =
                 status == AlarmStatus.ringingInitial ||
                 status == AlarmStatus.snoozed5Min ||
@@ -149,7 +166,12 @@ class AlarmRingingPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             Text(
-                              _statusHeadline(status, l10n),
+                              !strictness.isStrict &&
+                                      status == AlarmStatus.ringingInitial
+                                  ? l10n.alarmPrayerRinging(
+                                      state.entity.prayer.name,
+                                    )
+                                  : _statusHeadline(status, l10n),
                               textAlign: TextAlign.center,
                               style: theme.textTheme.headlineMedium?.copyWith(
                                 color: tokens.textPrimary,
@@ -192,53 +214,28 @@ class AlarmRingingPage extends StatelessWidget {
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Container(
-                                padding: const EdgeInsetsDirectional.all(16),
-                                decoration: BoxDecoration(
-                                  color: tokens.surface,
-                                  borderRadius: BorderRadius.circular(
-                                    tokens.radiusCard,
-                                  ),
-                                  border: Border.all(
-                                    color: tokens.borderSubtle,
-                                  ),
+                              if (strictness.hasChallenge) ...[
+                                _RuleHint(
+                                  text: strictness.isStrict
+                                      ? l10n.alarmChallengeRuleHint
+                                      : l10n.alarmMediumHint,
                                 ),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      width: 3,
-                                      height: 36,
-                                      decoration: BoxDecoration(
-                                        color: tokens.dawnAccent,
-                                        borderRadius: BorderRadius.circular(2),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: Text(
-                                        l10n.alarmChallengeRuleHint,
-                                        style: theme.textTheme.bodyMedium
-                                            ?.copyWith(
-                                              color: tokens.textSecondary,
-                                            ),
-                                      ),
-                                    ),
-                                  ],
+                                const SizedBox(height: 16),
+                                ElevatedButton.icon(
+                                  onPressed: () {
+                                    context.read<AlarmRingingBloc>().add(
+                                      const AlarmRingingEvent.challengeStarted(),
+                                    );
+                                    onStartChallenge?.call();
+                                  },
+                                  icon: const Icon(Icons.camera_alt_outlined),
+                                  label: Text(l10n.alarmStartChallengeButton),
                                 ),
-                              ),
-                              const SizedBox(height: 16),
-                              ElevatedButton.icon(
-                                onPressed: () {
-                                  context.read<AlarmRingingBloc>().add(
-                                    const AlarmRingingEvent.challengeStarted(),
-                                  );
-                                  onStartChallenge?.call();
-                                },
-                                icon: const Icon(Icons.camera_alt_outlined),
-                                label: Text(l10n.alarmStartChallengeButton),
-                              ),
-                              if (status == AlarmStatus.ringingInitial &&
-                                  !state.entity.snoozeUsed) ...[
+                              ],
+                              if (strictness.isStrict
+                                  ? status == AlarmStatus.ringingInitial &&
+                                        !state.entity.snoozeUsed
+                                  : state.canSnooze) ...[
                                 const SizedBox(height: 12),
                                 OutlinedButton.icon(
                                   onPressed: () {
@@ -250,25 +247,39 @@ class AlarmRingingPage extends StatelessWidget {
                                   label: Text(l10n.alarmSnoozeButton),
                                 ),
                               ],
-                              const SizedBox(height: 16),
-                              EmergencyOverrideButton(
-                                isMuted: state.isEmergencyMuted,
-                                elapsedSeconds:
-                                    state.emergencyHoldElapsedSeconds,
-                                remainingQuota:
-                                    state.entity.remainingEmergencyOverrides,
-                                releasedEarly: state.emergencyReleasedEarly,
-                                onHoldStart: () {
-                                  context.read<AlarmRingingBloc>().add(
-                                    const AlarmRingingEvent.emergencyHoldStarted(),
-                                  );
-                                },
-                                onHoldRelease: () {
-                                  context.read<AlarmRingingBloc>().add(
-                                    const AlarmRingingEvent.emergencyHoldReleased(),
-                                  );
-                                },
-                              ),
+                              if (!strictness.isStrict) ...[
+                                const SizedBox(height: 12),
+                                FilledButton.tonalIcon(
+                                  onPressed: () {
+                                    context.read<AlarmRingingBloc>().add(
+                                      const AlarmRingingEvent.stopRequested(),
+                                    );
+                                  },
+                                  icon: const Icon(Icons.stop_circle_outlined),
+                                  label: Text(l10n.alarmStopButton),
+                                ),
+                              ],
+                              if (strictness.hasEmergencyOverride) ...[
+                                const SizedBox(height: 16),
+                                EmergencyOverrideButton(
+                                  isMuted: state.isEmergencyMuted,
+                                  elapsedSeconds:
+                                      state.emergencyHoldElapsedSeconds,
+                                  remainingQuota:
+                                      state.entity.remainingEmergencyOverrides,
+                                  releasedEarly: state.emergencyReleasedEarly,
+                                  onHoldStart: () {
+                                    context.read<AlarmRingingBloc>().add(
+                                      const AlarmRingingEvent.emergencyHoldStarted(),
+                                    );
+                                  },
+                                  onHoldRelease: () {
+                                    context.read<AlarmRingingBloc>().add(
+                                      const AlarmRingingEvent.emergencyHoldReleased(),
+                                    );
+                                  },
+                                ),
+                              ],
                             ],
                           ),
                         ] else
@@ -324,6 +335,47 @@ class AlarmRingingPage extends StatelessWidget {
     final minutes = (totalSeconds ~/ 60).toString().padLeft(2, '0');
     final seconds = (totalSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
+  }
+}
+
+class _RuleHint extends StatelessWidget {
+  const _RuleHint({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = FajrDesignTokens.of(context);
+    return Container(
+      padding: const EdgeInsetsDirectional.all(16),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(tokens.radiusCard),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 3,
+            height: 36,
+            decoration: BoxDecoration(
+              color: tokens.dawnAccent,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: tokens.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

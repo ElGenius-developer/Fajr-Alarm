@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
 import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
@@ -56,6 +57,9 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
 
   Future<void> _onAppForeground() async {
     final bool ringingOpened = await _consumePendingAlarmTrigger();
+    if (sl.isRegistered<SettleFinishedAlarmsUseCase>()) {
+      await sl<SettleFinishedAlarmsUseCase>()();
+    }
     await _settleMissedOccurrences(alarmJustTriggered: ringingOpened);
     await _syncAlarms();
   }

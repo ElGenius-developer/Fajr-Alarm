@@ -72,7 +72,8 @@ enum AlarmSyncPlanner {
     guard let first = records.first, records.allSatisfy({ $0.strictness == strictness }) else {
       return false
     }
-    let expected = Set(FajrCascadePolicy.cascadeOffsetsSeconds.map { Int(($0 * 1000).rounded()) })
+    let expected = Set(
+      RingSessionPolicy.offsets(for: strictness).map { Int(($0 * 1000).rounded()) })
     let present = Set(
       records.map { Int(($0.fireAt.timeIntervalSince(first.cascadeStart) * 1000).rounded()) }
     )

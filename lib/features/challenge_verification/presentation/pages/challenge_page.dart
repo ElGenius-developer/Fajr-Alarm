@@ -66,7 +66,8 @@ class _ChallengePageState extends State<ChallengePage> {
     super.initState();
     final ChallengeCubit cubit = context.read<ChallengeCubit>();
     cubit.startTiltMonitoring();
-    if (widget.cameraPreviewOverride == null) {
+    if (widget.cameraPreviewOverride == null &&
+        cubit.state.mode == ChallengeMode.photoVision) {
       unawaited(_initCamera());
     }
   }

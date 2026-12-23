@@ -413,5 +413,23 @@
   "settingsLocationTitle": "الموقع وطريقة الحساب",
   "settingsMadhabTitle": "موعد العصر (المذهب)",
   "settingsMadhabShafi": "الجمهور",
-  "settingsMadhabHanafi": "الحنفي"
+  "settingsMadhabHanafi": "الحنفي",
+  "alarmPrayerTitle": "منبه {prayer, select, fajr{الفجر} dhuhr{الظهر} asr{العصر} maghrib{المغرب} isha{العشاء} jumuah{الجمعة} other{}}",
+  "@alarmPrayerTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmPrayerRinging": "حان وقت صلاة {prayer, select, fajr{الفجر} dhuhr{الظهر} asr{العصر} maghrib{المغرب} isha{العشاء} jumuah{الجمعة} other{}}",
+  "@alarmPrayerRinging": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmStopButton": "إيقاف",
+  "alarmMediumHint": "ثلاث رنّات على الأكثر، ويُنهيها إتمام التحدي."
 }

@@ -21,7 +21,7 @@ enum FajrCascadePolicy {
     strictness: String,
     isDryRun: Bool
   ) -> [FajrAlarmRecord] {
-    cascadeOffsetsSeconds.map {
+    RingSessionPolicy.offsets(for: strictness).map {
       FajrAlarmRecord(
         id: UUID(),
         fireAt: start.addingTimeInterval($0),

@@ -65,7 +65,9 @@ struct OpenFajrChallengeIntent: LiveActivityIntent {
   @MainActor
   func perform() async throws -> some IntentResult {
     let occurrence = AlarmOccurrenceRef(prayer: prayer, cascadeStartEpoch: cascadeStart)
-    await AlarmKitManager.rearmIfCascadeActive(occurrence)
+    if RingSessionPolicy.isStrict(strictness) {
+      await AlarmKitManager.rearmIfCascadeActive(occurrence)
+    }
     AlarmKitManager.enqueueTrigger(for: occurrence)
     try await continueInForeground(alwaysConfirm: false)
     NotificationCenter.default.post(
@@ -96,9 +98,38 @@ struct RearmFajrAlarmIntent: LiveActivityIntent {
   }
 
   func perform() async throws -> some IntentResult {
-    await AlarmKitManager.rearmIfCascadeActive(
-      AlarmOccurrenceRef(prayer: prayer, cascadeStartEpoch: cascadeStart)
-    )
+    let occurrence = AlarmOccurrenceRef(prayer: prayer, cascadeStartEpoch: cascadeStart)
+    guard !RingSessionPolicy.isStrict(strictness), let start = occurrence.cascadeStart else {
+      await AlarmKitManager.rearmIfCascadeActive(occurrence)
+      return .result()
+    }
+    await AlarmKitManager.perform(
+      .stop, on: AlarmOccurrenceKey(prayer: prayer, cascadeStart: start))
+    return .result()
+  }
+}
+
+/// The light alarm's snooze button. AlarmKit does not run it before the first
+/// unlock after a restart.
+@available(iOS 26.0, *)
+struct SnoozeRingIntent: LiveActivityIntent {
+  static var title: LocalizedStringResource = "Snooze Prayer Alarm"
+
+  @Parameter(title: "Prayer", default: "fajr") var prayer: String
+  @Parameter(title: "Cascade start", default: 0) var cascadeStart: Double
+
+  init() {}
+
+  init(prayer: String, cascadeStart: Date) {
+    self.prayer = prayer
+    self.cascadeStart = cascadeStart.timeIntervalSince1970
+  }
+
+  func perform() async throws -> some IntentResult {
+    await AlarmKitManager.perform(
+      .snooze,
+      on: AlarmOccurrenceKey(
+        prayer: prayer, cascadeStart: Date(timeIntervalSince1970: cascadeStart)))
     return .result()
   }
 }

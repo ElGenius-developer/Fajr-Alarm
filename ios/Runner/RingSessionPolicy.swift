@@ -1,0 +1,156 @@
+import Foundation
+
+/// An occurrence that finished without the app: the raw values of the Dart
+/// `AlarmOutcome` it maps to.
+struct FinishedAlarmRecord: Equatable {
+  let prayer: String
+  let scheduledAtEpochMillis: Int64
+  let outcome: String
+  let atEpochMillis: Int64
+
+  static let missed = "missed"
+  static let stopped = "stopped"
+
+  var dictionary: [String: Any] {
+    [
+      "prayer": prayer,
+      "scheduledAtEpochMillis": scheduledAtEpochMillis,
+      "outcome": outcome,
+      "atEpochMillis": atEpochMillis,
+    ]
+  }
+}
+
+/// FR-8.1 to FR-8.3 over the records of an occurrence. A record whose fire time
+/// passed is a ring that was used; postponing moves only the ones still ahead.
+enum RingSessionPolicy {
+  static let ringGap: TimeInterval = 5 * 60
+  static let mediumMaxRings = 3
+  static let strictUnansweredAfter: TimeInterval = 12 * 60 * 60
+  private static let strictRingingWindow: TimeInterval = 5 * 60
+
+  struct Move: Equatable {
+    var cancel: [UUID] = []
+    var add: [Date] = []
+    var outcome: String?
+  }
+
+  static func isStrict(_ strictness: String) -> Bool {
+    strictness != "medium" && strictness != "light"
+  }
+
+  static func offsets(for strictness: String) -> [TimeInterval] {
+    switch strictness {
+    case "medium": return [0, ringGap, 2 * ringGap]
+    case "light": return [0]
+    default: return FajrCascadePolicy.cascadeOffsetsSeconds
+    }
+  }
+
+  static func ringDuration(for strictness: String) -> TimeInterval {
+    strictness == "light" ? 5 * 60 : 60
+  }
+
+  static func ringsUsed(_ records: [FajrAlarmRecord], now: Date) -> Int {
+    records.filter { $0.fireAt <= now }.count
+  }
+
+  /// Rings still owed, moved to every five minutes from now. Used while the
+  /// challenge is open and for a medium snooze, so no ring is ever dropped.
+  static func postpone(_ records: [FajrAlarmRecord], now: Date) -> Move {
+    let ahead = records.filter { $0.fireAt > now }
+    let remaining = max(0, min(ahead.count, mediumMaxRings - ringsUsed(records, now: now)))
+    return Move(
+      cancel: records.map(\.id),
+      add: (0..<remaining).map { now.addingTimeInterval(ringGap * Double($0 + 1)) })
+  }
+
+  static func leaveChallenge(_ records: [FajrAlarmRecord], now: Date) -> Move {
+    var move = postpone(records, now: now)
+    if move.add.isEmpty { move.outcome = FinishedAlarmRecord.missed }
+    return move
+  }
+
+  static func snooze(_ records: [FajrAlarmRecord], strictness: String, now: Date) -> Move {
+    if strictness == "light" {
+      return Move(cancel: records.map(\.id), add: [now.addingTimeInterval(ringGap)])
+    }
+    let ahead = records.contains { $0.fireAt > now }
+    return ahead ? postpone(records, now: now) : Move(cancel: records.map(\.id))
+  }
+
+  /// Stop ends a light alarm; on a medium one it silences the current ring and
+  /// the later ones stay where they are.
+  static func stop(_ records: [FajrAlarmRecord], strictness: String, now: Date) -> Move {
+    let rung = records.filter { $0.fireAt <= now }.map(\.id)
+    if strictness == "light" {
+      return Move(cancel: records.map(\.id), outcome: FinishedAlarmRecord.stopped)
+    }
+    let ahead = records.contains { $0.fireAt > now }
+    return Move(cancel: rung, outcome: ahead ? nil : FinishedAlarmRecord.missed)
+  }
+
+  /// Medium and light occurrences nobody answered, plus strict non-Fajr ones
+  /// left for half a day (the Fajr ledger settles Fajr).
+  static func expired(
+    _ records: [FajrAlarmRecord],
+    holds: [String: Date],
+    now: Date
+  ) -> [AlarmOccurrenceKey] {
+    let started = records.filter { !$0.isDryRun && $0.cascadeStart <= now }
+    return Dictionary(grouping: started, by: \.occurrence).compactMap { key, items in
+      guard let first = items.first, let last = items.map(\.fireAt).max() else { return nil }
+      if isStrict(first.strictness) {
+        let unanswered = now.timeIntervalSince(first.cascadeStart) >= strictUnansweredAfter
+        return unanswered && first.prayer != PrayerNames.defaultPrayer ? key : nil
+      }
+      let silent = last.addingTimeInterval(ringDuration(for: first.strictness)) <= now
+      let held = (holds[key.storageKey] ?? .distantPast) > now
+      return silent && !held ? key : nil
+    }
+  }
+
+  /// The one occurrence the app shows as active, as the map Dart reads.
+  static func active(
+    _ records: [FajrAlarmRecord],
+    holds: [String: Date],
+    now: Date
+  ) -> [String: Any]? {
+    let started = records.filter { $0.cascadeStart <= now }
+    let candidates = Dictionary(grouping: started, by: \.occurrence)
+      .sorted { $0.key.epochMillis > $1.key.epochMillis }
+    for (key, items) in candidates {
+      guard let first = items.first else { continue }
+      let strict = isStrict(first.strictness)
+      let window = strict ? strictRingingWindow : ringDuration(for: first.strictness)
+      let next = items.map(\.fireAt).filter { $0 > now }.min()
+      let ringing =
+        items.contains { $0.fireAt <= now && now.timeIntervalSince($0.fireAt) < window }
+        || (strict && next != nil)
+      let held = (holds[key.storageKey] ?? .distantPast) > now
+      let state: String
+      if held {
+        state = "challenge"
+      } else if ringing {
+        state = "ringing"
+      } else if next != nil {
+        state = "snoozed"
+      } else {
+        continue
+      }
+      var map: [String: Any] = [
+        "prayer": first.prayer,
+        "scheduledAtEpochMillis": key.epochMillis,
+        "strictness": first.strictness,
+        "state": state,
+        "ringsUsed": max(1, ringsUsed(items, now: now)),
+        "isDryRun": first.isDryRun,
+      ]
+      if state == "snoozed", let next {
+        map["nextRingAtEpochMillis"] = Int64((next.timeIntervalSince1970 * 1000).rounded())
+      }
+      return map
+    }
+    return nil
+  }
+}
