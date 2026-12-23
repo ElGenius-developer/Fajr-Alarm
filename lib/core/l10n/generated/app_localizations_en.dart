@@ -783,4 +783,45 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get challengeSwitchToMath =>
       'No prayer rug? Finish with the math challenge';
+
+  @override
+  String get lightCheckTitle => 'Light check';
+
+  @override
+  String get lightCheckInstruction =>
+      'Point the camera at a lit place: the room, bathroom or hallway. The light must fill the whole picture.';
+
+  @override
+  String get lightCheckMeasuring => 'Measuring the light…';
+
+  @override
+  String get lightCheckPassed => 'Light check passed.';
+
+  @override
+  String get lightCheckFailed =>
+      'Not enough light, or it is only in one spot. Light up the place and try again.';
+
+  @override
+  String get lightCheckCameraUnavailable =>
+      'The camera could not be started. Try again or do the full challenge.';
+
+  @override
+  String get lightCheckPermissionDenied =>
+      'Camera access is off. Allow it in the device settings or do the full challenge.';
+
+  @override
+  String get lightCheckFullChallenge => 'Full challenge';
+
+  @override
+  String get lightCheckPreviewLabel => 'Camera preview';
+
+  @override
+  String lightCheckMedianValue(String value, String minimum) {
+    return 'Median brightness: $value (minimum $minimum)';
+  }
+
+  @override
+  String lightCheckLitShareValue(String value, String minimum) {
+    return 'Lit areas: $value% (minimum $minimum%)';
+  }
 }

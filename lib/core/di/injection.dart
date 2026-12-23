@@ -12,6 +12,12 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/start_relentle
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/challenge_verification/data/datasources/gemini_vision_remote_datasource.dart';
 import 'package:fajr_alarm/features/challenge_verification/data/datasources/tilt_sensor_datasource.dart';
+import 'package:fajr_alarm/features/challenge_verification/data/datasources/light_frame_data_source.dart';
+import 'package:fajr_alarm/features/challenge_verification/data/repositories/light_check_repository_impl.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/entities/light_thresholds.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/services/light_evaluator.dart';
+import 'package:fajr_alarm/features/challenge_verification/domain/usecases/measure_light_usecase.dart';
+import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/light_check_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/data/repositories/challenge_verification_repository_impl.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/repositories/challenge_verification_repository.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/services/math_problem_generator.dart';
@@ -389,7 +395,19 @@ Future<void> initDependencies({String? hivePath}) async {
         mathProblemGenerator: MathProblemGenerator(Random()),
         repository: sl(),
       ),
-    );
+    )
+    ..registerLazySingleton<LightThresholds>(LightThresholds.new)
+    ..registerFactory<LightCheckCubit>(() {
+      // One camera owner per check, shared with the preview.
+      final LightFrameDataSource frames = LightFrameDataSource();
+      return LightCheckCubit(
+        measureLight: MeasureLightUseCase(
+          LightCheckRepositoryImpl(frames),
+          LightEvaluator(sl()),
+        ),
+        preview: frames.preview,
+      );
+    });
 
   // Feature 6: Onboarding
   sl

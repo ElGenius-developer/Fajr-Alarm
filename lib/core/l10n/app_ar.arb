@@ -331,5 +331,16 @@
       }
     }
   },
-  "challengeSwitchToMath": "لا توجد سجادة؟ أكمل بتحدي الحساب"
+  "challengeSwitchToMath": "لا توجد سجادة؟ أكمل بتحدي الحساب",
+  "lightCheckTitle": "فحص الإضاءة",
+  "lightCheckInstruction": "وجّه الكاميرا نحو مكان مضاء: الغرفة أو الحمام أو الممر. يلزم أن تعمّ الإضاءة الصورة كلها.",
+  "lightCheckMeasuring": "جارٍ قياس الإضاءة…",
+  "lightCheckPassed": "نجح فحص الإضاءة.",
+  "lightCheckFailed": "الإضاءة غير كافية أو متركزة في بقعة واحدة. أنِر المكان ثم أعد المحاولة.",
+  "lightCheckCameraUnavailable": "تعذّر تشغيل الكاميرا. أعد المحاولة أو انتقل إلى التحدي الكامل.",
+  "lightCheckPermissionDenied": "لم يُسمح باستخدام الكاميرا. فعّل الإذن من إعدادات الجهاز أو انتقل إلى التحدي الكامل.",
+  "lightCheckFullChallenge": "التحدي الكامل",
+  "lightCheckPreviewLabel": "معاينة الكاميرا",
+  "lightCheckMedianValue": "وسيط الإضاءة: {value} (الحد الأدنى {minimum})",
+  "lightCheckLitShareValue": "الخانات المضاءة: {value}٪ (الحد الأدنى {minimum}٪)"
 }
