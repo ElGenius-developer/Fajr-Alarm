@@ -1062,4 +1062,42 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsMadhabHanafi => 'الحنفي';
+
+  @override
+  String alarmPrayerTitle(String prayer) {
+    String _temp0 = intl.Intl.selectLogic(prayer, {
+      'fajr': 'الفجر',
+      'dhuhr': 'الظهر',
+      'asr': 'العصر',
+      'maghrib': 'المغرب',
+      'isha': 'العشاء',
+      'jumuah': 'الجمعة',
+      'other': '',
+    });
+    return 'منبه $_temp0';
+  }
+
+  @override
+  String alarmPrayerRinging(String prayer) {
+    String _temp0 = intl.Intl.selectLogic(prayer, {
+      'fajr': 'الفجر',
+      'dhuhr': 'الظهر',
+      'asr': 'العصر',
+      'maghrib': 'المغرب',
+      'isha': 'العشاء',
+      'jumuah': 'الجمعة',
+      'other': '',
+    });
+    return 'حان وقت صلاة $_temp0';
+  }
+
+  @override
+  String get alarmStopButton => 'إيقاف';
+
+  @override
+  String get alarmMediumHint => 'ثلاث رنّات على الأكثر، ويُنهيها إتمام التحدي.';
+
+  @override
+  String get homeAlarmActiveLocked =>
+      'لا يمكن تعديل هذا المنبه أو إيقافه وهو يرنّ أو في غفوة.';
 }

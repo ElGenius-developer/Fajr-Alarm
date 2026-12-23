@@ -25,12 +25,15 @@ class AlarmForegroundService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var currentVolumeScale = CRESCENDO_START_SCALE
     private var occurrence = Occurrence(AlarmDefaults.PRAYER, 0L, AlarmDefaults.STRICTNESS)
+    private val silenceRunnable = Runnable { stopAlarmAndSelf() }
+    private val isStrict: Boolean
+        get() = Strictness.isStrict(occurrence.strictness)
 
     private val volumeEnforcerRunnable = object : Runnable {
         override fun run() {
             if (!isRinging) return
             if (!isMuted) {
-                enforceMaxAlarmStreamVolume(applicationContext)
+                if (isStrict) enforceMaxAlarmStreamVolume(applicationContext)
                 if (currentVolumeScale < 1.0f) {
                     currentVolumeScale = (currentVolumeScale + CRESCENDO_STEP).coerceAtMost(1.0f)
                     mediaPlayer?.setVolume(currentVolumeScale, currentVolumeScale)
@@ -55,7 +58,7 @@ class AlarmForegroundService : Service() {
             }
             ACTION_UNMUTE -> {
                 isMuted = false
-                enforceMaxAlarmStreamVolume(applicationContext)
+                if (isStrict) enforceMaxAlarmStreamVolume(applicationContext)
                 mediaPlayer?.setVolume(currentVolumeScale, currentVolumeScale)
                 return START_STICKY
             }
@@ -65,14 +68,15 @@ class AlarmForegroundService : Service() {
                 } else {
                     startOrQueue(intent)
                 }
-                return START_STICKY
+                // A medium or light ring is brought back by its follow-up alarm, not by a restart.
+                return if (isStrict) START_STICKY else START_NOT_STICKY
             }
         }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
-        if (isRinging) {
+        if (isRinging && isStrict) {
             val relaunchIntent = buildChallengeIntent(applicationContext, occurrence)
             startActivity(relaunchIntent)
         }
@@ -99,6 +103,10 @@ class AlarmForegroundService : Service() {
         startCrescendoPlayback()
         handler.removeCallbacks(volumeEnforcerRunnable)
         handler.post(volumeEnforcerRunnable)
+        handler.removeCallbacks(silenceRunnable)
+        if (!isStrict) {
+            handler.postDelayed(silenceRunnable, RingSessionPolicy.ringDurationMillis(occurrence.strictness))
+        }
     }
 
     // Every startForegroundService call must be answered with startForeground, even when the
@@ -121,7 +129,8 @@ class AlarmForegroundService : Service() {
     private fun startOrQueue(intent: Intent) {
         val requested = intent.toOccurrence(System.currentTimeMillis())
         if (!intent.getBooleanExtra(AlarmExtras.FROM_APP, false)) queue(requested)
-        if (isRinging) {
+        // A strict alarm keeps ringing; a medium or light one gives way to the newer alarm.
+        if (isRinging && isStrict) {
             enterForeground()
         } else {
             occurrence = requested
@@ -167,6 +176,7 @@ class AlarmForegroundService : Service() {
         isRinging = false
         isMuted = false
         handler.removeCallbacks(volumeEnforcerRunnable)
+        handler.removeCallbacks(silenceRunnable)
         try {
             mediaPlayer?.stop()
         } catch (_: IllegalStateException) {
@@ -195,7 +205,7 @@ class AlarmForegroundService : Service() {
         val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
-        enforceMaxAlarmStreamVolume(applicationContext)
+        if (isStrict) enforceMaxAlarmStreamVolume(applicationContext)
 
         mediaPlayer = MediaPlayer().apply {
             setAudioAttributes(
@@ -235,7 +245,7 @@ class AlarmForegroundService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(getString(titleResFor(occurrence.prayer)))
             .setContentText(getString(R.string.alarm_text))
@@ -246,8 +256,24 @@ class AlarmForegroundService : Service() {
             .setAutoCancel(false)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .setContentIntent(fullScreenPendingIntent)
-            .build()
+        if (!isStrict) addSessionActions(builder)
+        return builder.build()
     }
+
+    private fun addSessionActions(builder: NotificationCompat.Builder) {
+        builder.addAction(0, getString(R.string.alarm_action_stop), sessionAction(AlarmReceiver.ACTION_STOP_RING, 4003))
+        val session = RingSessions.find(applicationContext, occurrence.key)
+        if (session == null || RingSessionPolicy.canSnooze(session)) {
+            builder.addAction(0, getString(R.string.alarm_action_snooze), sessionAction(AlarmReceiver.ACTION_SNOOZE, 4004))
+        }
+    }
+
+    private fun sessionAction(action: String, requestCode: Int): PendingIntent = PendingIntent.getBroadcast(
+        this,
+        requestCode,
+        Intent(this, AlarmReceiver::class.java).setAction(action).putOccurrence(occurrence),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     companion object {
         const val ACTION_START = "com.elgenius.fajralarm.action.START_ALARM"
@@ -284,6 +310,14 @@ class AlarmForegroundService : Service() {
         @Volatile
         var currentStrictness: String = AlarmDefaults.STRICTNESS
             private set
+
+        /** Stops the sound if [occurrence] is the one ringing. */
+        fun silence(context: Context, occurrence: Occurrence) {
+            if (!isRinging || currentOccurrence().key != occurrence.key) return
+            context.startService(
+                Intent(context, AlarmForegroundService::class.java).setAction(ACTION_STOP),
+            )
+        }
 
         fun currentOccurrence() =
             Occurrence(currentPrayer, currentScheduledAt, currentStrictness, currentIsDryRun)

@@ -13,6 +13,10 @@ abstract class AlarmRingingState with _$AlarmRingingState {
     @Default(0) int emergencyHoldElapsedSeconds,
     @Default(false) bool isEmergencyMuted,
     @Default(false) bool emergencyReleasedEarly,
+    @Default(true) bool canSnooze,
+
+    /// A medium or light ring was answered without finishing the alarm here.
+    @Default(false) bool isDismissed,
     Failure? failure,
   }) = _AlarmRingingState;
 }

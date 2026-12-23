@@ -1,3 +1,7 @@
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
@@ -29,6 +33,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../../features/alarm_ringing/support/session_fakes.dart';
 import '../../features/settings_and_streak/support/in_memory_fakes.dart';
 
 class _MockAlarmPlatformRepository extends Mock
@@ -305,6 +310,209 @@ void main() {
           strictness: AlarmStrictness.strict,
         ),
       ).called(1);
+    });
+  });
+
+  group('alarm outcomes', () {
+    final ringing = DateTime(2026, 5, 6, 12);
+    late FakeRingSessions sessions;
+    late RecordingOutcomes outcomes;
+
+    setUp(() {
+      sessions = FakeRingSessions();
+      outcomes = RecordingOutcomes();
+      sl
+        ..registerLazySingleton<AlarmOutcomeRecorder>(() => outcomes)
+        ..registerLazySingleton<SettleFinishedAlarmsUseCase>(
+          () => SettleFinishedAlarmsUseCase(sessions, outcomes),
+        );
+    });
+
+    Future<void> complete({bool isDryRun = false}) =>
+        finalizeChallengeCompletion(
+          isDryRun: isDryRun,
+          prayer: Prayer.dhuhr,
+          scheduledAt: ringing,
+        );
+
+    test('a finished challenge is recorded once as completed', () async {
+      await complete();
+
+      expect(outcomes.records, [
+        (Prayer.dhuhr, ringing, AlarmOutcome.completed),
+      ]);
+    });
+
+    test('an occurrence already missed is not also completed', () async {
+      sessions.finished = [
+        FinishedAlarm(
+          prayer: Prayer.dhuhr,
+          scheduledAt: ringing,
+          outcome: AlarmOutcome.missed,
+          at: ringing,
+        ),
+      ];
+
+      await complete();
+
+      expect(outcomes.records, [(Prayer.dhuhr, ringing, AlarmOutcome.missed)]);
+    });
+
+    test('an emergency override is recorded as overridden', () async {
+      await finalizeEmergencyOverride(
+        isDryRun: false,
+        prayer: Prayer.dhuhr,
+        scheduledAt: ringing,
+      );
+
+      expect(outcomes.records.single.$3, AlarmOutcome.overridden);
+    });
+
+    test('a dry run is never recorded', () async {
+      await complete(isDryRun: true);
+
+      expect(outcomes.records, isEmpty);
+    });
+  });
+
+  group('a strict alarm while another screen is up', () {
+    final at = DateTime(2026, 5, 6, 12);
+
+    AlarmTrigger trigger(Prayer prayer, AlarmStrictness strictness) =>
+        AlarmTrigger(
+          isDryRun: false,
+          snoozeUsed: false,
+          prayer: prayer,
+          scheduledAt: at,
+          strictness: strictness,
+        );
+
+    GoRouter routerAt(String location) {
+      final router = createAppRouter(initialLocation: location);
+      addTearDown(router.dispose);
+      return router;
+    }
+
+    setUp(() {
+      sl.registerLazySingleton<DeferredAlarmTriggers>(
+        DeferredAlarmTriggers.new,
+      );
+    });
+
+    test(
+      'rings when its own challenge was opened from the home card',
+      () async {
+        final router = routerAt(
+          challengeLocation(
+            ActiveOccurrence(
+              prayer: Prayer.fajr,
+              scheduledAt: at,
+              strictness: AlarmStrictness.strict,
+              state: ActiveAlarmState.snoozed,
+            ),
+          ),
+        );
+
+        showOrDeferAlarm(router, trigger(Prayer.fajr, AlarmStrictness.strict));
+        await Future<void>.delayed(Duration.zero);
+
+        verify(
+          () => alarmRepo.startRinging(
+            isDryRun: false,
+            prayer: Prayer.fajr,
+            scheduledAt: at,
+            strictness: AlarmStrictness.strict,
+          ),
+        ).called(1);
+      },
+    );
+
+    test('takes over a light ringing page and keeps it for later', () {
+      final router = routerAt(
+        alarmRingingLocation(
+          trigger(Prayer.asr, AlarmStrictness.light),
+          remainingOverrides: 3,
+        ),
+      );
+
+      showOrDeferAlarm(router, trigger(Prayer.fajr, AlarmStrictness.strict));
+
+      expect(
+        router.routeInformationProvider.value.uri.queryParameters['prayer'],
+        'fajr',
+      );
+      expect(sl<DeferredAlarmTriggers>().takeNext()?.prayer, Prayer.asr);
+    });
+
+    test('the challenge wake-up time starts at the occurrence', () {
+      final location = challengeLocation(
+        ActiveOccurrence(
+          prayer: Prayer.fajr,
+          scheduledAt: at,
+          strictness: AlarmStrictness.strict,
+          state: ActiveAlarmState.ringing,
+        ),
+      );
+
+      expect(
+        Uri.parse(location).queryParameters['startedAt'],
+        '${at.millisecondsSinceEpoch}',
+      );
+    });
+
+    test('a finished alarm is no longer waiting to be shown', () async {
+      final sessions = FakeRingSessions()
+        ..finished = [
+          FinishedAlarm(
+            prayer: Prayer.asr,
+            scheduledAt: at,
+            outcome: AlarmOutcome.missed,
+            at: at,
+          ),
+        ];
+      sl.registerLazySingleton<SettleFinishedAlarmsUseCase>(
+        () => SettleFinishedAlarmsUseCase(
+          sessions,
+          RecordingOutcomes(),
+          onFinished: (a) => sl<DeferredAlarmTriggers>().removeFinished(
+            a.prayer,
+            a.scheduledAt,
+          ),
+        ),
+      );
+      sl<DeferredAlarmTriggers>().add(
+        trigger(Prayer.asr, AlarmStrictness.medium),
+      );
+      when(() => alarmRepo.consumePendingAlarmTrigger())
+          .thenAnswer((_) async => const Right(null));
+
+      expect(await locationAfterAlarm(), AppRoutes.schedule);
+    });
+
+    test('a miss settled before the challenge ended stays a miss', () async {
+      final sessions = FakeRingSessions()
+        ..finished = [
+          FinishedAlarm(
+            prayer: Prayer.dhuhr,
+            scheduledAt: at,
+            outcome: AlarmOutcome.missed,
+            at: at,
+          ),
+        ];
+      final outcomes = RecordingOutcomes();
+      final settle = SettleFinishedAlarmsUseCase(sessions, outcomes);
+      sl
+        ..registerLazySingleton<AlarmOutcomeRecorder>(() => outcomes)
+        ..registerLazySingleton<SettleFinishedAlarmsUseCase>(() => settle);
+      await settle();
+
+      await finalizeChallengeCompletion(
+        isDryRun: false,
+        prayer: Prayer.dhuhr,
+        scheduledAt: at,
+      );
+
+      expect(outcomes.records, [(Prayer.dhuhr, at, AlarmOutcome.missed)]);
     });
   });
 }

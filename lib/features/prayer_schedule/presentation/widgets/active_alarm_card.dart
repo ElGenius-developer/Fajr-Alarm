@@ -1,6 +1,5 @@
 import 'package:fajr_alarm/core/theme/app_theme.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/active_alarm.dart';
-import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/widgets/alarm_text.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/widgets/countdown_text.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/widgets/strictness_bars.dart';
@@ -22,6 +21,7 @@ class ActiveAlarmCard extends StatelessWidget {
     final String name = text.prayers(alarm.prayers);
     final DateTime? endsAt = alarm.countdownEndsAt;
     final VoidCallback? onStart = alarm.onStartChallenge;
+    final VoidCallback? onStop = alarm.onStop;
 
     return Container(
       padding: const EdgeInsetsDirectional.all(18),
@@ -108,8 +108,15 @@ class ActiveAlarmCard extends StatelessWidget {
               ),
             ),
           ],
-          if (isSnoozed &&
-              alarm.strictness != AlarmStrictness.light) ...<Widget>[
+          if (onStop != null) ...<Widget>[
+            const SizedBox(height: 14),
+            FilledButton.tonal(
+              key: const Key('home_stop_alarm_button'),
+              onPressed: onStop,
+              child: Text(text.l10n.alarmStopButton),
+            ),
+          ],
+          if (isSnoozed && alarm.isLightCheckEnough) ...<Widget>[
             const SizedBox(height: 10),
             Text(
               text.l10n.activeAlarmLightCheckHint,

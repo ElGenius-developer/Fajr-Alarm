@@ -545,3 +545,115 @@ final class GenerationPruningTests: XCTestCase {
     XCTAssertEqual(live, [recent.storageKey: 2])
   }
 }
+
+final class RingSessionPolicyTests: XCTestCase {
+  private let start = Date(timeIntervalSince1970: 1_800_000_000)
+
+  private func at(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
+
+  private func cascade(_ strictness: String, prayer: String = "asr") -> [FajrAlarmRecord] {
+    FajrCascadePolicy.cascade(
+      start: start, prayer: prayer, strictness: strictness, isDryRun: false)
+  }
+
+  func testMediumIsThreeRingsFiveMinutesApartAndLightIsOne() {
+    XCTAssertEqual(cascade("medium").map(\.fireAt), [at(0), at(5), at(10)])
+    XCTAssertEqual(cascade("light").map(\.fireAt), [at(0)])
+  }
+
+  func testOpeningTheChallengeMovesTheRemainingRingsInsteadOfDroppingThem() {
+    let move = RingSessionPolicy.postpone(cascade("medium"), now: at(2))
+
+    XCTAssertEqual(move.add, [at(7), at(12)])
+  }
+
+  func testLeavingTheChallengeAfterTheThirdRingIsMissed() {
+    let move = RingSessionPolicy.leaveChallenge(cascade("medium"), now: at(11))
+
+    XCTAssertEqual(move.outcome, "missed")
+    XCTAssertTrue(move.add.isEmpty)
+  }
+
+  func testStopSilencesOnlyTheCurrentMediumRing() {
+    let records = cascade("medium")
+
+    let move = RingSessionPolicy.stop(records, strictness: "medium", now: at(1))
+
+    XCTAssertEqual(move.cancel, [records[0].id])
+    XCTAssertNil(move.outcome)
+  }
+
+  func testStopEndsALightAlarm() {
+    let move = RingSessionPolicy.stop(cascade("light"), strictness: "light", now: at(1))
+
+    XCTAssertEqual(move.outcome, "stopped")
+  }
+
+  func testLightSnoozeSchedulesOneAlarmFiveMinutesLater() {
+    let move = RingSessionPolicy.snooze(cascade("light"), strictness: "light", now: at(2))
+
+    XCTAssertEqual(move.add, [at(7)])
+  }
+
+  func testAnUnansweredMediumAlarmIsMissedAfterItsLastRing() {
+    XCTAssertTrue(RingSessionPolicy.expired(cascade("medium"), holds: [:], now: at(9)).isEmpty)
+    XCTAssertEqual(
+      RingSessionPolicy.expired(cascade("medium"), holds: [:], now: at(11)).count, 1)
+  }
+
+  func testAnAlarmStillAlertingIsLiveHoweverLongItRings() {
+    let records = cascade("light")
+    let alerting: Set<UUID> = [records[0].id]
+
+    XCTAssertTrue(
+      RingSessionPolicy.expired(records, holds: [:], alerting: alerting, now: at(20)).isEmpty)
+    XCTAssertEqual(
+      RingSessionPolicy.active(records, holds: [:], alerting: alerting, now: at(20))?["state"]
+        as? String, "ringing")
+  }
+
+  func testAMediumOccurrenceArmedWithTwelveRingsLosesTheExtras() {
+    let twelve = FajrCascadePolicy.cascadeOffsetsSeconds.map {
+      FajrAlarmRecord(
+        id: UUID(), fireAt: start.addingTimeInterval($0), cascadeStart: start,
+        isDryRun: false, prayer: "asr", strictness: "medium")
+    }
+
+    let plan = AlarmSyncPlanner.plan(
+      desired: [DesiredAlarm(prayer: "asr", scheduledAt: start, strictness: "medium")],
+      registered: twelve, now: at(-60))
+
+    XCTAssertEqual(plan.toAdd.count, 1)
+    XCTAssertEqual(plan.replacedRecordIds.count, 9)
+  }
+
+  func testAStrictAlarmSilencedUnderAChallengeKeepsARingAhead() {
+    let strict = cascade("strict", prayer: "fajr")
+    let holds = ["asr|1": at(20)]
+
+    XCTAssertEqual(RingSessionPolicy.backupRing(strict, holds: holds, now: at(14)), at(19))
+    XCTAssertNil(RingSessionPolicy.backupRing(strict, holds: holds, now: at(2)))
+    XCTAssertNil(RingSessionPolicy.backupRing(strict, holds: [:], now: at(14)))
+  }
+
+  func testAnOpenChallengeIsNotMissed() {
+    let records = cascade("medium")
+    let holds = [records[0].occurrence.storageKey: at(20)]
+
+    XCTAssertTrue(RingSessionPolicy.expired(records, holds: holds, now: at(15)).isEmpty)
+  }
+
+  func testAStartedStrictFajrIsNeverExpiredHere() {
+    XCTAssertTrue(
+      RingSessionPolicy.expired(cascade("strict", prayer: "fajr"), holds: [:], now: at(2000))
+        .isEmpty)
+  }
+
+  func testAMediumAlarmBetweenRingsIsSnoozedWithItsNextRing() {
+    let active = RingSessionPolicy.active(cascade("medium"), holds: [:], now: at(2))
+
+    XCTAssertEqual(active?["state"] as? String, "snoozed")
+    XCTAssertEqual(
+      active?["nextRingAtEpochMillis"] as? Int64, Int64(at(5).timeIntervalSince1970 * 1000))
+  }
+}

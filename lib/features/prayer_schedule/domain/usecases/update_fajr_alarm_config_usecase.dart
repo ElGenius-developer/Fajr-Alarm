@@ -1,3 +1,5 @@
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/fajr_alarm_config_mapping.dart';
@@ -18,6 +20,7 @@ class UpdateFajrAlarmConfigUseCase {
     required this._getNextFajrAlarm,
     required this._isWithinLockWindow,
     this._syncAlarms,
+    this._activeAlarms,
   });
 
   final PrayerScheduleRepository _repository;
@@ -25,6 +28,7 @@ class UpdateFajrAlarmConfigUseCase {
   final GetNextFajrAlarmUseCase _getNextFajrAlarm;
   final IsWithinPreFajrLockWindowUseCase _isWithinLockWindow;
   final SyncPrayerAlarmsUseCase? _syncAlarms;
+  final PrayerActiveAlarmRepository? _activeAlarms;
 
   Future<Either<Failure, PrayerScheduleOverview>> call({
     required FajrAlarmConfig newConfig,
@@ -32,6 +36,16 @@ class UpdateFajrAlarmConfigUseCase {
     bool isChallengePending = false,
   }) async {
     final effectiveNow = now ?? DateTime.now();
+
+    final active = (await _activeAlarms?.readFor(Prayer.fajr))
+        ?.getOrElse((_) => null);
+    if (active != null && active.locks(Prayer.fajr)) {
+      return const Left(
+        Failure.alarmActive(
+          message: 'This alarm cannot be changed while it rings or is snoozed.',
+        ),
+      );
+    }
 
     final currentAlarmResult = await _repository.getNextScheduledAlarm();
     final currentAlarm = currentAlarmResult.getOrElse((_) => null);

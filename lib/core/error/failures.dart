@@ -12,6 +12,10 @@ sealed class Failure with _$Failure {
   const factory Failure.permission({required String message}) =
       PermissionFailure;
   const factory Failure.platform({required String message}) = PlatformFailure;
+
+  /// The alarm is ringing or snoozed and its strictness forbids changes.
+  const factory Failure.alarmActive({required String message}) =
+      AlarmActiveFailure;
   const factory Failure.alarmLimitReached({required String message}) =
       AlarmLimitReachedFailure;
   const factory Failure.validation({required String message}) =

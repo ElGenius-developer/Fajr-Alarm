@@ -19,6 +19,11 @@ class PendingTriggerQueue {
     }
 
     @Synchronized
+    fun remove(key: OccurrenceKey) {
+        items.removeAll { it.key == key }
+    }
+
+    @Synchronized
     fun removeEnded(prayer: String, isDryRun: Boolean) {
         items.removeAll { it.prayer == prayer && it.isDryRun == isDryRun }
     }

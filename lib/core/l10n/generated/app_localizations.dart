@@ -1876,6 +1876,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hanafi'**
   String get settingsMadhabHanafi;
+
+  /// No description provided for @alarmPrayerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer, select, fajr{Fajr} dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{}} alarm'**
+  String alarmPrayerTitle(String prayer);
+
+  /// No description provided for @alarmPrayerRinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for {prayer, select, fajr{Fajr} dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{}} prayer'**
+  String alarmPrayerRinging(String prayer);
+
+  /// No description provided for @alarmStopButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get alarmStopButton;
+
+  /// No description provided for @alarmMediumHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings three times at most. Finishing the challenge ends it.'**
+  String get alarmMediumHint;
+
+  /// No description provided for @homeAlarmActiveLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This alarm cannot be changed while it rings or is snoozed.'**
+  String get homeAlarmActiveLocked;
 }
 
 class _AppLocalizationsDelegate

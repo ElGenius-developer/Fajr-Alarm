@@ -601,5 +601,24 @@
   "settingsLocationTitle": "Location & Calculation",
   "settingsMadhabTitle": "Asr time (madhab)",
   "settingsMadhabShafi": "Majority",
-  "settingsMadhabHanafi": "Hanafi"
+  "settingsMadhabHanafi": "Hanafi",
+  "alarmPrayerTitle": "{prayer, select, fajr{Fajr} dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{}} alarm",
+  "@alarmPrayerTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmPrayerRinging": "Time for {prayer, select, fajr{Fajr} dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{}} prayer",
+  "@alarmPrayerRinging": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmStopButton": "Stop",
+  "alarmMediumHint": "Rings three times at most. Finishing the challenge ends it.",
+  "homeAlarmActiveLocked": "This alarm cannot be changed while it rings or is snoozed."
 }

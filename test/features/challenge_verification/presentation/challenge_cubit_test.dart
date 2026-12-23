@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_challenge.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
@@ -224,6 +225,42 @@ void main() {
         const ChallengeState(status: ChallengeStatus.verified),
       ],
     );
+
+    test('opens a math alarm straight on the math challenge', () async {
+      final ChallengeCubit cubit = buildCubit();
+
+      await cubit.startWith(AlarmChallenge.math);
+
+      expect(cubit.state.mode, ChallengeMode.standingMath);
+      expect(cubit.state.mathProblem, isNotNull);
+      await cubit.close();
+    });
+
+    test(
+      'Fajr set to barcode with none registered stays on the photo',
+      () async {
+        when(
+          () => resolveFallback(
+            isCameraAvailable: any(named: 'isCameraAvailable'),
+          ),
+        ).thenAnswer((_) async => const Right(ChallengeMode.standingMath));
+        final ChallengeCubit cubit = buildCubit();
+
+        await cubit.startWith(AlarmChallenge.barcode, photoIsPrimary: true);
+
+        expect(cubit.state.mode, ChallengeMode.photoVision);
+        await cubit.close();
+      },
+    );
+
+    test('keeps the camera for a photo alarm', () async {
+      final ChallengeCubit cubit = buildCubit();
+
+      await cubit.startWith(AlarmChallenge.photo);
+
+      expect(cubit.state.mode, ChallengeMode.photoVision);
+      await cubit.close();
+    });
 
     group('standing math', () {
       late ChallengeCubit cubit;

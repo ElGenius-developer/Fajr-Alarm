@@ -15,7 +15,8 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AlarmRingingState {
 
- AlarmStateEntity get entity; int get snoozeRemainingSeconds; int get emergencyHoldElapsedSeconds; bool get isEmergencyMuted; bool get emergencyReleasedEarly; Failure? get failure;
+ AlarmStateEntity get entity; int get snoozeRemainingSeconds; int get emergencyHoldElapsedSeconds; bool get isEmergencyMuted; bool get emergencyReleasedEarly; bool get canSnooze;/// A medium or light ring was answered without finishing the alarm here.
+ bool get isDismissed; Failure? get failure;
 /// Create a copy of AlarmRingingState
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +28,20 @@ $AlarmRingingStateCopyWith<AlarmRingingState> get copyWith => _$AlarmRingingStat
 @override
 bool operator ==(Object other) {
   final _this = this as AlarmRingingState;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmRingingState&&(identical(other.entity, _this.entity) || other.entity == _this.entity)&&(identical(other.snoozeRemainingSeconds, _this.snoozeRemainingSeconds) || other.snoozeRemainingSeconds == _this.snoozeRemainingSeconds)&&(identical(other.emergencyHoldElapsedSeconds, _this.emergencyHoldElapsedSeconds) || other.emergencyHoldElapsedSeconds == _this.emergencyHoldElapsedSeconds)&&(identical(other.isEmergencyMuted, _this.isEmergencyMuted) || other.isEmergencyMuted == _this.isEmergencyMuted)&&(identical(other.emergencyReleasedEarly, _this.emergencyReleasedEarly) || other.emergencyReleasedEarly == _this.emergencyReleasedEarly)&&(identical(other.failure, _this.failure) || other.failure == _this.failure));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmRingingState&&(identical(other.entity, _this.entity) || other.entity == _this.entity)&&(identical(other.snoozeRemainingSeconds, _this.snoozeRemainingSeconds) || other.snoozeRemainingSeconds == _this.snoozeRemainingSeconds)&&(identical(other.emergencyHoldElapsedSeconds, _this.emergencyHoldElapsedSeconds) || other.emergencyHoldElapsedSeconds == _this.emergencyHoldElapsedSeconds)&&(identical(other.isEmergencyMuted, _this.isEmergencyMuted) || other.isEmergencyMuted == _this.isEmergencyMuted)&&(identical(other.emergencyReleasedEarly, _this.emergencyReleasedEarly) || other.emergencyReleasedEarly == _this.emergencyReleasedEarly)&&(identical(other.canSnooze, _this.canSnooze) || other.canSnooze == _this.canSnooze)&&(identical(other.isDismissed, _this.isDismissed) || other.isDismissed == _this.isDismissed)&&(identical(other.failure, _this.failure) || other.failure == _this.failure));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AlarmRingingState;
-  return Object.hash(runtimeType,_this.entity,_this.snoozeRemainingSeconds,_this.emergencyHoldElapsedSeconds,_this.isEmergencyMuted,_this.emergencyReleasedEarly,_this.failure);
+  return Object.hash(runtimeType,_this.entity,_this.snoozeRemainingSeconds,_this.emergencyHoldElapsedSeconds,_this.isEmergencyMuted,_this.emergencyReleasedEarly,_this.canSnooze,_this.isDismissed,_this.failure);
 }
 
 @override
 String toString() {
   final _this = this as AlarmRingingState;
-  return 'AlarmRingingState(entity: ${_this.entity}, snoozeRemainingSeconds: ${_this.snoozeRemainingSeconds}, emergencyHoldElapsedSeconds: ${_this.emergencyHoldElapsedSeconds}, isEmergencyMuted: ${_this.isEmergencyMuted}, emergencyReleasedEarly: ${_this.emergencyReleasedEarly}, failure: ${_this.failure})';
+  return 'AlarmRingingState(entity: ${_this.entity}, snoozeRemainingSeconds: ${_this.snoozeRemainingSeconds}, emergencyHoldElapsedSeconds: ${_this.emergencyHoldElapsedSeconds}, isEmergencyMuted: ${_this.isEmergencyMuted}, emergencyReleasedEarly: ${_this.emergencyReleasedEarly}, canSnooze: ${_this.canSnooze}, isDismissed: ${_this.isDismissed}, failure: ${_this.failure})';
 }
 
 
@@ -51,7 +52,7 @@ abstract mixin class $AlarmRingingStateCopyWith<$Res>  {
   factory $AlarmRingingStateCopyWith(AlarmRingingState value, $Res Function(AlarmRingingState) _then) = _$AlarmRingingStateCopyWithImpl;
 @useResult
 $Res call({
- AlarmStateEntity entity, int snoozeRemainingSeconds, int emergencyHoldElapsedSeconds, bool isEmergencyMuted, bool emergencyReleasedEarly, Failure? failure
+ AlarmStateEntity entity, int snoozeRemainingSeconds, int emergencyHoldElapsedSeconds, bool isEmergencyMuted, bool emergencyReleasedEarly, bool canSnooze, bool isDismissed, Failure? failure
 });
 
 
@@ -68,13 +69,15 @@ class _$AlarmRingingStateCopyWithImpl<$Res>
 
 /// Create a copy of AlarmRingingState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? entity = null,Object? snoozeRemainingSeconds = null,Object? emergencyHoldElapsedSeconds = null,Object? isEmergencyMuted = null,Object? emergencyReleasedEarly = null,Object? failure = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? entity = null,Object? snoozeRemainingSeconds = null,Object? emergencyHoldElapsedSeconds = null,Object? isEmergencyMuted = null,Object? emergencyReleasedEarly = null,Object? canSnooze = null,Object? isDismissed = null,Object? failure = freezed,}) {
   return _then(AlarmRingingState(
 entity: null == entity ? _self.entity : entity // ignore: cast_nullable_to_non_nullable
 as AlarmStateEntity,snoozeRemainingSeconds: null == snoozeRemainingSeconds ? _self.snoozeRemainingSeconds : snoozeRemainingSeconds // ignore: cast_nullable_to_non_nullable
 as int,emergencyHoldElapsedSeconds: null == emergencyHoldElapsedSeconds ? _self.emergencyHoldElapsedSeconds : emergencyHoldElapsedSeconds // ignore: cast_nullable_to_non_nullable
 as int,isEmergencyMuted: null == isEmergencyMuted ? _self.isEmergencyMuted : isEmergencyMuted // ignore: cast_nullable_to_non_nullable
 as bool,emergencyReleasedEarly: null == emergencyReleasedEarly ? _self.emergencyReleasedEarly : emergencyReleasedEarly // ignore: cast_nullable_to_non_nullable
+as bool,canSnooze: null == canSnooze ? _self.canSnooze : canSnooze // ignore: cast_nullable_to_non_nullable
+as bool,isDismissed: null == isDismissed ? _self.isDismissed : isDismissed // ignore: cast_nullable_to_non_nullable
 as bool,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
 as Failure?,
   ));
@@ -182,10 +185,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AlarmStateEntity entity,  int snoozeRemainingSeconds,  int emergencyHoldElapsedSeconds,  bool isEmergencyMuted,  bool emergencyReleasedEarly,  Failure? failure)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AlarmStateEntity entity,  int snoozeRemainingSeconds,  int emergencyHoldElapsedSeconds,  bool isEmergencyMuted,  bool emergencyReleasedEarly,  bool canSnooze,  bool isDismissed,  Failure? failure)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AlarmRingingState() when $default != null:
-return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldElapsedSeconds,_that.isEmergencyMuted,_that.emergencyReleasedEarly,_that.failure);case _:
+return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldElapsedSeconds,_that.isEmergencyMuted,_that.emergencyReleasedEarly,_that.canSnooze,_that.isDismissed,_that.failure);case _:
   return orElse();
 
 }
@@ -203,10 +206,10 @@ return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldEla
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AlarmStateEntity entity,  int snoozeRemainingSeconds,  int emergencyHoldElapsedSeconds,  bool isEmergencyMuted,  bool emergencyReleasedEarly,  Failure? failure)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AlarmStateEntity entity,  int snoozeRemainingSeconds,  int emergencyHoldElapsedSeconds,  bool isEmergencyMuted,  bool emergencyReleasedEarly,  bool canSnooze,  bool isDismissed,  Failure? failure)  $default,) {final _that = this;
 switch (_that) {
 case _AlarmRingingState():
-return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldElapsedSeconds,_that.isEmergencyMuted,_that.emergencyReleasedEarly,_that.failure);case _:
+return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldElapsedSeconds,_that.isEmergencyMuted,_that.emergencyReleasedEarly,_that.canSnooze,_that.isDismissed,_that.failure);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -223,10 +226,10 @@ return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldEla
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AlarmStateEntity entity,  int snoozeRemainingSeconds,  int emergencyHoldElapsedSeconds,  bool isEmergencyMuted,  bool emergencyReleasedEarly,  Failure? failure)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AlarmStateEntity entity,  int snoozeRemainingSeconds,  int emergencyHoldElapsedSeconds,  bool isEmergencyMuted,  bool emergencyReleasedEarly,  bool canSnooze,  bool isDismissed,  Failure? failure)?  $default,) {final _that = this;
 switch (_that) {
 case _AlarmRingingState() when $default != null:
-return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldElapsedSeconds,_that.isEmergencyMuted,_that.emergencyReleasedEarly,_that.failure);case _:
+return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldElapsedSeconds,_that.isEmergencyMuted,_that.emergencyReleasedEarly,_that.canSnooze,_that.isDismissed,_that.failure);case _:
   return null;
 
 }
@@ -238,7 +241,7 @@ return $default(_that.entity,_that.snoozeRemainingSeconds,_that.emergencyHoldEla
 
 
 class _AlarmRingingState implements AlarmRingingState {
-  const _AlarmRingingState({required this.entity, this.snoozeRemainingSeconds = 0, this.emergencyHoldElapsedSeconds = 0, this.isEmergencyMuted = false, this.emergencyReleasedEarly = false, this.failure});
+  const _AlarmRingingState({required this.entity, this.snoozeRemainingSeconds = 0, this.emergencyHoldElapsedSeconds = 0, this.isEmergencyMuted = false, this.emergencyReleasedEarly = false, this.canSnooze = true, this.isDismissed = false, this.failure});
   
 
 @override final  AlarmStateEntity entity;
@@ -246,6 +249,9 @@ class _AlarmRingingState implements AlarmRingingState {
 @override@JsonKey() final  int emergencyHoldElapsedSeconds;
 @override@JsonKey() final  bool isEmergencyMuted;
 @override@JsonKey() final  bool emergencyReleasedEarly;
+@override@JsonKey() final  bool canSnooze;
+/// A medium or light ring was answered without finishing the alarm here.
+@override@JsonKey() final  bool isDismissed;
 @override final  Failure? failure;
 
 /// Create a copy of AlarmRingingState
@@ -258,18 +264,18 @@ _$AlarmRingingStateCopyWith<_AlarmRingingState> get copyWith => __$AlarmRingingS
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AlarmRingingState&&(identical(other.entity, entity) || other.entity == entity)&&(identical(other.snoozeRemainingSeconds, snoozeRemainingSeconds) || other.snoozeRemainingSeconds == snoozeRemainingSeconds)&&(identical(other.emergencyHoldElapsedSeconds, emergencyHoldElapsedSeconds) || other.emergencyHoldElapsedSeconds == emergencyHoldElapsedSeconds)&&(identical(other.isEmergencyMuted, isEmergencyMuted) || other.isEmergencyMuted == isEmergencyMuted)&&(identical(other.emergencyReleasedEarly, emergencyReleasedEarly) || other.emergencyReleasedEarly == emergencyReleasedEarly)&&(identical(other.failure, failure) || other.failure == failure));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AlarmRingingState&&(identical(other.entity, entity) || other.entity == entity)&&(identical(other.snoozeRemainingSeconds, snoozeRemainingSeconds) || other.snoozeRemainingSeconds == snoozeRemainingSeconds)&&(identical(other.emergencyHoldElapsedSeconds, emergencyHoldElapsedSeconds) || other.emergencyHoldElapsedSeconds == emergencyHoldElapsedSeconds)&&(identical(other.isEmergencyMuted, isEmergencyMuted) || other.isEmergencyMuted == isEmergencyMuted)&&(identical(other.emergencyReleasedEarly, emergencyReleasedEarly) || other.emergencyReleasedEarly == emergencyReleasedEarly)&&(identical(other.canSnooze, canSnooze) || other.canSnooze == canSnooze)&&(identical(other.isDismissed, isDismissed) || other.isDismissed == isDismissed)&&(identical(other.failure, failure) || other.failure == failure));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,entity,snoozeRemainingSeconds,emergencyHoldElapsedSeconds,isEmergencyMuted,emergencyReleasedEarly,failure);
+    return Object.hash(runtimeType,entity,snoozeRemainingSeconds,emergencyHoldElapsedSeconds,isEmergencyMuted,emergencyReleasedEarly,canSnooze,isDismissed,failure);
 }
 
 @override
 String toString() {
-    return 'AlarmRingingState(entity: $entity, snoozeRemainingSeconds: $snoozeRemainingSeconds, emergencyHoldElapsedSeconds: $emergencyHoldElapsedSeconds, isEmergencyMuted: $isEmergencyMuted, emergencyReleasedEarly: $emergencyReleasedEarly, failure: $failure)';
+    return 'AlarmRingingState(entity: $entity, snoozeRemainingSeconds: $snoozeRemainingSeconds, emergencyHoldElapsedSeconds: $emergencyHoldElapsedSeconds, isEmergencyMuted: $isEmergencyMuted, emergencyReleasedEarly: $emergencyReleasedEarly, canSnooze: $canSnooze, isDismissed: $isDismissed, failure: $failure)';
 }
 
 
@@ -280,7 +286,7 @@ abstract mixin class _$AlarmRingingStateCopyWith<$Res> implements $AlarmRingingS
   factory _$AlarmRingingStateCopyWith(_AlarmRingingState value, $Res Function(_AlarmRingingState) _then) = __$AlarmRingingStateCopyWithImpl;
 @override @useResult
 $Res call({
- AlarmStateEntity entity, int snoozeRemainingSeconds, int emergencyHoldElapsedSeconds, bool isEmergencyMuted, bool emergencyReleasedEarly, Failure? failure
+ AlarmStateEntity entity, int snoozeRemainingSeconds, int emergencyHoldElapsedSeconds, bool isEmergencyMuted, bool emergencyReleasedEarly, bool canSnooze, bool isDismissed, Failure? failure
 });
 
 
@@ -297,13 +303,15 @@ class __$AlarmRingingStateCopyWithImpl<$Res>
 
 /// Create a copy of AlarmRingingState
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? entity = null,Object? snoozeRemainingSeconds = null,Object? emergencyHoldElapsedSeconds = null,Object? isEmergencyMuted = null,Object? emergencyReleasedEarly = null,Object? failure = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? entity = null,Object? snoozeRemainingSeconds = null,Object? emergencyHoldElapsedSeconds = null,Object? isEmergencyMuted = null,Object? emergencyReleasedEarly = null,Object? canSnooze = null,Object? isDismissed = null,Object? failure = freezed,}) {
   return _then(_AlarmRingingState(
 entity: null == entity ? _self.entity : entity // ignore: cast_nullable_to_non_nullable
 as AlarmStateEntity,snoozeRemainingSeconds: null == snoozeRemainingSeconds ? _self.snoozeRemainingSeconds : snoozeRemainingSeconds // ignore: cast_nullable_to_non_nullable
 as int,emergencyHoldElapsedSeconds: null == emergencyHoldElapsedSeconds ? _self.emergencyHoldElapsedSeconds : emergencyHoldElapsedSeconds // ignore: cast_nullable_to_non_nullable
 as int,isEmergencyMuted: null == isEmergencyMuted ? _self.isEmergencyMuted : isEmergencyMuted // ignore: cast_nullable_to_non_nullable
 as bool,emergencyReleasedEarly: null == emergencyReleasedEarly ? _self.emergencyReleasedEarly : emergencyReleasedEarly // ignore: cast_nullable_to_non_nullable
+as bool,canSnooze: null == canSnooze ? _self.canSnooze : canSnooze // ignore: cast_nullable_to_non_nullable
+as bool,isDismissed: null == isDismissed ? _self.isDismissed : isDismissed // ignore: cast_nullable_to_non_nullable
 as bool,failure: freezed == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
 as Failure?,
   ));

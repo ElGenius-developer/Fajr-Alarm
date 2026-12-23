@@ -149,7 +149,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        if (AlarmForegroundService.isRinging && isVolumeHardwareKey(keyCode)) {
+        if (AlarmForegroundService.isRinging &&
+            Strictness.isStrict(AlarmForegroundService.currentStrictness) &&
+            isVolumeHardwareKey(keyCode)
+        ) {
             if (!AlarmForegroundService.isMuted) {
                 AlarmForegroundService.enforceMaxAlarmStreamVolume(applicationContext)
             }

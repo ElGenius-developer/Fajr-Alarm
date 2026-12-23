@@ -55,6 +55,51 @@ object LegacyMigration {
 
 /** Unreadable entries are skipped one by one; a corrupt array yields an empty list, never a crash. */
 object AlarmStateCodec {
+    fun encodeSessions(sessions: List<RingSession>): String = JSONArray().also { array ->
+        sessions.forEach {
+            array.put(
+                JSONObject()
+                    .put("prayer", it.prayer)
+                    .put("scheduledAt", it.scheduledAtEpochMillis)
+                    .put("strictness", it.strictness)
+                    .put("ringsUsed", it.ringsUsed)
+                    .put("ringStartedAt", it.ringStartedAtEpochMillis)
+                    .put("followUpAt", it.followUpAtEpochMillis)
+                    .put("followUpRings", it.followUpRings)
+                    .put("inChallenge", it.inChallenge),
+            )
+        }
+    }.toString()
+
+    fun decodeSessions(json: String?): List<RingSession> = decode(json) {
+        RingSession(
+            prayer = it.getString("prayer"),
+            scheduledAtEpochMillis = it.getLong("scheduledAt"),
+            strictness = it.getString("strictness"),
+            ringsUsed = it.getInt("ringsUsed"),
+            ringStartedAtEpochMillis = it.getLong("ringStartedAt"),
+            followUpAtEpochMillis = it.getLong("followUpAt"),
+            followUpRings = it.getBoolean("followUpRings"),
+            inChallenge = it.optBoolean("inChallenge"),
+        )
+    }
+
+    fun encodeFinished(records: List<FinishedRecord>): String = JSONArray().also { array ->
+        records.forEach {
+            array.put(
+                JSONObject()
+                    .put("prayer", it.prayer)
+                    .put("scheduledAt", it.scheduledAtEpochMillis)
+                    .put("outcome", it.outcome)
+                    .put("at", it.atEpochMillis),
+            )
+        }
+    }.toString()
+
+    fun decodeFinished(json: String?): List<FinishedRecord> = decode(json) {
+        FinishedRecord(it.getString("prayer"), it.getLong("scheduledAt"), it.getString("outcome"), it.getLong("at"))
+    }
+
     fun encodeOccurrences(items: List<Occurrence>): String =
         JSONArray(items.map(::occurrenceToJson)).toString()
 

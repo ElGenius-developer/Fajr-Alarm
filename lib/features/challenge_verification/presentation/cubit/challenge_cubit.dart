@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_challenge.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_mode.dart';
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/challenge_verification_result.dart';
@@ -325,6 +326,34 @@ class ChallengeCubit extends Cubit<ChallengeState> {
         failure: null,
       ),
     );
+  }
+
+  /// Opens the challenge the alarm is configured with. A barcode that was never
+  /// registered falls back to math, except that with [photoIsPrimary] (Fajr,
+  /// whose math is only a backup) it stays on the photo.
+  Future<void> startWith(
+    AlarmChallenge challenge, {
+    bool photoIsPrimary = false,
+  }) async {
+    switch (challenge) {
+      case AlarmChallenge.photo:
+        return;
+      case AlarmChallenge.math:
+        switchToStandingMath();
+      case AlarmChallenge.barcode:
+        final Either<Failure, ChallengeMode> resolved =
+            await _resolveOfflineFallback(
+              isCameraAvailable: state.isCameraAvailable,
+            );
+        final ChallengeMode mode = resolved.getOrElse(
+          (_) => ChallengeMode.standingMath,
+        );
+        if (mode == ChallengeMode.standingMath) {
+          if (!photoIsPrimary) switchToStandingMath();
+        } else {
+          _safeEmit(state.copyWith(mode: mode));
+        }
+    }
   }
 
   /// Marks the camera as unavailable and switches directly to the offline fallback.

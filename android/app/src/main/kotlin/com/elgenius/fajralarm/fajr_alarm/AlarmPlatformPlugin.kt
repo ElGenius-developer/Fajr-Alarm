@@ -39,6 +39,21 @@ class AlarmPlatformPlugin(
                 result.success(null)
             }
             "startRinging" -> handleStartRinging(call, result)
+            "snoozeAlarm" -> handleSessionCommand(call, result, RingSessionPolicy::snooze)
+            "stopRing" -> handleSessionCommand(call, result) { session, _ -> RingSessionPolicy.stop(session) }
+            "holdForChallenge" -> handleSessionCommand(call, result, RingSessionPolicy::hold)
+            "leaveChallenge" -> handleSessionCommand(call, result, RingSessionPolicy::leave)
+            "getActiveAlarm" -> result.success(activeAlarm(call.argument<String>("prayer")))
+            "takeFinishedAlarms" -> result.success(
+                RingSessions.takeFinished(appContext, System.currentTimeMillis()).map {
+                    mapOf(
+                        "prayer" to it.prayer,
+                        "scheduledAtEpochMillis" to it.scheduledAtEpochMillis,
+                        "outcome" to it.outcome,
+                        "atEpochMillis" to it.atEpochMillis,
+                    )
+                },
+            )
             "stopRinging" -> {
                 stopAlarmService()
                 result.success(null)
@@ -169,6 +184,43 @@ class AlarmPlatformPlugin(
         }
         result.success(null)
     }
+
+    private fun handleSessionCommand(
+        call: MethodCall,
+        result: MethodChannel.Result,
+        step: (RingSession, Long) -> SessionStep,
+    ) {
+        val prayer = call.argument<String>("prayer")
+        val scheduledAt = call.argument<Number>("scheduledAtEpochMillis")?.toLong()
+        if (prayer == null || scheduledAt == null) {
+            result.error("INVALID_ARGS", "prayer and scheduledAtEpochMillis are required", null)
+            return
+        }
+        val now = System.currentTimeMillis()
+        val applied = try {
+            RingSessions.apply(appContext, prayer, scheduledAt, now) { step(it, now) }
+        } catch (se: SecurityException) {
+            result.error("PERMISSION_DENIED", se.message, null)
+            return
+        }
+        // Leaving the challenge starts nothing and must not cut a newer ring off.
+        if (applied && call.method != "leaveChallenge") {
+            AlarmForegroundService.silence(appContext, Occurrence(prayer, scheduledAt, Strictness.LIGHT))
+        }
+        // An answered ring must not be offered to the app again.
+        if (call.method == "snoozeAlarm" || call.method == "stopRing") {
+            PendingTriggers.queue.removeEnded(prayer, isDryRun = false)
+        }
+        result.success(null)
+    }
+
+    private fun activeAlarm(prayer: String?): Map<String, Any>? = ActiveAlarmPolicy.active(
+        ringing = if (AlarmForegroundService.isRinging) AlarmForegroundService.currentOccurrence() else null,
+        sessions = AlarmStorage.sessions(appContext),
+        snoozes = AlarmStorage.snoozes(appContext),
+        nowEpochMillis = System.currentTimeMillis(),
+        prayer = prayer,
+    )
 
     private fun handleStartRinging(call: MethodCall, result: MethodChannel.Result) {
         val occurrence = Occurrence(

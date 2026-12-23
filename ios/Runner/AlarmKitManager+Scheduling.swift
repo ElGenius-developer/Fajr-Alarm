@@ -181,7 +181,7 @@ extension AlarmKitManager {
     }
   }
 
-  private static var registry: AlarmRegistry {
+  static var registry: AlarmRegistry {
     AlarmRegistry(
       load: AlarmRecordStore.loadRecords,
       append: AlarmRecordStore.append,
@@ -198,6 +198,8 @@ extension AlarmKitManager {
   static func performSync(_ desired: [DesiredAlarm]) async -> Any? {
     let requested = desired.count
     AlarmKitScheduler.cancelLegacyCascade()
+    // Before old records are forgotten: an unanswered alarm is recorded as missed.
+    sweepExpired(now: Date())
     AlarmRecordStore.saveRecords(
       FajrCascadePolicy.liveRecords(AlarmRecordStore.loadRecords(), now: Date())
     )

@@ -3,6 +3,9 @@ import 'dart:async';
 import 'package:fajr_alarm/core/time/monotonic_clock.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_state_entity.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/complete_alarm_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/emergency_override_usecase.dart';
@@ -21,6 +24,8 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
     required this._startRelentlessRingingUseCase,
     required this._emergencyOverrideUseCase,
     required this._completeAlarmUseCase,
+    this._sessions,
+    this._activeAlarms,
     AlarmStateEntity initialEntity = const AlarmStateEntity(
       status: AlarmStatus.idle,
     ),
@@ -28,6 +33,7 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
     on<PreFajrLockEntered>(_onPreFajrLockEntered);
     on<AlarmTriggered>(_onAlarmTriggered);
     on<SnoozeRequested>(_onSnoozeRequested);
+    on<StopRequested>(_onStopRequested);
     on<SnoozeTicked>(_onSnoozeTicked);
     on<RelentlessTicked>(_onRelentlessTicked);
     on<ChallengeStarted>(_onChallengeStarted);
@@ -51,6 +57,8 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
   final StartRelentlessRingingUseCase _startRelentlessRingingUseCase;
   final EmergencyOverrideUseCase _emergencyOverrideUseCase;
   final CompleteAlarmUseCase _completeAlarmUseCase;
+  final RingSessionRepository? _sessions;
+  final ActiveAlarmRepository? _activeAlarms;
 
   Timer? _initialIgnoreTimer;
   Timer? _snoozeTimer;
@@ -85,6 +93,12 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
     Emitter<AlarmRingingState> emit,
   ) async {
     _cancelAllTimers();
+    // Without the occurrence time there is no session to command, so it rings
+    // as strict does: louder is safer than silent.
+    if (!event.strictness.isStrict && event.scheduledAt != null) {
+      await _showSessionAlarm(event, emit);
+      return;
+    }
     final startResult = await _platformRepository.startRinging(
       isDryRun: event.isDryRun,
       prayer: event.prayer,
@@ -144,10 +158,64 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
     });
   }
 
+  /// Medium and light ring natively: no in-app audio, pinning or timers.
+  Future<void> _showSessionAlarm(
+    AlarmTriggered event,
+    Emitter<AlarmRingingState> emit,
+  ) async {
+    final active = (await _activeAlarms?.read())?.getOrElse((_) => null);
+    if (isClosed) return;
+    emit(
+      AlarmRingingState(
+        entity: state.entity.copyWith(
+          status: AlarmStatus.ringingInitial,
+          scheduledAt: event.scheduledAt,
+          prayer: event.prayer,
+          strictness: event.strictness,
+          isDryRun: event.isDryRun,
+          snoozeUsed: false,
+          relentlessCycleCount: 0,
+        ),
+        canSnooze:
+            active == null || active.prayer != event.prayer || active.canSnooze,
+      ),
+    );
+  }
+
+  Future<void> _onStopRequested(
+    StopRequested event,
+    Emitter<AlarmRingingState> emit,
+  ) async {
+    final DateTime? scheduledAt = state.entity.scheduledAt;
+    if (state.entity.strictness.isStrict || scheduledAt == null) return;
+    final result = await _sessions?.stopRing(
+      prayer: state.entity.prayer,
+      scheduledAt: scheduledAt,
+    );
+    if (isClosed || result == null) return;
+    result.fold(
+      (failure) => emit(state.copyWith(failure: failure)),
+      (_) => emit(state.copyWith(isDismissed: true, failure: null)),
+    );
+  }
+
   Future<void> _onSnoozeRequested(
     SnoozeRequested event,
     Emitter<AlarmRingingState> emit,
   ) async {
+    final DateTime? scheduledAt = state.entity.scheduledAt;
+    if (!state.entity.strictness.isStrict && scheduledAt != null) {
+      final snoozed = await _sessions?.snooze(
+        prayer: state.entity.prayer,
+        scheduledAt: scheduledAt,
+      );
+      if (isClosed || snoozed == null) return;
+      snoozed.fold(
+        (failure) => emit(state.copyWith(failure: failure)),
+        (_) => emit(state.copyWith(isDismissed: true, failure: null)),
+      );
+      return;
+    }
     _initialIgnoreTimer?.cancel();
     final result = await _snoozeAlarmUseCase(state.entity);
     if (isClosed) return;
@@ -264,6 +332,7 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
     ChallengeRejected event,
     Emitter<AlarmRingingState> emit,
   ) async {
+    if (!state.entity.strictness.isStrict) return;
     await _escalateToRelentless(emit);
   }
 

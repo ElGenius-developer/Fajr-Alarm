@@ -16,6 +16,10 @@ enum AlarmKitScheduler {
     isArabicPreferredLanguage() ? "بدء التحدي" : "Open Challenge"
   }
 
+  private static func snoozeButtonTitle() -> String {
+    isArabicPreferredLanguage() ? "غفوة" : "Snooze"
+  }
+
   private static func stopButtonTitle() -> String {
     isArabicPreferredLanguage() ? "إيقاف" : "Stop"
   }
@@ -28,11 +32,21 @@ enum AlarmKitScheduler {
         arabic: isArabicPreferredLanguage()
       )
     )
+    let isLight = record.strictness == "light"
     let challengeButton = AlarmButton(
-      text: LocalizedStringResource(stringLiteral: challengeButtonTitle()),
+      text: LocalizedStringResource(
+        stringLiteral: isLight ? snoozeButtonTitle() : challengeButtonTitle()),
       textColor: .white,
-      systemImageName: "camera.viewfinder"
+      systemImageName: isLight ? "zzz" : "camera.viewfinder"
     )
+    let secondary: any LiveActivityIntent =
+      isLight
+      ? SnoozeRingIntent(prayer: record.prayer, cascadeStart: record.cascadeStart)
+      : OpenFajrChallengeIntent(
+        prayer: record.prayer,
+        strictness: record.strictness,
+        cascadeStart: record.cascadeStart
+      )
     let alert: AlarmPresentation.Alert
     if #available(iOS 26.1, *) {
       alert = AlarmPresentation.Alert(
@@ -69,11 +83,7 @@ enum AlarmKitScheduler {
         strictness: record.strictness,
         cascadeStart: record.cascadeStart
       ),
-      secondaryIntent: OpenFajrChallengeIntent(
-        prayer: record.prayer,
-        strictness: record.strictness,
-        cascadeStart: record.cascadeStart
-      )
+      secondaryIntent: secondary
     )
     _ = try await AlarmManager.shared.schedule(id: record.id, configuration: config)
   }

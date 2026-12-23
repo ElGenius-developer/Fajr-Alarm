@@ -1,8 +1,11 @@
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_occurrence.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../alarm_ringing/support/session_fakes.dart';
 import '../../support/in_memory_fakes.dart';
 
 void main() {
@@ -122,5 +125,24 @@ void main() {
     final result = await useCase(now: DateTime(2026, 11, 15, 8));
 
     expect(result.getOrElse((_) => -1), 0);
+  });
+
+  test('each missed day is also reported to the history once', () async {
+    final outcomes = RecordingOutcomes();
+    final ledger = InMemoryAlarmOccurrenceRepository();
+    await ledger.save(fajrAt(DateTime(2026, 11, 13, 5)));
+    final settle = SettleMissedOccurrencesUseCase(
+      ledger,
+      InMemorySettingsAndStreakRepository(),
+      null,
+      outcomes,
+    );
+
+    await settle(now: DateTime(2026, 11, 15, 8));
+    await settle(now: DateTime(2026, 11, 15, 9));
+
+    expect(outcomes.records, [
+      (Prayer.fajr, DateTime(2026, 11, 13, 5), AlarmOutcome.missed),
+    ]);
   });
 }

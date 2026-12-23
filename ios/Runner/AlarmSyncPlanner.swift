@@ -48,7 +48,8 @@ enum AlarmSyncPlanner {
         kept += 1
       } else {
         toAdd.append(alarm)
-        replacedIds.append(contentsOf: existing.filter { $0.strictness != alarm.strictness }.map(\.id))
+        replacedIds.append(
+          contentsOf: existing.filter { !belongs($0, to: alarm.strictness) }.map(\.id))
       }
     }
 
@@ -72,11 +73,22 @@ enum AlarmSyncPlanner {
     guard let first = records.first, records.allSatisfy({ $0.strictness == strictness }) else {
       return false
     }
-    let expected = Set(FajrCascadePolicy.cascadeOffsetsSeconds.map { Int(($0 * 1000).rounded()) })
+    let expected = Set(
+      RingSessionPolicy.offsets(for: strictness).map { Int(($0 * 1000).rounded()) })
     let present = Set(
       records.map { Int(($0.fireAt.timeIntervalSince(first.cascadeStart) * 1000).rounded()) }
     )
-    return expected.isSubset(of: present)
+    // A medium or light occurrence armed with more rings (registered before
+    // strictness levels) must lose the extra ones.
+    return RingSessionPolicy.isStrict(strictness)
+      ? expected.isSubset(of: present) : expected == present
+  }
+
+  private static func belongs(_ record: FajrAlarmRecord, to strictness: String) -> Bool {
+    guard record.strictness == strictness else { return false }
+    if RingSessionPolicy.isStrict(strictness) { return true }
+    let offset = record.fireAt.timeIntervalSince(record.cascadeStart)
+    return RingSessionPolicy.offsets(for: strictness).contains { abs($0 - offset) < 0.001 }
   }
 
   private static func latestPerOccurrence(_ desired: [DesiredAlarm]) -> [DesiredAlarm] {

@@ -39,6 +39,7 @@ object AlarmScheduler {
                         registerSnooze(context, snooze, snooze.dueAtEpochMillis)
                     }
                 }
+            RingSessions.rearm(context, nowEpochMillis)
             outcome
         }
 
@@ -72,6 +73,7 @@ object AlarmScheduler {
      */
     fun markStarted(context: Context, occurrence: Occurrence, nowEpochMillis: Long) {
         synchronized(AlarmStorage.lock) {
+            RingSessions.sweepUnanswered(context, nowEpochMillis)
             AlarmStorage.updateScheduled(context) { current -> current.filter { it.key != occurrence.key } }
             AlarmStorage.updateStarted(context, nowEpochMillis) { current ->
                 current.filter { it.key != occurrence.key } + occurrence
@@ -96,6 +98,7 @@ object AlarmScheduler {
                 current.filter { !(it.prayer == prayer && it.isDryRun == isDryRun) }
             }
             PendingTriggers.queue.removeEnded(prayer, isDryRun)
+            if (!isDryRun) RingSessions.end(context, prayer)
             if (scheduledAtEpochMillis != null) {
                 val key = OccurrenceKey(prayer, scheduledAtEpochMillis, isDryRun)
                 AlarmStorage.scheduled(context).filter { it.key == key }.forEach { cancelTrigger(context, it) }
@@ -109,6 +112,7 @@ object AlarmScheduler {
             AlarmStorage.scheduled(context).forEach { cancelTrigger(context, it) }
             AlarmStorage.snoozes(context).forEach { cancelSnooze(context, it) }
             cancelLegacyPendingIntents(context)
+            RingSessions.clearAll(context)
             AlarmStorage.clearAll(context)
             PendingTriggers.queue.clear()
         }
@@ -118,12 +122,15 @@ object AlarmScheduler {
     fun restoreAll(context: Context, fromBoot: Boolean, nowEpochMillis: Long) {
         synchronized(AlarmStorage.lock) {
             migrateLegacy(context, fromBoot, nowEpochMillis)
+            val sounding = AlarmForegroundService.currentOccurrence().key
+                .takeIf { AlarmForegroundService.isRinging }
 
             val ringing = if (fromBoot) {
                 BootRestorePolicy.resumable(
                     AlarmStorage.started(context),
                     AlarmStorage.snoozes(context),
                     nowEpochMillis,
+                    sounding,
                 )
             } else {
                 emptyList()
@@ -138,17 +145,27 @@ object AlarmScheduler {
             decision.drop.forEach { cancelTrigger(context, it) }
             AlarmStorage.updateScheduled(context) { current -> current.filter { it.key !in dropped } }
 
-            restoreSnoozes(context, fromBoot, nowEpochMillis)
+            restoreSnoozes(context, fromBoot, nowEpochMillis, sounding)
+            if (fromBoot) {
+                guarded("restore ring sessions") { RingSessions.restoreAfterBoot(context, nowEpochMillis, sounding) }
+            } else {
+                guarded("rearm ring sessions") { RingSessions.rearm(context, nowEpochMillis) }
+            }
         }
     }
 
-    private fun restoreSnoozes(context: Context, fromBoot: Boolean, nowEpochMillis: Long) {
+    private fun restoreSnoozes(
+        context: Context,
+        fromBoot: Boolean,
+        nowEpochMillis: Long,
+        sounding: OccurrenceKey?,
+    ) {
         val all = AlarmStorage.snoozes(context)
         val active = all.filter { it.isSessionActive(nowEpochMillis) }
         AlarmStorage.updateSnoozes(context) { active }
         for (snooze in active) {
             val overdue = snooze.dueAtEpochMillis <= nowEpochMillis
-            if (overdue && !fromBoot) continue
+            if (overdue && (!fromBoot || snooze.occurrenceKey == sounding)) continue
             val triggerAt = if (overdue) nowEpochMillis + BootRestorePolicy.OVERDUE_RING_DELAY_MS else snooze.dueAtEpochMillis
             guarded("restore snooze ${snooze.occurrenceKey}") { registerSnooze(context, snooze, triggerAt) }
         }
@@ -193,17 +210,32 @@ object AlarmScheduler {
         register(context, uri, occurrence, triggerAtEpochMillis)
     }
 
+    fun registerFollowUp(context: Context, occurrence: Occurrence, triggerAtEpochMillis: Long) {
+        register(context, OccurrenceIdentity.followUpUri(occurrence.key), occurrence, triggerAtEpochMillis) {
+            putExtra(AlarmExtras.FOLLOW_UP, true)
+        }
+    }
+
+    fun cancelFollowUp(context: Context, occurrence: Occurrence) =
+        cancelByUri(context, OccurrenceIdentity.followUpUri(occurrence.key))
+
     private fun registerSnooze(context: Context, snooze: SnoozeRecord, triggerAtEpochMillis: Long) {
         val occurrence = Occurrence(snooze.prayer, snooze.occurrenceAtEpochMillis, snooze.strictness, snooze.isDryRun)
         register(context, OccurrenceIdentity.snoozeUri(snooze.occurrenceKey), occurrence, triggerAtEpochMillis)
     }
 
-    private fun register(context: Context, uri: String, occurrence: Occurrence, triggerAtEpochMillis: Long) {
+    private fun register(
+        context: Context,
+        uri: String,
+        occurrence: Occurrence,
+        triggerAtEpochMillis: Long,
+        configure: Intent.() -> Unit = {},
+    ) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val triggerPendingIntent = PendingIntent.getBroadcast(
             context,
             OccurrenceIdentity.requestCode(uri),
-            triggerIntent(context, uri).putOccurrence(occurrence),
+            triggerIntent(context, uri).putOccurrence(occurrence).apply(configure),
             PENDING_FLAGS,
         )
         val showPendingIntent = PendingIntent.getActivity(

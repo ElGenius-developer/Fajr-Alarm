@@ -13,6 +13,9 @@ object AlarmExtras {
 
     /** Set when Dart itself asks for ringing, so that alarm is not queued back to Dart. */
     const val FROM_APP = "extra_from_app"
+
+    /** Set on a session's follow-up alarm. */
+    const val FOLLOW_UP = "extra_follow_up"
 }
 
 data class OccurrenceKey(
@@ -63,6 +66,9 @@ object OccurrenceIdentity {
 
     fun triggerUri(key: OccurrenceKey): String =
         "fajralarm://alarm/${dryRunSegment(key)}${key.prayer}/${key.scheduledAtEpochMillis}"
+
+    fun followUpUri(key: OccurrenceKey): String =
+        "fajralarm://ring/${key.prayer}/${key.scheduledAtEpochMillis}"
 
     fun snoozeUri(key: OccurrenceKey): String =
         "fajralarm://snooze/${dryRunSegment(key)}${key.prayer}/${key.scheduledAtEpochMillis}"

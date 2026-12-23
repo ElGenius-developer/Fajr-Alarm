@@ -99,8 +99,9 @@ final class AlarmKitManager {
       enqueueTrigger(forAlertingAlarm: alarm.id)
     }
     if UIApplication.shared.applicationState == .active {
-      for alarm in newlyAlerting {
-        try? AlarmManager.shared.stop(id: alarm.id)
+      // Medium and light ring as system alarms; only strict rings in the app.
+      for alarm in newlyAlerting where isStrictAlarm(alarm.id) {
+        silenceStrictAlarm(alarm.id)
       }
       deliverPendingTriggerIfActive()
     }
@@ -117,8 +118,24 @@ final class AlarmKitManager {
         enqueueTrigger(forAlertingAlarm: alarm.id)
       }
       handledAlertingAlarmIds.insert(alarm.id)
-      try? AlarmManager.shared.stop(id: alarm.id)
+      if isStrictAlarm(alarm.id) {
+        silenceStrictAlarm(alarm.id)
+      }
     }
+  }
+
+  @available(iOS 26.0, *)
+  @MainActor
+  private func silenceStrictAlarm(_ id: UUID) {
+    try? AlarmManager.shared.stop(id: id)
+    Task { @MainActor in await Self.armBackupRing(for: id) }
+  }
+
+  private func isStrictAlarm(_ id: UUID) -> Bool {
+    guard let record = AlarmRecordStore.loadRecords().first(where: { $0.id == id }) else {
+      return true
+    }
+    return RingSessionPolicy.isStrict(record.strictness)
   }
 
   @available(iOS 26.0, *)
@@ -149,7 +166,11 @@ final class AlarmKitManager {
   private func takePendingTrigger() -> PendingTrigger? {
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      MainActor.assumeIsolated { stopCurrentlyAlertingAlarms() }
+      MainActor.assumeIsolated {
+        stopCurrentlyAlertingAlarms()
+        // A trigger of an alarm that already finished must not be handed out.
+        Self.sweepExpired(now: Date())
+      }
     }
     #endif
     guard let trigger = PendingTriggerQueue.shared.dequeue() else {
@@ -203,6 +224,19 @@ final class AlarmKitManager {
 
     case "cancelAllAlarms":
       handleCancelAllAlarms(result: result)
+
+    case "snoozeAlarm", "stopRing", "holdForChallenge", "leaveChallenge":
+      guard let command = RingCommand(rawValue: call.method) else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      handleRingCommand(command, arguments: call.arguments, result: result)
+
+    case "getActiveAlarm":
+      result(activeAlarm(prayer: (call.arguments as? [String: Any])?["prayer"] as? String))
+
+    case "takeFinishedAlarms":
+      MainActor.assumeIsolated { result(takeFinishedAlarms()) }
 
     case "startRinging":
       startForegroundAudio()
