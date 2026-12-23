@@ -149,12 +149,6 @@ abstract class AppLocalizations {
   /// **'An unexpected error occurred. Please try again.'**
   String get commonErrorGeneric;
 
-  /// No description provided for @navSchedule.
-  ///
-  /// In en, this message translates to:
-  /// **'Schedule'**
-  String get navSchedule;
-
   /// No description provided for @navSettings.
   ///
   /// In en, this message translates to:
@@ -179,89 +173,11 @@ abstract class AppLocalizations {
   /// **'Setup'**
   String get navOnboarding;
 
-  /// No description provided for @scheduleTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Fajr Schedule'**
-  String get scheduleTitle;
-
-  /// No description provided for @scheduleNextAlarmLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Next Fajr Alarm'**
-  String get scheduleNextAlarmLabel;
-
-  /// No description provided for @scheduleAlarmDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Alarm is disabled'**
-  String get scheduleAlarmDisabled;
-
-  /// No description provided for @scheduleTodayFajrLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Today\'s Fajr Adhan'**
-  String get scheduleTodayFajrLabel;
-
   /// No description provided for @scheduleSunriseLabel.
   ///
   /// In en, this message translates to:
   /// **'Sunrise'**
   String get scheduleSunriseLabel;
-
-  /// No description provided for @scheduleLockWindowActiveBanner.
-  ///
-  /// In en, this message translates to:
-  /// **'Pre-Fajr Lock Window active: alarm changes are locked until the challenge is completed.'**
-  String get scheduleLockWindowActiveBanner;
-
-  /// No description provided for @scheduleModeRelative.
-  ///
-  /// In en, this message translates to:
-  /// **'Relative to Adhan'**
-  String get scheduleModeRelative;
-
-  /// No description provided for @scheduleModeManual.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual Fixed Time'**
-  String get scheduleModeManual;
-
-  /// No description provided for @scheduleOffsetBefore.
-  ///
-  /// In en, this message translates to:
-  /// **'Before Adhan'**
-  String get scheduleOffsetBefore;
-
-  /// No description provided for @scheduleOffsetAt.
-  ///
-  /// In en, this message translates to:
-  /// **'At Adhan'**
-  String get scheduleOffsetAt;
-
-  /// No description provided for @scheduleOffsetAfter.
-  ///
-  /// In en, this message translates to:
-  /// **'After Adhan'**
-  String get scheduleOffsetAfter;
-
-  /// No description provided for @scheduleOffsetMinutesLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'{minutes} min'**
-  String scheduleOffsetMinutesLabel(int minutes);
-
-  /// No description provided for @scheduleLocationLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Location'**
-  String get scheduleLocationLabel;
-
-  /// No description provided for @scheduleCalculationMethodLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Calculation Method'**
-  String get scheduleCalculationMethodLabel;
 
   /// No description provided for @schedule30DayTitle.
   ///
@@ -275,29 +191,11 @@ abstract class AppLocalizations {
   /// **'Recalculate 30-Day Schedule'**
   String get scheduleRecalculateButton;
 
-  /// No description provided for @scheduleEnableSwitchLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Enable Fajr Alarm'**
-  String get scheduleEnableSwitchLabel;
-
-  /// No description provided for @scheduleManualTimeLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Manual Alarm Time'**
-  String get scheduleManualTimeLabel;
-
   /// No description provided for @scheduleEmptyState.
   ///
   /// In en, this message translates to:
   /// **'No cached prayer schedule found. Tap recalculate to generate 30 days offline.'**
   String get scheduleEmptyState;
-
-  /// No description provided for @scheduleErrorLockWindow.
-  ///
-  /// In en, this message translates to:
-  /// **'Cannot modify alarm during Pre-Fajr Lock Window (T - 30m).'**
-  String get scheduleErrorLockWindow;
 
   /// No description provided for @settingsTitle.
   ///
@@ -404,7 +302,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVacationSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pause Fajr alarms with Streak Freeze for a fixed number of days.'**
+  /// **'Pause all prayer alarms for a set number of days, with Streak Freeze.'**
   String get settingsVacationSubtitle;
 
   /// No description provided for @settingsVacationDurationLabel.
@@ -476,7 +374,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLockWindowNotice.
   ///
   /// In en, this message translates to:
-  /// **'Pre-Fajr Lock Window active (T - 30m): alarm, quota, and vacation changes are locked.'**
+  /// **'Pre-Fajr Lock Window active (T - 30m): Fajr alarm, quota, and vacation changes are locked.'**
   String get settingsLockWindowNotice;
 
   /// No description provided for @settingsErrorLockWindow.
@@ -1121,12 +1019,6 @@ abstract class AppLocalizations {
   /// **'Crisp monochrome & vermilion'**
   String get appearanceDesignEditorialDesc;
 
-  /// No description provided for @scheduleLocationMethodLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'City & Method'**
-  String get scheduleLocationMethodLabel;
-
   /// No description provided for @scheduleSelectCityTitle.
   ///
   /// In en, this message translates to:
@@ -1367,12 +1259,6 @@ abstract class AppLocalizations {
   /// **'Update Gemini API Key'**
   String get settingsApiKeyUpdateButton;
 
-  /// No description provided for @settingsAlarmAndLocationTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Alarm Timing, Location & Method'**
-  String get settingsAlarmAndLocationTitle;
-
   /// No description provided for @settingsEditLocationMethodButton.
   ///
   /// In en, this message translates to:
@@ -1394,7 +1280,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAlarmAndLocationSavedMessage.
   ///
   /// In en, this message translates to:
-  /// **'Alarm and location settings saved.'**
+  /// **'Location settings saved.'**
   String get settingsAlarmAndLocationSavedMessage;
 
   /// No description provided for @onboardingPermNotificationsTitle.
@@ -1558,6 +1444,438 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lit areas: {value}% (minimum {minimum}%)'**
   String lightCheckLitShareValue(String value, String minimum);
+
+  /// No description provided for @homeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer alarms'**
+  String get homeTitle;
+
+  /// No description provided for @prayerFajr.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr'**
+  String get prayerFajr;
+
+  /// No description provided for @prayerDhuhr.
+  ///
+  /// In en, this message translates to:
+  /// **'Dhuhr'**
+  String get prayerDhuhr;
+
+  /// No description provided for @prayerAsr.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr'**
+  String get prayerAsr;
+
+  /// No description provided for @prayerMaghrib.
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib'**
+  String get prayerMaghrib;
+
+  /// No description provided for @prayerIsha.
+  ///
+  /// In en, this message translates to:
+  /// **'Isha'**
+  String get prayerIsha;
+
+  /// No description provided for @prayerJumuah.
+  ///
+  /// In en, this message translates to:
+  /// **'Jumuah'**
+  String get prayerJumuah;
+
+  /// No description provided for @prayerPair.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} and {second}'**
+  String prayerPair(String first, String second);
+
+  /// No description provided for @alarmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} alarm'**
+  String alarmTitle(String prayer);
+
+  /// No description provided for @alarmSwitchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on {prayer} alarm'**
+  String alarmSwitchLabel(String prayer);
+
+  /// No description provided for @strictnessLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get strictnessLight;
+
+  /// No description provided for @strictnessMedium.
+  ///
+  /// In en, this message translates to:
+  /// **'Medium'**
+  String get strictnessMedium;
+
+  /// No description provided for @strictnessStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'Strict'**
+  String get strictnessStrict;
+
+  /// No description provided for @strictnessLightHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A normal stop button and unlimited snooze'**
+  String get strictnessLightHint;
+
+  /// No description provided for @strictnessMediumHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Three rings at most; the challenge ends it'**
+  String get strictnessMediumHint;
+
+  /// No description provided for @strictnessStrictHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keeps ringing until you complete the challenge'**
+  String get strictnessStrictHint;
+
+  /// No description provided for @ruleAtAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'At the adhan'**
+  String get ruleAtAdhan;
+
+  /// No description provided for @ruleBeforeAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute before the adhan} other{{minutes} min before the adhan}}'**
+  String ruleBeforeAdhan(int minutes);
+
+  /// No description provided for @ruleAfterAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute after the adhan} other{{minutes} min after the adhan}}'**
+  String ruleAfterAdhan(int minutes);
+
+  /// No description provided for @ruleFixed.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed time'**
+  String get ruleFixed;
+
+  /// No description provided for @homeSilentFridays.
+  ///
+  /// In en, this message translates to:
+  /// **'Silent on Fridays'**
+  String get homeSilentFridays;
+
+  /// No description provided for @homeNextAlarm.
+  ///
+  /// In en, this message translates to:
+  /// **'Next alarm'**
+  String get homeNextAlarm;
+
+  /// No description provided for @homeNoAlarmOn.
+  ///
+  /// In en, this message translates to:
+  /// **'No alarm is on'**
+  String get homeNoAlarmOn;
+
+  /// No description provided for @homeFajrLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The Fajr alarm is locked from 30 minutes before it rings until the challenge is done.'**
+  String get homeFajrLocked;
+
+  /// No description provided for @activeAlarmRinging.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} alarm is ringing'**
+  String activeAlarmRinging(String prayer);
+
+  /// No description provided for @activeAlarmSnoozed.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer} alarm is snoozed'**
+  String activeAlarmSnoozed(String prayer);
+
+  /// No description provided for @activeAlarmCountdownHint.
+  ///
+  /// In en, this message translates to:
+  /// **'until the next ring'**
+  String get activeAlarmCountdownHint;
+
+  /// No description provided for @activeAlarmStartChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m up — start the challenge now'**
+  String get activeAlarmStartChallenge;
+
+  /// No description provided for @activeAlarmLightCheckHint.
+  ///
+  /// In en, this message translates to:
+  /// **'While snoozed a light check is enough: point the camera at the lit room.'**
+  String get activeAlarmLightCheckHint;
+
+  /// No description provided for @sheetAdhanAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Adhan {time}'**
+  String sheetAdhanAt(String time);
+
+  /// No description provided for @sheetTimeRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get sheetTimeRow;
+
+  /// No description provided for @sheetStrictnessRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Strictness'**
+  String get sheetStrictnessRow;
+
+  /// No description provided for @sheetChallengeRow.
+  ///
+  /// In en, this message translates to:
+  /// **'Challenge'**
+  String get sheetChallengeRow;
+
+  /// No description provided for @sheetByAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'By the adhan'**
+  String get sheetByAdhan;
+
+  /// No description provided for @sheetOffsetBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before'**
+  String get sheetOffsetBefore;
+
+  /// No description provided for @sheetOffsetAt.
+  ///
+  /// In en, this message translates to:
+  /// **'With it'**
+  String get sheetOffsetAt;
+
+  /// No description provided for @sheetOffsetAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'After'**
+  String get sheetOffsetAfter;
+
+  /// No description provided for @sheetOffsetMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{1 minute} other{{minutes} minutes}}'**
+  String sheetOffsetMinutes(int minutes);
+
+  /// No description provided for @sheetOffsetLess.
+  ///
+  /// In en, this message translates to:
+  /// **'Fewer minutes'**
+  String get sheetOffsetLess;
+
+  /// No description provided for @sheetOffsetMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More minutes'**
+  String get sheetOffsetMore;
+
+  /// No description provided for @sheetAlarmTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Alarm time'**
+  String get sheetAlarmTime;
+
+  /// No description provided for @sheetFajrAlwaysStrict.
+  ///
+  /// In en, this message translates to:
+  /// **'The Fajr alarm is always strict and its level cannot change.'**
+  String get sheetFajrAlwaysStrict;
+
+  /// No description provided for @challengeChoicePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Prayer rug photo'**
+  String get challengeChoicePhoto;
+
+  /// No description provided for @challengeChoicePhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs the internet'**
+  String get challengeChoicePhotoHint;
+
+  /// No description provided for @challengeChoiceBarcode.
+  ///
+  /// In en, this message translates to:
+  /// **'Bathroom barcode'**
+  String get challengeChoiceBarcode;
+
+  /// No description provided for @challengeChoiceBarcodeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Works offline'**
+  String get challengeChoiceBarcodeHint;
+
+  /// No description provided for @challengeChoiceMath.
+  ///
+  /// In en, this message translates to:
+  /// **'Math problems, standing'**
+  String get challengeChoiceMath;
+
+  /// No description provided for @challengeChoiceMathHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Works anywhere'**
+  String get challengeChoiceMathHint;
+
+  /// No description provided for @challengeChoiceNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No challenge'**
+  String get challengeChoiceNone;
+
+  /// No description provided for @sheetLightNoChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'The light level has no challenge; the stop button is enough.'**
+  String get sheetLightNoChallenge;
+
+  /// No description provided for @sheetMathFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'If this challenge cannot be done while ringing, math problems appear automatically.'**
+  String get sheetMathFallback;
+
+  /// No description provided for @sheetStepsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What will happen'**
+  String get sheetStepsTitle;
+
+  /// No description provided for @stepLight.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · The alarm rings; the stop button ends it'**
+  String stepLight(String time);
+
+  /// No description provided for @stepMediumFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · First ring'**
+  String stepMediumFirst(String time);
+
+  /// No description provided for @stepMediumSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Second ring'**
+  String stepMediumSecond(String time);
+
+  /// No description provided for @stepMediumThird.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Third ring, then it counts as missed'**
+  String stepMediumThird(String time);
+
+  /// No description provided for @stepStrictFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · First ring, with one snooze'**
+  String stepStrictFirst(String time);
+
+  /// No description provided for @stepStrictRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} · Rings again every minute'**
+  String stepStrictRepeat(String time);
+
+  /// No description provided for @stepStrictEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops when the challenge is done'**
+  String get stepStrictEnd;
+
+  /// No description provided for @warnAfterPrayerTime.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is after the {prayer} prayer time ends ({end} {time}).'**
+  String warnAfterPrayerTime(String prayer, String end, String time);
+
+  /// No description provided for @warnBeforeAdhan.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is more than an hour before the {prayer} adhan (adhan {time}).'**
+  String warnBeforeAdhan(String prayer, String time);
+
+  /// No description provided for @warnStillRings.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm will still ring; please check the time.'**
+  String get warnStillRings;
+
+  /// No description provided for @warnCloseAlarms.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than 15 minutes from the {prayers} alarm.'**
+  String warnCloseAlarms(String prayers);
+
+  /// No description provided for @windowEndSunrise.
+  ///
+  /// In en, this message translates to:
+  /// **'sunrise'**
+  String get windowEndSunrise;
+
+  /// No description provided for @windowEndAsr.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr adhan'**
+  String get windowEndAsr;
+
+  /// No description provided for @windowEndMaghrib.
+  ///
+  /// In en, this message translates to:
+  /// **'Maghrib adhan'**
+  String get windowEndMaghrib;
+
+  /// No description provided for @windowEndIsha.
+  ///
+  /// In en, this message translates to:
+  /// **'Isha adhan'**
+  String get windowEndIsha;
+
+  /// No description provided for @windowEndFajr.
+  ///
+  /// In en, this message translates to:
+  /// **'Fajr adhan'**
+  String get windowEndFajr;
+
+  /// No description provided for @settingsLocationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Location & Calculation'**
+  String get settingsLocationTitle;
+
+  /// No description provided for @settingsMadhabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Asr time (madhab)'**
+  String get settingsMadhabTitle;
+
+  /// No description provided for @settingsMadhabShafi.
+  ///
+  /// In en, this message translates to:
+  /// **'Majority'**
+  String get settingsMadhabShafi;
+
+  /// No description provided for @settingsMadhabHanafi.
+  ///
+  /// In en, this message translates to:
+  /// **'Hanafi'**
+  String get settingsMadhabHanafi;
 }
 
 class _AppLocalizationsDelegate

@@ -37,9 +37,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get commonErrorGeneric => 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.';
 
   @override
-  String get navSchedule => 'المواقيت';
-
-  @override
   String get navSettings => 'الإعدادات';
 
   @override
@@ -52,49 +49,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navOnboarding => 'الإعداد الأولي';
 
   @override
-  String get scheduleTitle => 'جدول صلاة الفجر';
-
-  @override
-  String get scheduleNextAlarmLabel => 'منبه الفجر القادم';
-
-  @override
-  String get scheduleAlarmDisabled => 'المنبه متوقف';
-
-  @override
-  String get scheduleTodayFajrLabel => 'أذان الفجر اليوم';
-
-  @override
   String get scheduleSunriseLabel => 'الشروق';
-
-  @override
-  String get scheduleLockWindowActiveBanner =>
-      'نافذة القفل قبل الفجر مفعّلة: تعديل المنبه مقفول حتى إتمام التحدي.';
-
-  @override
-  String get scheduleModeRelative => 'نسبي لأذان الفجر';
-
-  @override
-  String get scheduleModeManual => 'وقت يدوي ثابت';
-
-  @override
-  String get scheduleOffsetBefore => 'قبل الأذان';
-
-  @override
-  String get scheduleOffsetAt => 'عند الأذان';
-
-  @override
-  String get scheduleOffsetAfter => 'بعد الأذان';
-
-  @override
-  String scheduleOffsetMinutesLabel(int minutes) {
-    return '$minutes دقيقة';
-  }
-
-  @override
-  String get scheduleLocationLabel => 'الموقع';
-
-  @override
-  String get scheduleCalculationMethodLabel => 'طريقة الحساب';
 
   @override
   String get schedule30DayTitle => 'جدول الـ 30 يوماً القادمة';
@@ -103,18 +58,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get scheduleRecalculateButton => 'إعادة حساب جدول 30 يوماً';
 
   @override
-  String get scheduleEnableSwitchLabel => 'تفعيل منبه الفجر';
-
-  @override
-  String get scheduleManualTimeLabel => 'وقت المنبه اليدوي';
-
-  @override
   String get scheduleEmptyState =>
       'لا يوجد جدول مواقيت محفوظ. اضغط لإعادة الحساب أوفلاين لـ 30 يوماً.';
-
-  @override
-  String get scheduleErrorLockWindow =>
-      'لا يمكن تعديل المنبه خلال نافذة القفل قبل الفجر (30 دقيقة قبل الموعد).';
 
   @override
   String get settingsTitle => 'الإعدادات';
@@ -184,7 +129,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsVacationSubtitle =>
-      'إيقاف منبه الفجر مؤقتاً مع تجميد سلسلة الالتزام لعدد محدد من الأيام.';
+      'إيقاف جميع منبهات الصلاة مؤقتاً مع تجميد سلسلة الالتزام لعدد محدد من الأيام.';
 
   @override
   String get settingsVacationDurationLabel => 'المدة (بالأيام)';
@@ -227,7 +172,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsLockWindowNotice =>
-      'نافذة القفل قبل الفجر مفعّلة (T - 30m): تعديل المنبه والرصيد والإجازة مقفل.';
+      'نافذة القفل قبل الفجر مفعّلة (T - 30m): تعديل منبه الفجر والرصيد والإجازة مقفل.';
 
   @override
   String get settingsErrorLockWindow =>
@@ -596,9 +541,6 @@ class AppLocalizationsAr extends AppLocalizations {
       'تباين حاد وبساطة الساعات الكلاسيكية';
 
   @override
-  String get scheduleLocationMethodLabel => 'المدينة وطريقة الحساب';
-
-  @override
   String get scheduleSelectCityTitle => 'اختر المدينة';
 
   @override
@@ -723,10 +665,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsApiKeyUpdateButton => 'تحديث مفتاح Gemini API';
 
   @override
-  String get settingsAlarmAndLocationTitle =>
-      'وقت المنبه والموقع وطريقة الحساب';
-
-  @override
   String get settingsEditLocationMethodButton =>
       'تعديل المدينة والإحداثيات وطريقة الحساب';
 
@@ -737,8 +675,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsVacationDeactivateButton => 'إنهاء وضع الإجازة الآن';
 
   @override
-  String get settingsAlarmAndLocationSavedMessage =>
-      'تم حفظ إعدادات المنبه والموقع.';
+  String get settingsAlarmAndLocationSavedMessage => 'تم حفظ إعدادات الموقع.';
 
   @override
   String get onboardingPermNotificationsTitle => 'الإشعارات';
@@ -843,4 +780,286 @@ class AppLocalizationsAr extends AppLocalizations {
   String lightCheckLitShareValue(String value, String minimum) {
     return 'الخانات المضاءة: $value٪ (الحد الأدنى $minimum٪)';
   }
+
+  @override
+  String get homeTitle => 'منبهات الصلاة';
+
+  @override
+  String get prayerFajr => 'الفجر';
+
+  @override
+  String get prayerDhuhr => 'الظهر';
+
+  @override
+  String get prayerAsr => 'العصر';
+
+  @override
+  String get prayerMaghrib => 'المغرب';
+
+  @override
+  String get prayerIsha => 'العشاء';
+
+  @override
+  String get prayerJumuah => 'الجمعة';
+
+  @override
+  String prayerPair(String first, String second) {
+    return '$first و$second';
+  }
+
+  @override
+  String alarmTitle(String prayer) {
+    return 'منبه $prayer';
+  }
+
+  @override
+  String alarmSwitchLabel(String prayer) {
+    return 'تشغيل منبه $prayer';
+  }
+
+  @override
+  String get strictnessLight => 'خفيف';
+
+  @override
+  String get strictnessMedium => 'متوسط';
+
+  @override
+  String get strictnessStrict => 'صارم';
+
+  @override
+  String get strictnessLightHint => 'زر إيقاف عادي، وغفوة دون حد';
+
+  @override
+  String get strictnessMediumHint =>
+      'ثلاث رنات على الأكثر، وينتهي بإتمام التحدي';
+
+  @override
+  String get strictnessStrictHint => 'يستمر الرنين حتى تُتم التحدي';
+
+  @override
+  String get ruleAtAdhan => 'مع الأذان';
+
+  @override
+  String ruleBeforeAdhan(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'قبل الأذان بـ $minutes دقيقة',
+      few: 'قبل الأذان بـ $minutes دقائق',
+      two: 'قبل الأذان بدقيقتين',
+      one: 'قبل الأذان بدقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleAfterAdhan(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: 'بعد الأذان بـ $minutes دقيقة',
+      few: 'بعد الأذان بـ $minutes دقائق',
+      two: 'بعد الأذان بدقيقتين',
+      one: 'بعد الأذان بدقيقة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFixed => 'ساعة ثابتة';
+
+  @override
+  String get homeSilentFridays => 'لا يرن يوم الجمعة';
+
+  @override
+  String get homeNextAlarm => 'المنبه التالي';
+
+  @override
+  String get homeNoAlarmOn => 'لا توجد منبهات مفعّلة';
+
+  @override
+  String get homeFajrLocked =>
+      'منبه الفجر مقفل من قبل موعده بـ 30 دقيقة حتى إتمام التحدي.';
+
+  @override
+  String activeAlarmRinging(String prayer) {
+    return 'منبه $prayer يرن الآن';
+  }
+
+  @override
+  String activeAlarmSnoozed(String prayer) {
+    return 'منبه $prayer في غفوة';
+  }
+
+  @override
+  String get activeAlarmCountdownHint => 'باقٍ على الرنة التالية';
+
+  @override
+  String get activeAlarmStartChallenge => 'استيقظت — ابدأ التحدي الآن';
+
+  @override
+  String get activeAlarmLightCheckHint =>
+      'أثناء الغفوة يكفي فحص الإضاءة: وجّه الكاميرا إلى الغرفة وهي مضاءة.';
+
+  @override
+  String sheetAdhanAt(String time) {
+    return 'الأذان $time';
+  }
+
+  @override
+  String get sheetTimeRow => 'الموعد';
+
+  @override
+  String get sheetStrictnessRow => 'الصرامة';
+
+  @override
+  String get sheetChallengeRow => 'التحدي';
+
+  @override
+  String get sheetByAdhan => 'حسب الأذان';
+
+  @override
+  String get sheetOffsetBefore => 'قبله';
+
+  @override
+  String get sheetOffsetAt => 'معه';
+
+  @override
+  String get sheetOffsetAfter => 'بعده';
+
+  @override
+  String sheetOffsetMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes دقيقة',
+      few: '$minutes دقائق',
+      two: 'دقيقتان',
+      one: 'دقيقة واحدة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sheetOffsetLess => 'إنقاص الدقائق';
+
+  @override
+  String get sheetOffsetMore => 'زيادة الدقائق';
+
+  @override
+  String get sheetAlarmTime => 'وقت المنبه';
+
+  @override
+  String get sheetFajrAlwaysStrict =>
+      'منبه الفجر صارم دائماً ولا يمكن تغيير مستواه.';
+
+  @override
+  String get challengeChoicePhoto => 'صورة السجادة';
+
+  @override
+  String get challengeChoicePhotoHint => 'يحتاج إلى الإنترنت';
+
+  @override
+  String get challengeChoiceBarcode => 'باركود الحمام';
+
+  @override
+  String get challengeChoiceBarcodeHint => 'يعمل دون إنترنت';
+
+  @override
+  String get challengeChoiceMath => 'حل مسائل حسابية واقفاً';
+
+  @override
+  String get challengeChoiceMathHint => 'يعمل في أي مكان';
+
+  @override
+  String get challengeChoiceNone => 'بلا تحدٍّ';
+
+  @override
+  String get sheetLightNoChallenge =>
+      'المستوى الخفيف بلا تحدٍّ، ويكفي زر الإيقاف.';
+
+  @override
+  String get sheetMathFallback =>
+      'إذا تعذّر هذا التحدي وقت الرنين، تظهر المسائل الحسابية تلقائياً.';
+
+  @override
+  String get sheetStepsTitle => 'ما سيحدث';
+
+  @override
+  String stepLight(String time) {
+    return '$time · يرن المنبه، وينتهي بزر الإيقاف';
+  }
+
+  @override
+  String stepMediumFirst(String time) {
+    return '$time · الرنة الأولى';
+  }
+
+  @override
+  String stepMediumSecond(String time) {
+    return '$time · الرنة الثانية';
+  }
+
+  @override
+  String stepMediumThird(String time) {
+    return '$time · الرنة الثالثة، ثم يُسجَّل «فائت»';
+  }
+
+  @override
+  String stepStrictFirst(String time) {
+    return '$time · الرنة الأولى، مع غفوة واحدة';
+  }
+
+  @override
+  String stepStrictRepeat(String time) {
+    return '$time · يتكرر الرنين كل دقيقة';
+  }
+
+  @override
+  String get stepStrictEnd => 'يتوقف عند إتمام التحدي';
+
+  @override
+  String warnAfterPrayerTime(String prayer, String end, String time) {
+    return 'هذا الموعد بعد انتهاء وقت $prayer ($end $time).';
+  }
+
+  @override
+  String warnBeforeAdhan(String prayer, String time) {
+    return 'هذا الموعد قبل أذان $prayer بأكثر من ساعة (الأذان $time).';
+  }
+
+  @override
+  String get warnStillRings => 'سيعمل المنبه كالمعتاد، لكن تأكد من الموعد.';
+
+  @override
+  String warnCloseAlarms(String prayers) {
+    return 'الفارق بين هذا المنبه ومنبه $prayers أقل من 15 دقيقة.';
+  }
+
+  @override
+  String get windowEndSunrise => 'الشروق';
+
+  @override
+  String get windowEndAsr => 'أذان العصر';
+
+  @override
+  String get windowEndMaghrib => 'أذان المغرب';
+
+  @override
+  String get windowEndIsha => 'أذان العشاء';
+
+  @override
+  String get windowEndFajr => 'أذان الفجر';
+
+  @override
+  String get settingsLocationTitle => 'الموقع وطريقة الحساب';
+
+  @override
+  String get settingsMadhabTitle => 'موعد العصر (المذهب)';
+
+  @override
+  String get settingsMadhabShafi => 'الجمهور';
+
+  @override
+  String get settingsMadhabHanafi => 'الحنفي';
 }

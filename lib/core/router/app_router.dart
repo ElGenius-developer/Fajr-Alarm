@@ -22,7 +22,10 @@ import 'package:fajr_alarm/features/onboarding/presentation/bloc/onboarding_cubi
 import 'package:fajr_alarm/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_tomorrow_fajr_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart';
-import 'package:fajr_alarm/features/prayer_schedule/presentation/pages/prayer_schedule_page.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/active_alarm_source.dart';
+import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_alarms_cubit.dart';
+import 'package:fajr_alarm/features/prayer_schedule/presentation/pages/home_page.dart';
+import 'package:fajr_alarm/features/prayer_schedule/presentation/widgets/thirty_day_schedule_sheet.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/consume_emergency_quota_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_alarm_completion_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_cubit.dart';
@@ -170,19 +173,24 @@ GoRouter createAppRouter({
       GoRoute(
         path: AppRoutes.schedule,
         builder: (BuildContext context, GoRouterState state) =>
-            BlocProvider<PrayerScheduleCubit>(
-              create: (_) => sl<PrayerScheduleCubit>()..loadSchedule(),
+            BlocProvider<PrayerAlarmsCubit>(
+              create: (_) => sl<PrayerAlarmsCubit>()..load(),
               child: Builder(
-                builder: (BuildContext innerContext) => PrayerSchedulePage(
+                builder: (BuildContext innerContext) => HomePage(
+                  activeAlarms: sl<ActiveAlarmSource>(),
                   onOpenSettings: () async {
+                    final PrayerAlarmsCubit alarms = innerContext
+                        .read<PrayerAlarmsCubit>();
+                    // Settings can change the location, which re-plans from
+                    // the stored alarms.
+                    await alarms.flush();
                     if (sl.isRegistered<SettingsCubit>()) {
                       unawaited(sl<SettingsCubit>().load());
                     }
+                    if (!innerContext.mounted) return;
                     await innerContext.push(AppRoutes.settings);
                     if (innerContext.mounted) {
-                      unawaited(
-                        innerContext.read<PrayerScheduleCubit>().loadSchedule(),
-                      );
+                      unawaited(alarms.load());
                     }
                   },
                 ),
@@ -290,8 +298,14 @@ GoRouter createAppRouter({
       ),
       GoRoute(
         path: AppRoutes.settings,
-        builder: (BuildContext context, GoRouterState state) =>
-            const SettingsPage(),
+        builder: (BuildContext context, GoRouterState state) => SettingsPage(
+          onOpenSchedule: (BuildContext pageContext) => unawaited(
+            showThirtyDayScheduleSheet(
+              pageContext,
+              createCubit: () => sl<PrayerScheduleCubit>(),
+            ),
+          ),
+        ),
       ),
     ],
   );
