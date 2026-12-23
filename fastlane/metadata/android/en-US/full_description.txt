@@ -1,12 +1,32 @@
-Fajr Alarm is a free, open-source, serverless, local-first alarm app engineered to help you wake up reliably for Fajr prayer.
+Fajr Alarm is a free, open-source alarm app for the prayer times. It is made first to get you up for Fajr, with optional alarms for the other prayers. It has no servers, accounts or trackers.
 
-Instead of a dismiss button you can tap while half-asleep, Fajr Alarm requires Proof-of-Action verification backed by a relentless native Android alarm engine.
+Six alarms
+- Fajr, Dhuhr, Asr, Maghrib, Isha and Jumu'ah, each turned on or off separately.
+- Set each one before, at or after the adhan (5 to 60 minutes), or at a fixed time.
+- When the Jumu'ah alarm is on, the Dhuhr alarm does not ring on Friday.
+- Prayer times are calculated on your phone, with no internet needed.
 
-Key Features:
-- Offline 30-Day Prayer Schedule: Calculates Fajr and sunrise times locally using astronomical formulas (Adhan) and caches 30 days ahead with zero internet required. Supports relative-to-Adhan offsets or a fixed manual time.
-- Relentless Android Alarm Engine: Uses exact alarms (setAlarmClock), full-screen lock-screen bypass, foreground media-playback audio, Direct Boot reboot recovery (LOCKED_BOOT_COMPLETED), hardware volume-button deterrence, and screen pinning.
-- Proof-of-Action Verification: Stand on your prayer rug, hold the phone at a standing tilt angle (-15 to 25 degrees), and capture a live photo verified via your own Google Gemini Vision API key (BYOK).
-- Offline Fallbacks: Walk to the bathroom to scan a registered product barcode using the built-in open-source ZXing decoder, or complete a standing 120-character typing challenge without paste.
-- Privacy-First & BYOK: Zero developer servers, zero accounts, zero analytics or trackers. Your Gemini API key is stored locally in encrypted storage, and captured challenge photos stay in RAM only and are purged in under 500ms.
-- Anti-Cheating & Safety Controls: Includes a 30-minute Pre-Fajr Lock Window, monotonic clock snooze (one 5-minute snooze before relentless 1-minute ringing), Vacation Mode with Streak Freeze, a 60-second continuous-hold Emergency Override with monthly quota, and a 10-second Dry-Run test alarm.
-- Bilingual & Customizable: Full English (LTR) and Arabic (RTL) localization with 7 Light and Dark visual themes.
+Strictness for each alarm
+- Strict: ends only with a challenge or the emergency override. One 5-minute snooze, then it rings every minute. Fajr is always strict.
+- Medium: ends with a challenge. Two snoozes and at most three rings, then it is recorded as missed.
+- Light: ends with a stop button. No limit on snoozes.
+
+Challenges
+- Photo: stand on your prayer rug and take a live photo of your feet, checked with your own Gemini API key.
+- Barcode: walk to the bathroom and scan a product you registered.
+- Math: solve three addition or subtraction questions while standing.
+Strict and medium alarms use the challenge you choose. Fajr uses the photo or the barcode. If the photo check is not available, the app moves to the barcode, then to math.
+
+Also
+- Already up during a snooze? A quick offline light check ends the alarm.
+- Two alarms that overlap become one, ended by one challenge.
+- A streak and wake-up figures for Fajr, and a 30-day completion count for other strict and medium alarms.
+- Vacation Mode pauses every alarm for the number of days you choose.
+- Emergency override by holding a button for 60 seconds, with a monthly limit.
+- A test alarm that rings after 10 seconds.
+- Arabic and English, with light and dark themes.
+
+Before you rely on it
+- Alarms are scheduled 7 days ahead and renew when you open the app or complete an alarm. Open it at least once a week.
+- iPhone needs iOS 26 or later.
+- The photo check needs your own Gemini API key and an internet connection. On the free tier, Google may use the photos you send to improve its products, and people may review them. The app keeps photos in memory only and deletes them after the check.

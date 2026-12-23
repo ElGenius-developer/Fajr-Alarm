@@ -1,8 +1,8 @@
 # Fajr-Alarm
 
-An open-source, serverless, **Local-First / BYOK** Flutter mobile alarm app engineered to ensure you wake up for Fajr prayer. The alarm enforces **Proof-of-Action** (a standing POV photo of your feet on a prayer rug verified via your own Google Gemini Vision API key, with tilt-sensor checks and offline barcode/typing fallbacks) backed by relentless native OS alarm engines.
+An open-source, serverless, **Local-First / BYOK** Flutter alarm app for the prayer times. It is built first to get you up for Fajr, and adds an optional alarm for each of Dhuhr, Asr, Maghrib, Isha and Jumu'ah. The Fajr alarm requires **Proof-of-Action**: a live standing photo of your feet on a prayer rug, verified with your own Google Gemini API key, with offline barcode and standing math fallbacks. The other alarms have a strictness level you choose.
 
-> **Target Platforms (`v1.0`):** Android 10+ (`minSdk 29`, `targetSdk 35`) and iOS 26+ (`AlarmKit`). `iOS 15–25` is deferred past `v1.0`.
+> **Target Platforms (`v1.1`):** Android 10+ (`minSdk 29`, `targetSdk 35`) and iOS 26+ (`AlarmKit`). `iOS 15–25` is not supported.
 
 ---
 
@@ -14,15 +14,15 @@ An open-source, serverless, **Local-First / BYOK** Flutter mobile alarm app engi
 | :---: | :---: | :---: | :---: |
 | ![Onboarding Location Dark AR](docs/screenshots/01-onboarding-location-dark-ar.png) | ![Onboarding Permissions Dark AR](docs/screenshots/02-onboarding-permissions-dark-ar.png) | ![Onboarding Privacy Key Light EN](docs/screenshots/03-onboarding-privacy-key-light-en.png) | ![Onboarding Barcode Dark AR](docs/screenshots/04-onboarding-barcode-dark-ar.png) |
 
-### Core Screens (Prayer Schedule, Relentless Alarm, Proof-of-Action & Settings)
+### Core Screens (Home, Relentless Alarm, Proof-of-Action & Settings)
 
-| Prayer Schedule (AR Dark) | Prayer Schedule (EN Light) | Alarm Ringing (AR Dark) | Settings & Streak (AR Dark) |
+| Home Screen (AR Dark) | Home Screen (EN Light) | Alarm Ringing (AR Dark) | Settings & Streak (AR Dark) |
 | :---: | :---: | :---: | :---: |
 | ![Prayer Schedule Dark AR](docs/screenshots/05-prayer-schedule-dark-ar.png) | ![Prayer Schedule Light EN](docs/screenshots/06-prayer-schedule-light-en.png) | ![Alarm Ringing Dark AR](docs/screenshots/07-alarm-ringing-dark-ar.png) | ![Settings and Streak Dark AR](docs/screenshots/11-settings-and-streak-dark-ar.png) |
 
 ### Proof-of-Action Verification & Fallbacks
 
-| Rug POV Camera (AR Dark) | Rug POV Camera (EN Light) | Standing Typing Fallback | Settings & Streak (EN Light) |
+| Rug POV Camera (AR Dark) | Rug POV Camera (EN Light) | Standing Math Fallback | Settings & Streak (EN Light) |
 | :---: | :---: | :---: | :---: |
 | ![Challenge Camera Dark AR](docs/screenshots/08-challenge-camera-dark-ar.png) | ![Challenge Camera Light EN](docs/screenshots/09-challenge-camera-light-en.png) | ![Challenge Standing Fallback Dark AR](docs/screenshots/10-challenge-fallback-standing-dark-ar.png) | ![Settings and Streak Light EN](docs/screenshots/12-settings-and-streak-light-en.png) |
 
@@ -43,10 +43,10 @@ flowchart TB
     subgraph Flutter["Flutter Client (Feature-Based Clean Architecture)"]
         Core["Core Infrastructure<br/>get_it · go_router · Failure · l10n (ar/en)"]
         Onboarding["Onboarding<br/>Permissions · BYOK Key · Barcode"]
-        Schedule["Prayer Schedule<br/>30-Day Adhan · Lock Window"]
-        Alarm["Alarm Ringing<br/>AlarmRingingBloc State Machine"]
-        Challenge["Challenge Verification<br/>POV Rug Photo · Tilt · Fallbacks"]
-        Settings["Settings & Streak<br/>Streak · Vacation · Dry-Run"]
+        Schedule["Prayer Schedule<br/>30-Day Adhan · Six Alarms · 7-Day Scheduling"]
+        Alarm["Alarm Ringing<br/>Strictness Levels · Merged Alarms"]
+        Challenge["Challenge Verification<br/>Rug Photo · Barcode · Math · Light Check"]
+        Settings["Settings & Streak<br/>Streak · Statistics · Vacation · Dry-Run"]
     end
 
     subgraph Native["Native OS Alarm Engines"]
@@ -75,17 +75,38 @@ flowchart TB
 
 ## Key Features & Engineering Guarantees
 
+- **Six Prayer Alarms:** Fajr, Dhuhr, Asr, Maghrib, Isha and Jumu'ah. Each can be turned on or off and set relative to the adhan (5 to 60 minutes before or after, or at it) or to a fixed time. When the Jumu'ah alarm is on, the Dhuhr alarm does not ring on Friday.
+- **Strictness per Alarm:** Fajr is always strict. The other alarms can be strict, medium or light.
+
+  | | Strict | Medium | Light |
+  |---|---|---|---|
+  | **Ends with** | The challenge or emergency override | The challenge, or the end of the third ring | A stop button |
+  | **Snooze (5 min)** | Once | Twice | No limit |
+  | **If ignored** | Rings every minute until the challenge is done | At most 3 rings, then recorded as missed | Falls silent after 5 minutes (Android) |
+  | **Volume enforcement and screen pinning (Android)** | Yes | No | No |
+
+- **Challenge per Alarm:** Strict and medium alarms use the rug photo, the barcode or math. Fajr uses the photo (default) or the barcode. Light alarms have no challenge.
+- **Proof-of-Action Verification:**
+  - **Photo:** A live standing photo of your feet on a prayer rug, verified with your Gemini API key (`generativelanguage.googleapis.com`) and gated by a `sensors_plus` tilt check.
+  - **Barcode:** Scan a registered bathroom product (`camera` with ZXing on Android, Apple Vision on iOS).
+  - **Standing math:** Three addition or subtraction questions on two-digit numbers, answered while standing. It is also the last offline fallback when no barcode is registered or the camera fails.
+- **Light Check During Snooze:** To end a snoozed alarm early, an offline camera check that you are in a lit place is enough. A single lamp or screen does not pass.
+- **Merged Alarms:** An alarm that falls due while another is ringing or snoozed joins it, and one challenge ends both.
+- **Statistics & Vacation Mode:** Fajr keeps its streak, completion rate and average time to wake. Other strict and medium alarms show how many were completed in the last 30 days. Vacation Mode pauses every alarm for a set number of days.
 - **Relentless Alarm Engines:**
   - **Android:** `USE_EXACT_ALARM` + `setAlarmClock()`, `FullScreenIntent`, `ForegroundService` (`mediaPlayback`), `LOCKED_BOOT_COMPLETED` via `DirectBootReceiver`, `AudioManager.STREAM_ALARM` volume enforcement + `onKeyDown` hardware-button interception, and `startLockTask()`.
   - **iOS 26+:** Native Swift channel driving `AlarmKit` (`Relentless AlarmKit Cascade` + `LiveActivityIntent`).
-- **Proof-of-Action Verification:**
-  - **Primary:** Standing POV photo of feet on a prayer rug verified via user-supplied Gemini Vision API (`generativelanguage.googleapis.com`), gated by `sensors_plus` tilt-angle verification.
-  - **Offline Fallbacks:** Bathroom barcode scan (`camera` + native FOSS ZXing on Android / Apple Vision on iOS) and standing typing challenge.
 - **Privacy & Zero Secrets:**
-  - Serverless & local-first: zero developer backend or telemetry.
-  - BYOK Gemini API key is stored exclusively in `FlutterSecureStorage` (explicit consent captured during onboarding for Gemini free-tier terms).
-  - Captured verification photos remain in RAM only and are purged immediately (`< 500ms`).
+  - Serverless and local-first: no developer backend and no telemetry.
+  - The Gemini API key is stored only in `FlutterSecureStorage`.
+  - Captured verification photos stay in RAM and are purged immediately (`< 500ms`).
 - **Bilingual & RTL-First:** Full Arabic (`ar`) and English (`en`) localization via `.arb` files (`AppLocalizations`) with RTL-safe widgets.
+
+### Limits to Know
+
+- Alarms are scheduled 7 days ahead. The schedule renews when you open the app or complete an alarm, so open it at least once a week.
+- On iPhone, iOS 26 or later is required. The system decides how long each ring lasts.
+- The photo challenge needs your own Gemini API key and an internet connection. On Google's free tier, photos you send may be used to improve Google products and may be reviewed by people. The app asks for your consent before saving the key.
 
 ---
 
@@ -118,10 +139,10 @@ lib/
 |---|---|---|
 | **Core** | DI (`get_it`), `Failure` union, `go_router`, theme, `ar`/`en` l10n | [`injection.dart`](lib/core/di/injection.dart), [`app_router.dart`](lib/core/router/app_router.dart) |
 | **Onboarding** | Permissions gate, location, BYOK Gemini key + consent, barcode setup | [`onboarding_cubit.dart`](lib/features/onboarding/presentation/bloc/onboarding_cubit.dart) |
-| **Prayer Schedule** | 30-day offline `adhan` Fajr calculation, Hive cache, pre-Fajr lock window | [`prayer_schedule_cubit.dart`](lib/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart) |
-| **Alarm Ringing** | Relentless alarm state machine, snooze/complete/emergency override | [`alarm_ringing_bloc.dart`](lib/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart) |
-| **Challenge Verification** | Gemini Vision rug POV photo, tilt sensor, offline barcode/typing fallbacks | [`challenge_cubit.dart`](lib/features/challenge_verification/presentation/cubit/challenge_cubit.dart) |
-| **Settings & Streak** | Preferences, Fajr streak stats, vacation mode, emergency quota, dry-run | [`settings_cubit.dart`](lib/features/settings_and_streak/presentation/cubit/settings_cubit.dart) |
+| **Prayer Schedule** | 30-day offline `adhan` prayer times, Hive cache, six prayer alarms, 7-day scheduling, pre-Fajr lock window | [`prayer_schedule_cubit.dart`](lib/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart) |
+| **Alarm Ringing** | Alarm state machine, strictness levels, merged alarms, snooze/complete/emergency override | [`alarm_ringing_bloc.dart`](lib/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart) |
+| **Challenge Verification** | Gemini Vision rug photo, tilt sensor, offline barcode/math challenges, light check | [`challenge_cubit.dart`](lib/features/challenge_verification/presentation/cubit/challenge_cubit.dart) |
+| **Settings & Streak** | Preferences, Fajr streak, statistics of other prayers, vacation mode, emergency quota, dry-run | [`settings_cubit.dart`](lib/features/settings_and_streak/presentation/cubit/settings_cubit.dart) |
 | **Native Android** | Exact alarms, `ForegroundService`, `DirectBootReceiver`, `AlarmStorage` | [`AlarmForegroundService.kt`](android/app/src/main/kotlin/com/elgenius/fajralarm/fajr_alarm/AlarmForegroundService.kt) |
 | **Native iOS 26+** | `AlarmKit` Relentless Cascade & `LiveActivityIntent` bridge | [`AlarmKitManager.swift`](ios/Runner/AlarmKitManager.swift) |
 

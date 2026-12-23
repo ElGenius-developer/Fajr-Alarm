@@ -1,1 +1,1 @@
-Local-first Fajr prayer alarm with Proof-of-Action verification and BYOK AI.
+Prayer time alarms with a wake-up challenge for Fajr. Local-first, no accounts.
