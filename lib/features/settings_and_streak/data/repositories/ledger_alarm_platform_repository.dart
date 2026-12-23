@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
@@ -7,22 +9,25 @@ import '../../../prayer_schedule/domain/entities/alarm_strictness.dart';
 import '../../../prayer_schedule/domain/entities/prayer.dart';
 import '../../../prayer_schedule/domain/usecases/plan_alarm_occurrences_usecase.dart';
 import '../../domain/entities/alarm_occurrence.dart';
+import '../../domain/usecases/record_scheduled_prayer_results_usecase.dart';
 import '../../domain/usecases/record_scheduled_occurrences_usecase.dart';
 
 /// Wraps the platform alarm repository so every successful sync mirrors the
-/// Fajr occurrences of the window into the occurrence ledger. Other prayers
-/// never reach the ledger: only Fajr affects the streak (history of the rest
-/// is a later issue). Dry-run alarms and snoozes are forwarded untouched.
+/// window into local records: Fajr into the occurrence ledger that drives the
+/// streak, the other prayers into their history. Dry-run alarms and snoozes are
+/// forwarded untouched.
 class LedgerAlarmPlatformRepository implements AlarmPlatformRepository {
   const LedgerAlarmPlatformRepository({
     required this._inner,
     required this._recordScheduled,
     required this._now,
+    this._recordOtherPrayers,
   });
 
   final AlarmPlatformRepository _inner;
   final RecordScheduledOccurrencesUseCase _recordScheduled;
   final DateTime Function() _now;
+  final RecordScheduledPrayerResultsUseCase? _recordOtherPrayers;
 
   @override
   Future<Either<Failure, Unit>> syncAlarms(
@@ -32,6 +37,17 @@ class LedgerAlarmPlatformRepository implements AlarmPlatformRepository {
     if (synced.isLeft()) {
       return synced;
     }
+    final history = await _recordOtherPrayers?.call(
+      alarms: alarms,
+      now: _now(),
+    );
+    // The alarms are already scheduled, so a history failure is only logged.
+    history?.mapLeft(
+      (failure) => developer.log(
+        'Prayer history not recorded: ${failure.message}',
+        name: 'prayer_history',
+      ),
+    );
     return _recordScheduled(
       prayerId: fajrPrayerId,
       scheduledTimes: <DateTime>[

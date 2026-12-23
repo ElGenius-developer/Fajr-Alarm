@@ -137,6 +137,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsStreakFrozenBadge => 'السلسلة مجمدة (إجازة)';
 
   @override
+  String get otherPrayersStatsTitle => 'بقية الصلوات';
+
+  @override
+  String get otherPrayersStatsEmpty =>
+      'لا توجد نتائج لبقية الصلوات خلال آخر ٣٠ يومًا.';
+
+  @override
+  String get otherPrayersStatsError => 'تعذّر تحميل إحصاءات بقية الصلوات.';
+
+  @override
+  String otherPrayersStatsLine(String prayer, String completed, String total) {
+    String _temp0 = intl.Intl.selectLogic(prayer, {
+      'dhuhr': 'الظهر',
+      'asr': 'العصر',
+      'maghrib': 'المغرب',
+      'isha': 'العشاء',
+      'jumuah': 'الجمعة',
+      'other': 'الصلاة',
+    });
+    return '$_temp0: تم $completed من $total';
+  }
+
+  @override
   String get settingsCompletionRate => 'نسبة الإتمام';
 
   @override

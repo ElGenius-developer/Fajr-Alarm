@@ -138,6 +138,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsStreakFrozenBadge => 'Streak Frozen (Vacation)';
 
   @override
+  String get otherPrayersStatsTitle => 'Other prayers';
+
+  @override
+  String get otherPrayersStatsEmpty =>
+      'No results for other prayers in the last 30 days.';
+
+  @override
+  String get otherPrayersStatsError =>
+      'Could not load the other prayers\' statistics.';
+
+  @override
+  String otherPrayersStatsLine(String prayer, String completed, String total) {
+    String _temp0 = intl.Intl.selectLogic(prayer, {
+      'dhuhr': 'Dhuhr',
+      'asr': 'Asr',
+      'maghrib': 'Maghrib',
+      'isha': 'Isha',
+      'jumuah': 'Jumuah',
+      'other': 'Prayer',
+    });
+    return '$_temp0: completed $completed of $total';
+  }
+
+  @override
   String get settingsCompletionRate => 'Completion Rate';
 
   @override
