@@ -22,7 +22,8 @@ abstract class AlarmPlatformRepository {
     required DateTime scheduledAt,
   });
 
-  /// Cancels only a dry-run alarm that has not started.
+  /// Cancels the dry-run alarm, never a real one. iOS also ends a dry run that
+  /// already started.
   Future<Either<Failure, Unit>> cancelDryRunAlarm();
 
   /// Ends one started occurrence and its snooze. Other prayers' alarms stay.

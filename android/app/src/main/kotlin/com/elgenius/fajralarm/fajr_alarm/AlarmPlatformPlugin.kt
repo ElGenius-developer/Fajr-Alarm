@@ -181,6 +181,7 @@ class AlarmPlatformPlugin(
         val intent = Intent(activity, AlarmForegroundService::class.java).apply {
             action = AlarmForegroundService.ACTION_START
             putOccurrence(occurrence)
+            putExtra(AlarmExtras.FROM_APP, true)
         }
         ContextCompat.startForegroundService(activity, intent)
         result.success(null)

@@ -9,9 +9,18 @@ class PendingTriggerQueue {
 
     @Synchronized
     fun enqueue(payload: TriggerPayload): Boolean {
-        if (items.any { it.key == payload.key }) return false
+        val index = items.indexOfFirst { it.key == payload.key }
+        if (index >= 0) {
+            items[index] = payload
+            return false
+        }
         items.addLast(payload)
         return true
+    }
+
+    @Synchronized
+    fun removeEnded(prayer: String, isDryRun: Boolean) {
+        items.removeAll { it.prayer == prayer && it.isDryRun == isDryRun }
     }
 
     @Synchronized

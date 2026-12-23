@@ -110,4 +110,13 @@ class AlarmSyncPlannerTest {
         assertTrue(second.toAdd.isEmpty() && second.toRemove.isEmpty())
         assertEquals(desired, second.toKeep)
     }
+
+    @Test
+    fun dueAlarmThatIsNoLongerListedIsNotRemoved() {
+        val due = Occurrence("fajr", 1_000L, "strict")
+
+        val plan = AlarmSyncPlanner.plan(emptyList(), listOf(due), nowEpochMillis = 1_000L)
+
+        assertEquals(emptyList<Occurrence>(), plan.toRemove)
+    }
 }

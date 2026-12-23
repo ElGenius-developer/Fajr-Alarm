@@ -130,6 +130,17 @@ enum FajrCascadePolicy {
     )
   }
 
+  /// Generation counters only matter while a re-arm can still be in flight.
+  static func liveGenerations(_ generations: [String: Int], now: Date) -> [String: Int] {
+    let oldest = now.addingTimeInterval(-recordLifetime).timeIntervalSince1970 * 1000
+    return generations.filter { entry in
+      guard let millis = entry.key.split(separator: "|").last.flatMap({ Double($0) }) else {
+        return false
+      }
+      return millis > oldest
+    }
+  }
+
   static func snoozeUsed(cascadeStart: Date, now: Date) -> Bool {
     now >= cascadeStart.addingTimeInterval(snoozeOffset)
   }

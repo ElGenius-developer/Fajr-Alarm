@@ -99,4 +99,12 @@ class AlarmStateCodecTest {
 
         assertFalse(SnoozePolicy.isUsed(listOf(snooze), later, "fajr", 100L, false))
     }
+
+    @Test
+    fun legacyAlarmThatFiredLongAgoIsNotRungAgain() {
+        val now = 100_000_000L
+        val firedAt = now - BootRestorePolicy.STALE_GRACE_MS
+
+        assertEquals(null, LegacyMigration.triggerAt(firedAt, now, legacyPending = true))
+    }
 }

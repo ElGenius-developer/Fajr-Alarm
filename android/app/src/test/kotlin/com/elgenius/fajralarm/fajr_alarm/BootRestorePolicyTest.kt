@@ -73,4 +73,40 @@ class BootRestorePolicyTest {
         assertEquals(listOf(real), decision.register.map { it.occurrence })
         assertEquals(listOf(dryRun), decision.drop)
     }
+
+    @Test
+    fun alarmThatWasRingingAtRebootRingsAgain() {
+        val ringing = alarm("fajr", now - 5 * minute)
+
+        val resumable = BootRestorePolicy.resumable(listOf(ringing), emptyList(), now)
+        val decision = BootRestorePolicy.decide(emptyList(), now, resumable)
+
+        assertEquals(listOf(Registration(ringing, now + 1_000L)), decision.register)
+        assertTrue(decision.drop.isEmpty())
+    }
+
+    @Test
+    fun snoozedAlarmIsLeftToItsSnooze() {
+        val ringing = alarm("fajr", now - 5 * minute)
+        val snooze = SnoozeRecord("fajr", ringing.scheduledAtEpochMillis, "strict", false, now + minute, now)
+
+        assertTrue(BootRestorePolicy.resumable(listOf(ringing), listOf(snooze), now).isEmpty())
+    }
+
+    @Test
+    fun ringingAlarmOlderThanTheGraceStaysQuiet() {
+        val old = alarm("fajr", now - BootRestorePolicy.STALE_GRACE_MS)
+
+        assertTrue(BootRestorePolicy.decide(emptyList(), now, listOf(old)).register.isEmpty())
+    }
+
+    @Test
+    fun onlyTheNewestOfRingingAndOverdueRings() {
+        val ringing = alarm("asr", now - 10 * minute)
+        val overdue = alarm("maghrib", now - minute)
+
+        val decision = BootRestorePolicy.decide(listOf(overdue), now, listOf(ringing))
+
+        assertEquals(listOf(overdue), decision.register.map { it.occurrence })
+    }
 }

@@ -53,7 +53,10 @@ enum AlarmRecordStore {
     for occurrence in occurrences {
       generations[occurrence.storageKey, default: 0] += 1
     }
-    UserDefaults.standard.set(generations, forKey: occurrenceGenerationsKey)
+    UserDefaults.standard.set(
+      FajrCascadePolicy.liveGenerations(generations, now: Date()),
+      forKey: occurrenceGenerationsKey
+    )
   }
 
   private static func occurrenceGenerations() -> [String: Int] {

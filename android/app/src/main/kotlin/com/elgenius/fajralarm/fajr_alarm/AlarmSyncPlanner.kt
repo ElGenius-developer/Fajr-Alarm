@@ -10,7 +10,7 @@ object AlarmSyncPlanner {
     /**
      * Diffs the list Dart wants against the real, not-yet-started occurrences already registered.
      * Entries that already started are never removed, never re-added and never counted as kept.
-     * A past registered entry that Dart still lists is kept: when in doubt an alarm is not lost.
+     * A registered entry whose time has come is never removed: it may be due but not delivered yet.
      */
     fun plan(
         desired: List<Occurrence>,
@@ -38,7 +38,7 @@ object AlarmSyncPlanner {
             }
         }
         val toRemove = registeredByKey.values
-            .filter { it.key !in desiredByKey }
+            .filter { it.key !in desiredByKey && it.scheduledAtEpochMillis > nowEpochMillis }
             .sortedBy { it.scheduledAtEpochMillis }
         return SyncPlan(toAdd, toKeep, toRemove)
     }

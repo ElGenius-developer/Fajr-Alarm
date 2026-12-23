@@ -13,9 +13,14 @@ struct DesiredAlarm: Equatable {
 struct AlarmSyncPlan: Equatable {
   /// Nearest first.
   let toAdd: [DesiredAlarm]
-  let recordIdsToRemove: [UUID]
+  /// Occurrences nobody wants any more: removable even when adding fails.
+  let unwantedRecordIds: [UUID]
+  /// Old alarms of an occurrence that is being added again with another strictness.
+  let replacedRecordIds: [UUID]
   let keptCount: Int
   let skippedPastCount: Int
+
+  var recordIdsToRemove: [UUID] { unwantedRecordIds + replacedRecordIds }
 }
 
 /// Pure diff between what the app wants and what AlarmKit already holds, so
@@ -34,7 +39,7 @@ enum AlarmSyncPlanner {
     let wantedKeys = Set(future.map(\.occurrence))
 
     var toAdd: [DesiredAlarm] = []
-    var removeIds: [UUID] = []
+    var replacedIds: [UUID] = []
     var kept = 0
 
     for alarm in future {
@@ -43,24 +48,26 @@ enum AlarmSyncPlanner {
         kept += 1
       } else {
         toAdd.append(alarm)
-        removeIds.append(contentsOf: existing.map(\.id))
+        replacedIds.append(contentsOf: existing.filter { $0.strictness != alarm.strictness }.map(\.id))
       }
     }
 
+    var unwantedIds: [UUID] = []
     for (key, records) in registeredByOccurrence where !wantedKeys.contains(key) {
-      removeIds.append(contentsOf: records.map(\.id))
+      unwantedIds.append(contentsOf: records.map(\.id))
     }
 
     return AlarmSyncPlan(
       toAdd: toAdd,
-      recordIdsToRemove: removeIds,
+      unwantedRecordIds: unwantedIds,
+      replacedRecordIds: replacedIds,
       keptCount: kept,
       skippedPastCount: wanted.count - future.count
     )
   }
 
-  /// A cascade cut short (crash, AlarmKit error) is replaced rather than kept
-  /// half-armed; so is one registered with a different strictness.
+  /// A cascade cut short (crash, AlarmKit error) is topped up rather than kept
+  /// half-armed; one registered with a different strictness is replaced.
   private static func isIntact(_ records: [FajrAlarmRecord], strictness: String) -> Bool {
     guard let first = records.first, records.allSatisfy({ $0.strictness == strictness }) else {
       return false

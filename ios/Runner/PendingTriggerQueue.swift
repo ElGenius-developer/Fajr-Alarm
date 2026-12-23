@@ -62,7 +62,7 @@ struct PendingTrigger: Equatable {
   }
 }
 
-/// FIFO of alarms that fired while Dart was not listening, persisted so a
+/// Queue of alarms that fired while Dart was not listening, persisted so a
 /// second alarm ringing during the first challenge is not lost.
 final class PendingTriggerQueue {
   static let shared = PendingTriggerQueue(defaults: .standard)
@@ -89,22 +89,22 @@ final class PendingTriggerQueue {
     }
   }
 
-  func pushFront(_ trigger: PendingTrigger) {
+  /// The newest started occurrence comes first: it is the one ringing now.
+  /// Triggers older than a record's lifetime belong to no live alarm.
+  func dequeue(now: Date = Date()) -> PendingTrigger? {
     lock.withLock {
-      var items = loadLocked()
-      items.removeAll { $0.occurrence == trigger.occurrence }
-      items.insert(trigger, at: 0)
-      saveLocked(items)
-    }
-  }
-
-  func dequeue() -> PendingTrigger? {
-    lock.withLock {
-      var items = loadLocked()
-      guard !items.isEmpty else { return nil }
-      let first = items.removeFirst()
-      saveLocked(items)
-      return first
+      let stored = loadLocked()
+      let oldest = now.addingTimeInterval(-FajrCascadePolicy.recordLifetime)
+        .timeIntervalSince1970 * 1000
+      var items = stored.filter {
+        $0.scheduledAtEpochMillis == 0 || Double($0.scheduledAtEpochMillis) >= oldest
+      }
+      let newest = items.indices.max {
+        items[$0].scheduledAtEpochMillis < items[$1].scheduledAtEpochMillis
+      }
+      let next = newest.map { items.remove(at: $0) }
+      if items.count != stored.count { saveLocked(items) }
+      return next
     }
   }
 

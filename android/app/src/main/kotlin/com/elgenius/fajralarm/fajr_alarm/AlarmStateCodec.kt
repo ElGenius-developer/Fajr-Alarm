@@ -19,6 +19,17 @@ data class MigratedState(
 )
 
 object LegacyMigration {
+    /**
+     * When to register the migrated v1.0 alarm, or null to leave it alone. A fired v1.0
+     * PendingIntent still "exists", so only a recently due one may ring again.
+     */
+    fun triggerAt(scheduledAtEpochMillis: Long, nowEpochMillis: Long, legacyPending: Boolean): Long? = when {
+        scheduledAtEpochMillis > nowEpochMillis -> scheduledAtEpochMillis
+        legacyPending && nowEpochMillis - scheduledAtEpochMillis < BootRestorePolicy.STALE_GRACE_MS ->
+            nowEpochMillis + BootRestorePolicy.OVERDUE_RING_DELAY_MS
+        else -> null
+    }
+
     /** A v1.0 alarm is always a Fajr/strict occurrence. */
     fun migrate(legacy: LegacyAlarmState): MigratedState {
         val scheduled = legacy.scheduledAtEpochMillis?.takeIf { it > 0L }?.let {

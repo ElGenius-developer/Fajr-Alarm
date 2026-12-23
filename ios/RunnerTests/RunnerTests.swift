@@ -256,14 +256,15 @@ final class AlarmSyncPlannerTests: XCTestCase {
     XCTAssertEqual(plan.keptCount, 1)
   }
 
-  func testHalfRegisteredCascadeIsReplacedNotTrusted() {
+  func testHalfRegisteredCascadeIsToppedUpNotTrusted() {
     let partial = registered("fajr", at(5), offsets: [0, 300])
 
     let plan = AlarmSyncPlanner.plan(
       desired: [want("fajr", at(5))], registered: partial, now: now)
 
     XCTAssertEqual(plan.toAdd.count, 1)
-    XCTAssertEqual(Set(plan.recordIdsToRemove), Set(partial.map(\.id)))
+    XCTAssertEqual(plan.keptCount, 0)
+    XCTAssertTrue(plan.recordIdsToRemove.isEmpty)
   }
 
   func testV1FajrRecordsCountAsIdenticalFajrStrict() {
@@ -287,29 +288,50 @@ final class PendingTriggerQueueTests: XCTestCase {
     defaults = UserDefaults(suiteName: "PendingTriggerQueueTests-\(UUID().uuidString)")
   }
 
+  private let now = Date(timeIntervalSince1970: 1_800_000_000)
+
   private func trigger(_ prayer: String, millis: Int64) -> PendingTrigger {
     PendingTrigger(
       prayer: prayer, scheduledAtEpochMillis: millis, strictness: "strict",
       isDryRun: false, snoozeUsed: false)
   }
 
-  func testTriggersComeOutOldestFirstOnePerCall() {
-    let queue = PendingTriggerQueue(defaults: defaults)
-    queue.enqueue(trigger("fajr", millis: 1))
-    queue.enqueue(trigger("dhuhr", millis: 2))
+  private func startedAgo(_ seconds: TimeInterval) -> Int64 {
+    Int64(now.addingTimeInterval(-seconds).timeIntervalSince1970 * 1000)
+  }
 
-    XCTAssertEqual(queue.dequeue()?.prayer, "fajr")
-    XCTAssertEqual(queue.dequeue()?.prayer, "dhuhr")
-    XCTAssertNil(queue.dequeue())
+  func testTheNewestStartedTriggerComesOutFirst() {
+    let queue = PendingTriggerQueue(defaults: defaults)
+    queue.enqueue(trigger("fajr", millis: startedAgo(3_600)))
+    queue.enqueue(trigger("dhuhr", millis: startedAgo(60)))
+
+    XCTAssertEqual(queue.dequeue(now: now)?.prayer, "dhuhr")
+    XCTAssertEqual(queue.dequeue(now: now)?.prayer, "fajr")
+    XCTAssertNil(queue.dequeue(now: now))
+  }
+
+  func testTriggersOlderThanTheRecordLifetimeAreDropped() {
+    let queue = PendingTriggerQueue(defaults: defaults)
+    queue.enqueue(trigger("fajr", millis: startedAgo(FajrCascadePolicy.recordLifetime + 1)))
+
+    XCTAssertNil(queue.dequeue(now: now))
+    XCTAssertTrue(queue.isEmpty)
+  }
+
+  func testATriggerWithUnknownStartNeverExpires() {
+    let queue = PendingTriggerQueue(defaults: defaults)
+    queue.enqueue(trigger("fajr", millis: 0))
+
+    XCTAssertEqual(queue.dequeue(now: now)?.prayer, "fajr")
   }
 
   func testSameOccurrenceIsQueuedOnlyOnce() {
     let queue = PendingTriggerQueue(defaults: defaults)
-    queue.enqueue(trigger("fajr", millis: 1))
-    queue.enqueue(trigger("fajr", millis: 1))
+    queue.enqueue(trigger("fajr", millis: startedAgo(60)))
+    queue.enqueue(trigger("fajr", millis: startedAgo(60)))
 
-    XCTAssertNotNil(queue.dequeue())
-    XCTAssertNil(queue.dequeue())
+    XCTAssertNotNil(queue.dequeue(now: now))
+    XCTAssertNil(queue.dequeue(now: now))
   }
 
   func testOldSingleDictionaryIsReadAsFajrStrictAndMigrated() {
@@ -360,5 +382,166 @@ final class PrayerNamesTests: XCTestCase {
     XCTAssertEqual(
       PrayerNames.alarmTitle(prayer: "fajr", isDryRun: true, arabic: true),
       "منبه الفجر التجريبي")
+  }
+}
+
+private struct LimitReached: Error {}
+private struct ScheduleBroke: Error {}
+
+/// Stands in for AlarmKit and the record store.
+private final class FakeRegistry {
+  var records: [FajrAlarmRecord] = []
+  var alarms: Set<UUID> = []
+  var capacity = Int.max
+  var failure: Error?
+  var generation = 0
+  var onSchedule: (() -> Void)?
+  private(set) var recordedBeforeScheduling = true
+  let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+  var registry: AlarmRegistry {
+    AlarmRegistry(
+      load: { self.records },
+      append: { self.records.append($0) },
+      remove: { ids in self.records.removeAll { ids.contains($0.id) } },
+      schedule: { record in
+        if !self.records.contains(where: { $0.id == record.id }) {
+          self.recordedBeforeScheduling = false
+        }
+        if let failure = self.failure { throw failure }
+        if self.alarms.count >= self.capacity { throw LimitReached() }
+        self.alarms.insert(record.id)
+        self.onSchedule?()
+      },
+      cancel: { ids in self.alarms.subtract(ids) },
+      generation: { self.generation },
+      isLimitError: { $0 is LimitReached },
+      now: { self.now }
+    )
+  }
+
+  func seed(_ prayer: String, hoursAhead: Double, isDryRun: Bool = false) {
+    let cascade = FajrCascadePolicy.cascade(
+      start: now.addingTimeInterval(hoursAhead * 3_600), prayer: prayer,
+      strictness: "strict", isDryRun: isDryRun)
+    records += cascade
+    alarms.formUnion(cascade.map(\.id))
+  }
+
+  func want(_ prayer: String, hoursAhead: Double) -> DesiredAlarm {
+    DesiredAlarm(
+      prayer: prayer, scheduledAt: now.addingTimeInterval(hoursAhead * 3_600),
+      strictness: "strict")
+  }
+
+  func prayers() -> Set<String> { Set(records.map(\.prayer)) }
+}
+
+@MainActor
+final class AlarmSyncExecutorTests: XCTestCase {
+  private let cascadeSize = FajrCascadePolicy.cascadeOffsetsSeconds.count
+
+  func testEveryAlarmHasARecordBeforeItIsScheduled() async {
+    let fake = FakeRegistry()
+
+    _ = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+
+    XCTAssertTrue(fake.recordedBeforeScheduling)
+    XCTAssertEqual(Set(fake.records.map(\.id)), fake.alarms)
+  }
+
+  func testARefusedAlarmLeavesNoRecordBehind() async {
+    let fake = FakeRegistry()
+    fake.failure = ScheduleBroke()
+
+    _ = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+
+    XCTAssertTrue(fake.records.isEmpty)
+  }
+
+  func testAResetDuringSchedulingUndoesTheAlarm() async {
+    let fake = FakeRegistry()
+    fake.onSchedule = { fake.generation += 1 }
+
+    let outcome = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+
+    XCTAssertTrue(fake.alarms.isEmpty)
+    XCTAssertTrue(fake.records.isEmpty)
+    XCTAssertNil(outcome.error)
+  }
+
+  func testADisabledPrayerIsRemovedEvenWhenAddingFails() async {
+    let fake = FakeRegistry()
+    fake.seed("asr", hoursAhead: 8)
+    fake.failure = ScheduleBroke()
+
+    let outcome = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+
+    XCTAssertNotNil(outcome.error)
+    XCTAssertTrue(fake.records.isEmpty)
+    XCTAssertTrue(fake.alarms.isEmpty)
+  }
+
+  func testAFailedAddKeepsAnAlarmThatIsStillWanted() async {
+    let fake = FakeRegistry()
+    fake.seed("asr", hoursAhead: 8)
+    fake.failure = ScheduleBroke()
+
+    _ = await AlarmSyncExecutor.sync(
+      [fake.want("fajr", hoursAhead: 5), fake.want("asr", hoursAhead: 8)], fake.registry)
+
+    XCTAssertEqual(fake.records.count, cascadeSize)
+  }
+
+  func testTheLimitIsHealedByFreeingUnwantedAlarmsAndRetryingOnce() async {
+    let fake = FakeRegistry()
+    fake.seed("asr", hoursAhead: 8)
+    fake.capacity = cascadeSize + 3
+
+    let outcome = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+
+    XCTAssertNil(outcome.error)
+    XCTAssertEqual(fake.prayers(), ["fajr"])
+    XCTAssertEqual(fake.records.count, cascadeSize)
+    XCTAssertEqual(Set(fake.records.map(\.fireAt)).count, cascadeSize)
+  }
+
+  func testAPartlyAddedCascadeIsCompletedWithoutDuplicateRings() async {
+    let fake = FakeRegistry()
+    fake.capacity = 3
+    _ = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+    fake.capacity = Int.max
+
+    _ = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], fake.registry)
+
+    XCTAssertEqual(fake.records.count, cascadeSize)
+    XCTAssertEqual(Set(fake.records.map(\.fireAt)).count, cascadeSize)
+  }
+
+  func testCancellingTheDryRunAlsoEndsOneThatStarted() {
+    let fake = FakeRegistry()
+    fake.seed("fajr", hoursAhead: -0.01, isDryRun: true)
+    fake.seed("fajr", hoursAhead: 5)
+
+    let ended = AlarmSyncExecutor.discardDryRuns(fake.registry)
+
+    XCTAssertEqual(ended.count, 1)
+    XCTAssertFalse(fake.records.contains { $0.isDryRun })
+    XCTAssertEqual(fake.alarms.count, cascadeSize)
+  }
+}
+
+final class GenerationPruningTests: XCTestCase {
+  func testOnlyGenerationsOfExpiredOccurrencesAreDropped() {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    let recent = AlarmOccurrenceKey(prayer: "fajr", cascadeStart: now.addingTimeInterval(-60))
+    let old = AlarmOccurrenceKey(
+      prayer: "asr",
+      cascadeStart: now.addingTimeInterval(-FajrCascadePolicy.recordLifetime - 1))
+
+    let live = FajrCascadePolicy.liveGenerations(
+      [recent.storageKey: 2, old.storageKey: 1], now: now)
+
+    XCTAssertEqual(live, [recent.storageKey: 2])
   }
 }

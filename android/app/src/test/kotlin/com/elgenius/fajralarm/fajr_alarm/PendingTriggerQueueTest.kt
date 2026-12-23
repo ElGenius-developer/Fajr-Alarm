@@ -37,4 +37,27 @@ class PendingTriggerQueueTest {
             map.keys,
         )
     }
+
+    @Test
+    fun endingAPrayerDropsOnlyItsTriggers() {
+        val queue = PendingTriggerQueue()
+        queue.enqueue(TriggerPayload(false, false, "asr", 1L, "strict"))
+        queue.enqueue(TriggerPayload(false, false, "maghrib", 2L, "strict"))
+
+        queue.removeEnded("asr", isDryRun = false)
+
+        assertEquals("maghrib", queue.poll()?.prayer)
+        assertEquals(null, queue.poll())
+    }
+
+    @Test
+    fun snoozeRingRefreshesTheWaitingTrigger() {
+        val queue = PendingTriggerQueue()
+        queue.enqueue(TriggerPayload(false, false, "fajr", 1L, "strict"))
+
+        queue.enqueue(TriggerPayload(false, true, "fajr", 1L, "strict"))
+
+        assertEquals(true, queue.poll()?.snoozeUsed)
+        assertEquals(null, queue.poll())
+    }
 }

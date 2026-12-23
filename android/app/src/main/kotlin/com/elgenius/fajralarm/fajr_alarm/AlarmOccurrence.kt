@@ -10,6 +10,9 @@ object AlarmExtras {
     const val PRAYER = "extra_prayer"
     const val SCHEDULED_AT = "extra_scheduled_at"
     const val STRICTNESS = "extra_strictness"
+
+    /** Set when Dart itself asks for ringing, so that alarm is not queued back to Dart. */
+    const val FROM_APP = "extra_from_app"
 }
 
 data class OccurrenceKey(

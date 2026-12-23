@@ -60,12 +60,10 @@ class AlarmForegroundService : Service() {
                 return START_STICKY
             }
             else -> {
-                val requested = intent.toOccurrence(System.currentTimeMillis())
-                if (isRinging) {
-                    keepRingingAndQueue(requested)
+                if (intent == null) {
+                    recoverAfterRestart()
                 } else {
-                    occurrence = requested
-                    startAlarmForeground()
+                    startOrQueue(intent)
                 }
                 return START_STICKY
             }
@@ -118,10 +116,30 @@ class AlarmForegroundService : Service() {
         }
     }
 
-    // A second alarm must neither restart nor stop the ringing one; Dart picks it up from the queue.
-    private fun keepRingingAndQueue(requested: Occurrence) {
-        enterForeground()
-        if (requested.prayer == occurrence.prayer && requested.isDryRun == occurrence.isDryRun) return
+    // A second alarm must neither restart nor stop the ringing one. Every alarm, first or second,
+    // is queued for Dart, so one that is silenced along with another still gets shown.
+    private fun startOrQueue(intent: Intent) {
+        val requested = intent.toOccurrence(System.currentTimeMillis())
+        if (!intent.getBooleanExtra(AlarmExtras.FROM_APP, false)) queue(requested)
+        if (isRinging) {
+            enterForeground()
+        } else {
+            occurrence = requested
+            startAlarmForeground()
+        }
+    }
+
+    private fun recoverAfterRestart() {
+        val recovery = ServiceRecoveryPolicy.recover(
+            AlarmStorage.started(applicationContext),
+            System.currentTimeMillis(),
+        )
+        (listOf(recovery.ringing) + recovery.waiting).forEach(::queue)
+        occurrence = recovery.ringing
+        startAlarmForeground()
+    }
+
+    private fun queue(requested: Occurrence) {
         PendingTriggers.queue.enqueue(
             TriggerPayload(
                 isDryRun = requested.isDryRun,

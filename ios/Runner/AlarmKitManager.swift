@@ -178,7 +178,7 @@ final class AlarmKitManager {
       if let callbackResult,
          !(callbackResult is NSNull),
          !(callbackResult is FlutterError) {
-        PendingTriggerQueue.shared.pushFront(trigger)
+        PendingTriggerQueue.shared.enqueue(trigger)
       }
     }
   }
@@ -369,7 +369,7 @@ final class AlarmKitManager {
       result(currentPermissionsStatus())
 
     case "requestPermissions":
-      Task {
+      Task { @MainActor in
         let cameraStatus = AVCaptureDevice.authorizationStatus(for: .video)
         if cameraStatus == .notDetermined {
           _ = await AVCaptureDevice.requestAccess(for: .video)

@@ -20,6 +20,8 @@ actor SerialRunner {
   }
 }
 
+private struct AuthorizationDenied: Error {}
+
 private let unsupportedOsError = FlutterError(
   code: "UNSUPPORTED_OS",
   message: "AlarmKit requires iOS 26.0 or newer",
@@ -44,7 +46,7 @@ extension AlarmKitManager {
     }
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      Task {
+      Task { @MainActor in
         let outcome = await Self.scheduleRunner.run { await Self.performSync(desired) }
         result(outcome)
       }
@@ -64,7 +66,7 @@ extension AlarmKitManager {
     let date = Date(timeIntervalSince1970: millis.doubleValue / 1000)
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      Task {
+      Task { @MainActor in
         let outcome = await Self.scheduleRunner.run { await Self.performDryRun(at: date) }
         result(outcome)
       }
@@ -77,7 +79,7 @@ extension AlarmKitManager {
   func handleCancelDryRun(result: @escaping FlutterResult) {
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      Task {
+      Task { @MainActor in
         await Self.scheduleRunner.run { Self.performCancelDryRun() }
         result(nil)
       }
@@ -146,10 +148,18 @@ extension AlarmKitManager {
     scheduledCount: Int,
     requestedCount: Int
   ) -> FlutterError {
-    FlutterError(
-      code: AlarmKitScheduler.isMaximumLimitReached(error)
-        ? "MAXIMUM_LIMIT_REACHED" : "SCHEDULE_FAILED",
-      message: error.localizedDescription,
+    let code: String
+    if error is AuthorizationDenied {
+      code = "PERMISSION_DENIED"
+    } else if AlarmKitScheduler.isMaximumLimitReached(error) {
+      code = "MAXIMUM_LIMIT_REACHED"
+    } else {
+      code = "SCHEDULE_FAILED"
+    }
+    return FlutterError(
+      code: code,
+      message: error is AuthorizationDenied
+        ? "AlarmKit authorization denied" : error.localizedDescription,
       details: ["scheduledCount": scheduledCount, "requestedCount": requestedCount]
     )
   }
@@ -171,96 +181,49 @@ extension AlarmKitManager {
     }
   }
 
+  private static var registry: AlarmRegistry {
+    AlarmRegistry(
+      load: AlarmRecordStore.loadRecords,
+      append: AlarmRecordStore.append,
+      remove: AlarmRecordStore.remove(ids:),
+      schedule: AlarmKitScheduler.schedule,
+      cancel: AlarmKitScheduler.cancel(ids:),
+      generation: { AlarmRecordStore.globalGeneration },
+      isLimitError: AlarmKitScheduler.isMaximumLimitReached,
+      now: Date.init
+    )
+  }
+
   @MainActor
   static func performSync(_ desired: [DesiredAlarm]) async -> Any? {
     let requested = desired.count
-    let generation = AlarmRecordStore.globalGeneration
     AlarmKitScheduler.cancelLegacyCascade()
     AlarmRecordStore.saveRecords(
       FajrCascadePolicy.liveRecords(AlarmRecordStore.loadRecords(), now: Date())
     )
     forgetUnregisteredRecords(now: Date())
 
-    let plan = AlarmSyncPlanner.plan(
-      desired: desired,
-      registered: AlarmRecordStore.loadRecords(),
-      now: Date()
-    )
-
-    if !plan.toAdd.isEmpty {
+    var registry = Self.registry
+    let toAdd = AlarmSyncPlanner.plan(desired: desired, registered: registry.load(), now: Date()).toAdd
+    if !toAdd.isEmpty {
+      // Without authorization nothing can be added, but unwanted alarms still go.
       do {
-        guard try await isAuthorized() else {
-          return FlutterError(
-            code: "PERMISSION_DENIED",
-            message: "AlarmKit authorization denied",
-            details: ["scheduledCount": 0, "requestedCount": requested]
-          )
+        if try await !isAuthorized() {
+          registry.schedule = { _ in throw AuthorizationDenied() }
         }
       } catch {
-        return flutterError(for: error, scheduledCount: 0, requestedCount: requested)
+        registry.schedule = { _ in throw error }
       }
     }
 
-    var added = 0
-    for alarm in plan.toAdd {
-      do {
-        guard try await scheduleCascade(alarm, isDryRun: false, generation: generation) else {
-          return syncSummary(requested: requested, added: added, kept: plan.keptCount, removed: 0)
-        }
-        added += 1
-      } catch {
-        return flutterError(for: error, scheduledCount: added, requestedCount: requested)
-      }
+    let result = await AlarmSyncExecutor.sync(desired, registry)
+    if let error = result.error {
+      return flutterError(for: error, scheduledCount: result.added, requestedCount: requested)
     }
-
-    let removed = removeUnwanted(ids: Set(plan.recordIdsToRemove))
-    return syncSummary(requested: requested, added: added, kept: plan.keptCount, removed: removed)
-  }
-
-  private static func syncSummary(requested: Int, added: Int, kept: Int, removed: Int) -> [String: Int] {
-    ["requested": requested, "scheduled": added, "kept": kept, "removed": removed]
-  }
-
-  /// Re-checks the clock: an occurrence that started while the sync was adding
-  /// others is ringing now and must stay.
-  @MainActor
-  private static func removeUnwanted(ids: Set<UUID>) -> Int {
-    guard !ids.isEmpty else { return 0 }
-    let now = Date()
-    let doomed = AlarmRecordStore.loadRecords().filter {
-      ids.contains($0.id) && !$0.isDryRun && $0.cascadeStart > now
-    }
-    AlarmKitScheduler.cancel(ids: doomed.map(\.id))
-    AlarmRecordStore.remove(ids: Set(doomed.map(\.id)))
-    return Set(doomed.map(\.occurrence)).count
-  }
-
-  /// False when a full reset happened meanwhile; the reset wins and the
-  /// alarm just registered is undone.
-  @MainActor
-  private static func scheduleCascade(
-    _ alarm: DesiredAlarm,
-    isDryRun: Bool,
-    generation: Int
-  ) async throws -> Bool {
-    let cascade = FajrCascadePolicy.cascade(
-      start: alarm.scheduledAt,
-      prayer: alarm.prayer,
-      strictness: alarm.strictness,
-      isDryRun: isDryRun
-    )
-    for record in cascade {
-      guard AlarmRecordStore.globalGeneration == generation else { return false }
-      // AlarmKit rejects past dates with a generic error, so skip instead of failing.
-      guard record.fireAt > Date() else { continue }
-      try await AlarmKitScheduler.schedule(record)
-      guard AlarmRecordStore.globalGeneration == generation else {
-        AlarmKitScheduler.cancel(ids: [record.id])
-        return false
-      }
-      AlarmRecordStore.append(record)
-    }
-    return true
+    return [
+      "requested": requested, "scheduled": result.added, "kept": result.kept,
+      "removed": result.removed,
+    ]
   }
 
   @MainActor
@@ -281,14 +244,19 @@ extension AlarmKitManager {
     }
     let generation = AlarmRecordStore.globalGeneration
     AlarmKitScheduler.cancelLegacyCascade()
-    removePendingDryRun()
+    removeDryRuns()
+    let cascade = FajrCascadePolicy.cascade(
+      start: date,
+      prayer: PrayerNames.defaultPrayer,
+      strictness: PrayerNames.defaultStrictness,
+      isDryRun: true
+    )
     do {
-      let alarm = DesiredAlarm(
-        prayer: PrayerNames.defaultPrayer,
-        scheduledAt: date,
-        strictness: PrayerNames.defaultStrictness
-      )
-      _ = try await scheduleCascade(alarm, isDryRun: true, generation: generation)
+      for record in cascade where record.fireAt > Date() {
+        _ = try await AlarmSyncExecutor.register(record, registry) {
+          AlarmRecordStore.globalGeneration == generation
+        }
+      }
       return nil
     } catch {
       return flutterError(for: error, scheduledCount: 0, requestedCount: 1)
@@ -297,20 +265,13 @@ extension AlarmKitManager {
 
   @MainActor
   static func performCancelDryRun() {
-    removePendingDryRun()
+    removeDryRuns()
   }
 
   @MainActor
-  private static func removePendingDryRun() {
-    let records = AlarmRecordStore.loadRecords()
-    let pending = FajrCascadePolicy.recordsToReplace(
-      records,
-      prayer: PrayerNames.defaultPrayer,
-      isDryRun: true,
-      now: Date()
-    )
-    AlarmKitScheduler.cancel(ids: pending.map(\.id))
-    AlarmRecordStore.remove(ids: Set(pending.map(\.id)))
+  private static func removeDryRuns() {
+    AlarmRecordStore.bumpGeneration(of: AlarmSyncExecutor.discardDryRuns(registry))
+    PendingTriggerQueue.shared.remove(where: \.isDryRun)
   }
 
   fileprivate func endOccurrences(prayer: String, cascadeStartMillis: Int64?, isDryRun: Bool) {
@@ -372,16 +333,11 @@ extension AlarmKitManager {
     let globalGeneration = AlarmRecordStore.globalGeneration
     let occurrenceGeneration = AlarmRecordStore.generation(of: record.occurrence)
     do {
-      try await AlarmKitScheduler.schedule(record)
-      // Completion or override may have ended this occurrence during the await.
-      guard
-        AlarmRecordStore.globalGeneration == globalGeneration,
-        AlarmRecordStore.generation(of: record.occurrence) == occurrenceGeneration
-      else {
-        AlarmKitScheduler.cancel(ids: [record.id])
-        return
+      // Completion or override may end this occurrence during the await.
+      _ = try await AlarmSyncExecutor.register(record, registry) {
+        AlarmRecordStore.globalGeneration == globalGeneration
+          && AlarmRecordStore.generation(of: record.occurrence) == occurrenceGeneration
       }
-      AlarmRecordStore.append(record)
     } catch {
       NSLog("Prayer alarm re-arm failed: \(error.localizedDescription)")
     }

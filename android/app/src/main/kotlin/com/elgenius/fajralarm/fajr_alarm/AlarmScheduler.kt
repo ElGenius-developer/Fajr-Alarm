@@ -7,10 +7,6 @@ import android.content.Intent
 import android.net.Uri
 import android.util.Log
 
-data class SyncOutcome(val requested: Int, val scheduled: Int, val kept: Int, val removed: Int)
-
-class SyncFailedException(val scheduledCount: Int, cause: Throwable) : Exception(cause.message, cause)
-
 /** Every mutation runs under [AlarmStorage.lock], so overlapping calls cannot interleave. */
 object AlarmScheduler {
     private const val TAG = "AlarmScheduler"
@@ -23,26 +19,27 @@ object AlarmScheduler {
     fun syncAlarms(context: Context, desired: List<Occurrence>, nowEpochMillis: Long): SyncOutcome =
         synchronized(AlarmStorage.lock) {
             migrateLegacy(context, fromBoot = false, nowEpochMillis = nowEpochMillis)
-            val registered = AlarmStorage.scheduled(context).filter { !it.isDryRun }
-            val startedKeys = AlarmStorage.started(context).map { it.key }.toSet()
-            val plan = AlarmSyncPlanner.plan(desired, registered, nowEpochMillis, startedKeys)
+            val registrar = object : TriggerRegistrar {
+                override fun register(occurrence: Occurrence) =
+                    registerTrigger(context, occurrence, occurrence.scheduledAtEpochMillis)
 
-            val added = mutableListOf<Occurrence>()
-            try {
-                plan.toAdd.forEach {
-                    registerTrigger(context, it, it.scheduledAtEpochMillis)
-                    added += it
-                }
-            } catch (error: Exception) {
-                storeAdded(context, added)
-                throw SyncFailedException(added.size, error)
+                override fun cancel(occurrence: Occurrence) = cancelTrigger(context, occurrence)
             }
-            storeAdded(context, added)
-
-            plan.toRemove.forEach { cancelTrigger(context, it) }
-            val removedKeys = plan.toRemove.map { it.key }.toSet()
-            AlarmStorage.updateScheduled(context) { current -> current.filter { it.key !in removedKeys } }
-            SyncOutcome(desired.size, plan.toAdd.size, plan.toKeep.size, plan.toRemove.size)
+            val outcome = AlarmSyncExecutor.run(
+                desired = desired,
+                stored = AlarmStorage.scheduled(context),
+                started = AlarmStorage.started(context).map { it.key }.toSet(),
+                nowEpochMillis = nowEpochMillis,
+                registrar = registrar,
+            ) { updated -> AlarmStorage.updateScheduled(context) { updated } }
+            AlarmStorage.snoozes(context)
+                .filter { it.isSessionActive(nowEpochMillis) && it.dueAtEpochMillis > nowEpochMillis }
+                .forEach { snooze ->
+                    guarded("restore snooze ${snooze.occurrenceKey}") {
+                        registerSnooze(context, snooze, snooze.dueAtEpochMillis)
+                    }
+                }
+            outcome
         }
 
     fun scheduleDryRun(context: Context, scheduledAtEpochMillis: Long) {
@@ -98,6 +95,7 @@ object AlarmScheduler {
             AlarmStorage.updateStarted(context, nowEpochMillis) { current ->
                 current.filter { !(it.prayer == prayer && it.isDryRun == isDryRun) }
             }
+            PendingTriggers.queue.removeEnded(prayer, isDryRun)
             if (scheduledAtEpochMillis != null) {
                 val key = OccurrenceKey(prayer, scheduledAtEpochMillis, isDryRun)
                 AlarmStorage.scheduled(context).filter { it.key == key }.forEach { cancelTrigger(context, it) }
@@ -121,7 +119,16 @@ object AlarmScheduler {
         synchronized(AlarmStorage.lock) {
             migrateLegacy(context, fromBoot, nowEpochMillis)
 
-            val decision = BootRestorePolicy.decide(AlarmStorage.scheduled(context), nowEpochMillis)
+            val ringing = if (fromBoot) {
+                BootRestorePolicy.resumable(
+                    AlarmStorage.started(context),
+                    AlarmStorage.snoozes(context),
+                    nowEpochMillis,
+                )
+            } else {
+                emptyList()
+            }
+            val decision = BootRestorePolicy.decide(AlarmStorage.scheduled(context), nowEpochMillis, ringing)
             decision.register.forEach { registration ->
                 guarded("restore ${registration.occurrence.key}") {
                     registerTrigger(context, registration.occurrence, registration.triggerAtEpochMillis)
@@ -159,17 +166,14 @@ object AlarmScheduler {
 
         migrated.scheduled?.let { occurrence ->
             val at = occurrence.scheduledAtEpochMillis
-            val future = at > nowEpochMillis
-            if (future || legacyAlarmPending || fromBoot) {
+            val triggerAt = LegacyMigration.triggerAt(at, nowEpochMillis, legacyAlarmPending)
+            val recent = nowEpochMillis - at < BootRestorePolicy.STALE_GRACE_MS
+            if (triggerAt != null || (fromBoot && recent)) {
                 AlarmStorage.updateScheduled(context) { current ->
                     if (current.any { it.key == occurrence.key }) current else current + occurrence
                 }
             }
-            if (future) {
-                registerTrigger(context, occurrence, at)
-            } else if (legacyAlarmPending) {
-                registerTrigger(context, occurrence, nowEpochMillis + BootRestorePolicy.OVERDUE_RING_DELAY_MS)
-            }
+            triggerAt?.let { registerTrigger(context, occurrence, it) }
         }
         migrated.snooze?.takeIf { it.isSessionActive(nowEpochMillis) }?.let { snooze ->
             AlarmStorage.updateSnoozes(context) { SnoozePolicy.upsert(it, snooze, nowEpochMillis) }
@@ -182,12 +186,6 @@ object AlarmScheduler {
 
         cancelLegacyPendingIntents(context)
         AlarmStorage.clearLegacy(context)
-    }
-
-    private fun storeAdded(context: Context, added: List<Occurrence>) {
-        if (added.isEmpty()) return
-        val addedKeys = added.map { it.key }.toSet()
-        AlarmStorage.updateScheduled(context) { current -> current.filter { it.key !in addedKeys } + added }
     }
 
     private fun registerTrigger(context: Context, occurrence: Occurrence, triggerAtEpochMillis: Long) {
