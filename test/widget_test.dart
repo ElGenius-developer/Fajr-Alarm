@@ -64,10 +64,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(OnboardingPage), findsOneWidget);
-      expect(
-        find.byKey(const Key('schedule_open_settings_button')),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('home_open_settings_button')), findsNothing);
       await tester.runAsync(
         () => Hive.box<OnboardingStateModel>('onboarding_state_box').flush(),
       );
@@ -75,7 +72,7 @@ void main() {
   );
 
   testWidgets(
-    'FajrAlarmApp renders schedule route when onboarding completed and navigates to settings',
+    'FajrAlarmApp renders the home route when onboarding completed and navigates to settings',
     (WidgetTester tester) async {
       await tester.runAsync(
         () => sl<OnboardingRepository>().completeOnboarding(),
@@ -89,11 +86,11 @@ void main() {
       await tester.pump();
 
       expect(
-        find.byKey(const Key('schedule_open_settings_button')),
+        find.byKey(const Key('home_open_settings_button')),
         findsOneWidget,
       );
 
-      await tester.tap(find.byKey(const Key('schedule_open_settings_button')));
+      await tester.tap(find.byKey(const Key('home_open_settings_button')));
       await tester.pump();
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 200)),

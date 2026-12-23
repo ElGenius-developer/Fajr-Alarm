@@ -58,6 +58,10 @@ import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_t
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_fajr_alarm_config_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_prayer_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart';
+import 'package:fajr_alarm/features/prayer_schedule/data/repositories/no_active_alarm_source.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/active_alarm_source.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_alarms_board_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_alarms_cubit.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/alarm_occurrence_local_data_source.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/settings_local_data_source.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/repositories/alarm_occurrence_repository_impl.dart';
@@ -264,6 +268,19 @@ Future<void> initDependencies({String? hivePath}) async {
         getNextFajrAlarm: sl(),
         syncAlarms: sl(),
       ),
+    )
+    ..registerLazySingleton<ActiveAlarmSource>(NoActiveAlarmSource.new)
+    ..registerLazySingleton<LoadPrayerAlarmsBoardUseCase>(
+      () => LoadPrayerAlarmsBoardUseCase(
+        loadSchedule: sl(),
+        alarms: sl(),
+        schedule: sl(),
+        settings: sl(),
+        calculate30DaySchedule: sl(),
+      ),
+    )
+    ..registerFactory<PrayerAlarmsCubit>(
+      () => PrayerAlarmsCubit(loadBoard: sl(), updateAlarm: sl()),
     )
     ..registerFactory<PrayerScheduleCubit>(
       () => PrayerScheduleCubit(

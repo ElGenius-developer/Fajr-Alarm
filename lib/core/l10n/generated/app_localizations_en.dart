@@ -38,9 +38,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'An unexpected error occurred. Please try again.';
 
   @override
-  String get navSchedule => 'Schedule';
-
-  @override
   String get navSettings => 'Settings';
 
   @override
@@ -53,49 +50,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navOnboarding => 'Setup';
 
   @override
-  String get scheduleTitle => 'Fajr Schedule';
-
-  @override
-  String get scheduleNextAlarmLabel => 'Next Fajr Alarm';
-
-  @override
-  String get scheduleAlarmDisabled => 'Alarm is disabled';
-
-  @override
-  String get scheduleTodayFajrLabel => 'Today\'s Fajr Adhan';
-
-  @override
   String get scheduleSunriseLabel => 'Sunrise';
-
-  @override
-  String get scheduleLockWindowActiveBanner =>
-      'Pre-Fajr Lock Window active: alarm changes are locked until the challenge is completed.';
-
-  @override
-  String get scheduleModeRelative => 'Relative to Adhan';
-
-  @override
-  String get scheduleModeManual => 'Manual Fixed Time';
-
-  @override
-  String get scheduleOffsetBefore => 'Before Adhan';
-
-  @override
-  String get scheduleOffsetAt => 'At Adhan';
-
-  @override
-  String get scheduleOffsetAfter => 'After Adhan';
-
-  @override
-  String scheduleOffsetMinutesLabel(int minutes) {
-    return '$minutes min';
-  }
-
-  @override
-  String get scheduleLocationLabel => 'Location';
-
-  @override
-  String get scheduleCalculationMethodLabel => 'Calculation Method';
 
   @override
   String get schedule30DayTitle => '30-Day Rolling Schedule';
@@ -104,18 +59,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get scheduleRecalculateButton => 'Recalculate 30-Day Schedule';
 
   @override
-  String get scheduleEnableSwitchLabel => 'Enable Fajr Alarm';
-
-  @override
-  String get scheduleManualTimeLabel => 'Manual Alarm Time';
-
-  @override
   String get scheduleEmptyState =>
       'No cached prayer schedule found. Tap recalculate to generate 30 days offline.';
-
-  @override
-  String get scheduleErrorLockWindow =>
-      'Cannot modify alarm during Pre-Fajr Lock Window (T - 30m).';
 
   @override
   String get settingsTitle => 'Settings';
@@ -186,7 +131,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsVacationSubtitle =>
-      'Pause Fajr alarms with Streak Freeze for a fixed number of days.';
+      'Pause all prayer alarms for a set number of days, with Streak Freeze.';
 
   @override
   String get settingsVacationDurationLabel => 'Duration (days)';
@@ -229,7 +174,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLockWindowNotice =>
-      'Pre-Fajr Lock Window active (T - 30m): alarm, quota, and vacation changes are locked.';
+      'Pre-Fajr Lock Window active (T - 30m): Fajr alarm, quota, and vacation changes are locked.';
 
   @override
   String get settingsErrorLockWindow =>
@@ -598,9 +543,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearanceDesignEditorialDesc => 'Crisp monochrome & vermilion';
 
   @override
-  String get scheduleLocationMethodLabel => 'City & Method';
-
-  @override
   String get scheduleSelectCityTitle => 'Select City';
 
   @override
@@ -728,9 +670,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsApiKeyUpdateButton => 'Update Gemini API Key';
 
   @override
-  String get settingsAlarmAndLocationTitle => 'Alarm Timing, Location & Method';
-
-  @override
   String get settingsEditLocationMethodButton =>
       'Edit City, Coordinates & Method';
 
@@ -741,8 +680,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsVacationDeactivateButton => 'End Vacation Mode Now';
 
   @override
-  String get settingsAlarmAndLocationSavedMessage =>
-      'Alarm and location settings saved.';
+  String get settingsAlarmAndLocationSavedMessage => 'Location settings saved.';
 
   @override
   String get onboardingPermNotificationsTitle => 'Notifications';
@@ -848,4 +786,282 @@ class AppLocalizationsEn extends AppLocalizations {
   String lightCheckLitShareValue(String value, String minimum) {
     return 'Lit areas: $value% (minimum $minimum%)';
   }
+
+  @override
+  String get homeTitle => 'Prayer alarms';
+
+  @override
+  String get prayerFajr => 'Fajr';
+
+  @override
+  String get prayerDhuhr => 'Dhuhr';
+
+  @override
+  String get prayerAsr => 'Asr';
+
+  @override
+  String get prayerMaghrib => 'Maghrib';
+
+  @override
+  String get prayerIsha => 'Isha';
+
+  @override
+  String get prayerJumuah => 'Jumuah';
+
+  @override
+  String prayerPair(String first, String second) {
+    return '$first and $second';
+  }
+
+  @override
+  String alarmTitle(String prayer) {
+    return '$prayer alarm';
+  }
+
+  @override
+  String alarmSwitchLabel(String prayer) {
+    return 'Turn on $prayer alarm';
+  }
+
+  @override
+  String get strictnessLight => 'Light';
+
+  @override
+  String get strictnessMedium => 'Medium';
+
+  @override
+  String get strictnessStrict => 'Strict';
+
+  @override
+  String get strictnessLightHint => 'A normal stop button and unlimited snooze';
+
+  @override
+  String get strictnessMediumHint =>
+      'Three rings at most; the challenge ends it';
+
+  @override
+  String get strictnessStrictHint =>
+      'Keeps ringing until you complete the challenge';
+
+  @override
+  String get ruleAtAdhan => 'At the adhan';
+
+  @override
+  String ruleBeforeAdhan(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min before the adhan',
+      one: '1 minute before the adhan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String ruleAfterAdhan(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes min after the adhan',
+      one: '1 minute after the adhan',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get ruleFixed => 'Fixed time';
+
+  @override
+  String get homeSilentFridays => 'Silent on Fridays';
+
+  @override
+  String get homeNextAlarm => 'Next alarm';
+
+  @override
+  String get homeNoAlarmOn => 'No alarm is on';
+
+  @override
+  String get homeFajrLocked =>
+      'The Fajr alarm is locked from 30 minutes before it rings until the challenge is done.';
+
+  @override
+  String activeAlarmRinging(String prayer) {
+    return '$prayer alarm is ringing';
+  }
+
+  @override
+  String activeAlarmSnoozed(String prayer) {
+    return '$prayer alarm is snoozed';
+  }
+
+  @override
+  String get activeAlarmCountdownHint => 'until the next ring';
+
+  @override
+  String get activeAlarmStartChallenge => 'I\'m up — start the challenge now';
+
+  @override
+  String get activeAlarmLightCheckHint =>
+      'While snoozed a light check is enough: point the camera at the lit room.';
+
+  @override
+  String sheetAdhanAt(String time) {
+    return 'Adhan $time';
+  }
+
+  @override
+  String get sheetTimeRow => 'Time';
+
+  @override
+  String get sheetStrictnessRow => 'Strictness';
+
+  @override
+  String get sheetChallengeRow => 'Challenge';
+
+  @override
+  String get sheetByAdhan => 'By the adhan';
+
+  @override
+  String get sheetOffsetBefore => 'Before';
+
+  @override
+  String get sheetOffsetAt => 'With it';
+
+  @override
+  String get sheetOffsetAfter => 'After';
+
+  @override
+  String sheetOffsetMinutes(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes minutes',
+      one: '1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sheetOffsetLess => 'Fewer minutes';
+
+  @override
+  String get sheetOffsetMore => 'More minutes';
+
+  @override
+  String get sheetAlarmTime => 'Alarm time';
+
+  @override
+  String get sheetFajrAlwaysStrict =>
+      'The Fajr alarm is always strict and its level cannot change.';
+
+  @override
+  String get challengeChoicePhoto => 'Prayer rug photo';
+
+  @override
+  String get challengeChoicePhotoHint => 'Needs the internet';
+
+  @override
+  String get challengeChoiceBarcode => 'Bathroom barcode';
+
+  @override
+  String get challengeChoiceBarcodeHint => 'Works offline';
+
+  @override
+  String get challengeChoiceMath => 'Math problems, standing';
+
+  @override
+  String get challengeChoiceMathHint => 'Works anywhere';
+
+  @override
+  String get challengeChoiceNone => 'No challenge';
+
+  @override
+  String get sheetLightNoChallenge =>
+      'The light level has no challenge; the stop button is enough.';
+
+  @override
+  String get sheetMathFallback =>
+      'If this challenge cannot be done while ringing, math problems appear automatically.';
+
+  @override
+  String get sheetStepsTitle => 'What will happen';
+
+  @override
+  String stepLight(String time) {
+    return '$time · The alarm rings; the stop button ends it';
+  }
+
+  @override
+  String stepMediumFirst(String time) {
+    return '$time · First ring';
+  }
+
+  @override
+  String stepMediumSecond(String time) {
+    return '$time · Second ring';
+  }
+
+  @override
+  String stepMediumThird(String time) {
+    return '$time · Third ring, then it counts as missed';
+  }
+
+  @override
+  String stepStrictFirst(String time) {
+    return '$time · First ring, with one snooze';
+  }
+
+  @override
+  String stepStrictRepeat(String time) {
+    return '$time · Rings again every minute';
+  }
+
+  @override
+  String get stepStrictEnd => 'It stops when the challenge is done';
+
+  @override
+  String warnAfterPrayerTime(String prayer, String end, String time) {
+    return 'This time is after the $prayer prayer time ends ($end $time).';
+  }
+
+  @override
+  String warnBeforeAdhan(String prayer, String time) {
+    return 'This time is more than an hour before the $prayer adhan (adhan $time).';
+  }
+
+  @override
+  String get warnStillRings =>
+      'The alarm will still ring; please check the time.';
+
+  @override
+  String warnCloseAlarms(String prayers) {
+    return 'Less than 15 minutes from the $prayers alarm.';
+  }
+
+  @override
+  String get windowEndSunrise => 'sunrise';
+
+  @override
+  String get windowEndAsr => 'Asr adhan';
+
+  @override
+  String get windowEndMaghrib => 'Maghrib adhan';
+
+  @override
+  String get windowEndIsha => 'Isha adhan';
+
+  @override
+  String get windowEndFajr => 'Fajr adhan';
+
+  @override
+  String get settingsLocationTitle => 'Location & Calculation';
+
+  @override
+  String get settingsMadhabTitle => 'Asr time (madhab)';
+
+  @override
+  String get settingsMadhabShafi => 'Majority';
+
+  @override
+  String get settingsMadhabHanafi => 'Hanafi';
 }

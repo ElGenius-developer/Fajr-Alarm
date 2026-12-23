@@ -869,7 +869,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(cubit.state.settings.vacationMode, isNull);
 
-        // Open Location & Method sheet, pick Makkah, and save.
+        // Open Location & Method sheet, pick Makkah and Hanafi, and save.
         await scrollToKey(
           tester,
           const Key('settings_edit_location_method_button'),
@@ -880,17 +880,43 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('Makkah'));
         await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.text('Hanafi'),
+          150,
+          scrollable: find
+              .descendant(
+                of: find.byType(DraggableScrollableSheet),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(find.text('Hanafi'));
         await tester.tap(
           find.byKey(const Key('settings_save_location_method_button')),
         );
         await tester.pumpAndSettle();
         expect(find.textContaining('Makkah'), findsOneWidget);
 
-        // Toggle Fajr alarm enabled switch directly on SettingsPage.
-        await scrollToKey(tester, const Key('settings_alarm_enabled_switch'));
+        // The chosen madhab is kept when the sheet is opened again.
         await tester.tap(
-          find.byKey(const Key('settings_alarm_enabled_switch')),
+          find.byKey(const Key('settings_edit_location_method_button')),
         );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('settings_madhab_selector')),
+          150,
+          scrollable: find
+              .descendant(
+                of: find.byType(DraggableScrollableSheet),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        final SegmentedButton<FajrMadhab> madhab = tester.widget(
+          find.byKey(const Key('settings_madhab_selector')),
+        );
+        expect(madhab.selected, {FajrMadhab.hanafi});
+        await tester.tapAt(const Offset(10, 10));
         await tester.pumpAndSettle();
 
         // Open Gemini API Key sheet, accept consent, enter key, and verify.

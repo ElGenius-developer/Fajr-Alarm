@@ -220,6 +220,7 @@ class _LocationMethodSheetState extends State<_LocationMethodSheet> {
   late final TextEditingController _latController;
   late final TextEditingController _lngController;
   late FajrCalculationMethod _selectedMethod;
+  late FajrMadhab _selectedMadhab;
   bool _isSaving = false;
   String? _errorText;
 
@@ -235,6 +236,7 @@ class _LocationMethodSheetState extends State<_LocationMethodSheet> {
       text: config.longitude.toStringAsFixed(4),
     );
     _selectedMethod = config.calculationMethod;
+    _selectedMadhab = config.madhab;
   }
 
   @override
@@ -276,6 +278,7 @@ class _LocationMethodSheetState extends State<_LocationMethodSheet> {
       latitude: lat,
       longitude: lng,
       calculationMethod: _selectedMethod,
+      madhab: _selectedMadhab,
     );
     setState(() {
       _isSaving = true;
@@ -391,6 +394,34 @@ class _LocationMethodSheetState extends State<_LocationMethodSheet> {
                       ),
                       const SizedBox(height: 18),
                       Divider(color: tokens.borderSubtle, height: 1),
+                      const SizedBox(height: 14),
+                      Text(
+                        l10n.settingsMadhabTitle,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SegmentedButton<FajrMadhab>(
+                        key: const Key('settings_madhab_selector'),
+                        showSelectedIcon: false,
+                        segments: [
+                          ButtonSegment(
+                            value: FajrMadhab.shafi,
+                            label: Text(l10n.settingsMadhabShafi),
+                          ),
+                          ButtonSegment(
+                            value: FajrMadhab.hanafi,
+                            label: Text(l10n.settingsMadhabHanafi),
+                          ),
+                        ],
+                        selected: {_selectedMadhab},
+                        onSelectionChanged: _isSaving
+                            ? null
+                            : (selection) => setState(
+                                () => _selectedMadhab = selection.first,
+                              ),
+                      ),
                       const SizedBox(height: 14),
                       Text(
                         l10n.scheduleSelectMethodTitle,

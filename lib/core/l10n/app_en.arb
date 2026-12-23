@@ -9,38 +9,14 @@
   "commonSkip": "Skip for now",
   "commonDone": "Done",
   "commonErrorGeneric": "An unexpected error occurred. Please try again.",
-  "navSchedule": "Schedule",
   "navSettings": "Settings",
   "navChallenge": "Proof-of-Action Challenge",
   "navAlarm": "Fajr Alarm",
   "navOnboarding": "Setup",
-  "scheduleTitle": "Fajr Schedule",
-  "scheduleNextAlarmLabel": "Next Fajr Alarm",
-  "scheduleAlarmDisabled": "Alarm is disabled",
-  "scheduleTodayFajrLabel": "Today's Fajr Adhan",
   "scheduleSunriseLabel": "Sunrise",
-  "scheduleLockWindowActiveBanner": "Pre-Fajr Lock Window active: alarm changes are locked until the challenge is completed.",
-  "scheduleModeRelative": "Relative to Adhan",
-  "scheduleModeManual": "Manual Fixed Time",
-  "scheduleOffsetBefore": "Before Adhan",
-  "scheduleOffsetAt": "At Adhan",
-  "scheduleOffsetAfter": "After Adhan",
-  "scheduleOffsetMinutesLabel": "{minutes} min",
-  "@scheduleOffsetMinutesLabel": {
-    "placeholders": {
-      "minutes": {
-        "type": "int"
-      }
-    }
-  },
-  "scheduleLocationLabel": "Location",
-  "scheduleCalculationMethodLabel": "Calculation Method",
   "schedule30DayTitle": "30-Day Rolling Schedule",
   "scheduleRecalculateButton": "Recalculate 30-Day Schedule",
-  "scheduleEnableSwitchLabel": "Enable Fajr Alarm",
-  "scheduleManualTimeLabel": "Manual Alarm Time",
   "scheduleEmptyState": "No cached prayer schedule found. Tap recalculate to generate 30 days offline.",
-  "scheduleErrorLockWindow": "Cannot modify alarm during Pre-Fajr Lock Window (T - 30m).",
   "settingsTitle": "Settings",
   "settingsKpisTitle": "Local-Only KPIs & Streak",
   "settingsCurrentStreak": "Current Streak",
@@ -85,7 +61,7 @@
   "settingsLanguageArabic": "العربية",
   "settingsLanguageEnglish": "English",
   "settingsVacationTitle": "Vacation Mode",
-  "settingsVacationSubtitle": "Pause Fajr alarms with Streak Freeze for a fixed number of days.",
+  "settingsVacationSubtitle": "Pause all prayer alarms for a set number of days, with Streak Freeze.",
   "settingsVacationDurationLabel": "Duration (days)",
   "settingsVacationActivateButton": "Activate Vacation Mode",
   "settingsVacationActiveUntil": "Active until {date}",
@@ -114,7 +90,7 @@
   "settingsDryRunCancelButton": "Cancel Dry-Run Alarm",
   "settingsDryRunScheduled": "Dry-run alarm scheduled for 10 seconds from now.",
   "settingsDryRunCancelled": "Dry-run alarm cancelled.",
-  "settingsLockWindowNotice": "Pre-Fajr Lock Window active (T - 30m): alarm, quota, and vacation changes are locked.",
+  "settingsLockWindowNotice": "Pre-Fajr Lock Window active (T - 30m): Fajr alarm, quota, and vacation changes are locked.",
   "settingsErrorLockWindow": "Action blocked during the 30-minute Pre-Fajr Lock Window.",
   "settingsErrorQuotaExceeded": "Monthly emergency override quota exceeded.",
   "settingsErrorValidation": "Please enter a valid value.",
@@ -274,7 +250,6 @@
   "appearanceDesignSanctuaryDesc": "Deep forest & luminous jade",
   "appearanceDesignEditorial": "Swiss Editorial",
   "appearanceDesignEditorialDesc": "Crisp monochrome & vermilion",
-  "scheduleLocationMethodLabel": "City & Method",
   "scheduleSelectCityTitle": "Select City",
   "scheduleSelectMethodTitle": "Calculation Method",
   "cityCairo": "Cairo",
@@ -322,11 +297,10 @@
   "settingsApiKeyVerified": "API key verified and stored securely",
   "settingsApiKeyNotSet": "No verified Gemini API key",
   "settingsApiKeyUpdateButton": "Update Gemini API Key",
-  "settingsAlarmAndLocationTitle": "Alarm Timing, Location & Method",
   "settingsEditLocationMethodButton": "Edit City, Coordinates & Method",
   "settingsPermissionsTitle": "System Permissions Status",
   "settingsVacationDeactivateButton": "End Vacation Mode Now",
-  "settingsAlarmAndLocationSavedMessage": "Alarm and location settings saved.",
+  "settingsAlarmAndLocationSavedMessage": "Location settings saved.",
   "onboardingPermNotificationsTitle": "Notifications",
   "onboardingPermNotificationsDesc": "Without them the alarm screen never appears when it rings; only the sound plays.",
   "challengeTiltOutOfRange": "Hold the phone at the standing angle, then try again.",
@@ -417,5 +391,215 @@
         "type": "String"
       }
     }
-  }
+  },
+  "homeTitle": "Prayer alarms",
+  "prayerFajr": "Fajr",
+  "prayerDhuhr": "Dhuhr",
+  "prayerAsr": "Asr",
+  "prayerMaghrib": "Maghrib",
+  "prayerIsha": "Isha",
+  "prayerJumuah": "Jumuah",
+  "prayerPair": "{first} and {second}",
+  "@prayerPair": {
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmTitle": "{prayer} alarm",
+  "@alarmTitle": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmSwitchLabel": "Turn on {prayer} alarm",
+  "@alarmSwitchLabel": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "strictnessLight": "Light",
+  "strictnessMedium": "Medium",
+  "strictnessStrict": "Strict",
+  "strictnessLightHint": "A normal stop button and unlimited snooze",
+  "strictnessMediumHint": "Three rings at most; the challenge ends it",
+  "strictnessStrictHint": "Keeps ringing until you complete the challenge",
+  "ruleAtAdhan": "At the adhan",
+  "ruleBeforeAdhan": "{minutes, plural, =1{1 minute before the adhan} other{{minutes} min before the adhan}}",
+  "@ruleBeforeAdhan": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleAfterAdhan": "{minutes, plural, =1{1 minute after the adhan} other{{minutes} min after the adhan}}",
+  "@ruleAfterAdhan": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "ruleFixed": "Fixed time",
+  "homeSilentFridays": "Silent on Fridays",
+  "homeNextAlarm": "Next alarm",
+  "homeNoAlarmOn": "No alarm is on",
+  "homeFajrLocked": "The Fajr alarm is locked from 30 minutes before it rings until the challenge is done.",
+  "activeAlarmRinging": "{prayer} alarm is ringing",
+  "@activeAlarmRinging": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "activeAlarmSnoozed": "{prayer} alarm is snoozed",
+  "@activeAlarmSnoozed": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "activeAlarmCountdownHint": "until the next ring",
+  "activeAlarmStartChallenge": "I'm up — start the challenge now",
+  "activeAlarmLightCheckHint": "While snoozed a light check is enough: point the camera at the lit room.",
+  "sheetAdhanAt": "Adhan {time}",
+  "@sheetAdhanAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "sheetTimeRow": "Time",
+  "sheetStrictnessRow": "Strictness",
+  "sheetChallengeRow": "Challenge",
+  "sheetByAdhan": "By the adhan",
+  "sheetOffsetBefore": "Before",
+  "sheetOffsetAt": "With it",
+  "sheetOffsetAfter": "After",
+  "sheetOffsetMinutes": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@sheetOffsetMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "sheetOffsetLess": "Fewer minutes",
+  "sheetOffsetMore": "More minutes",
+  "sheetAlarmTime": "Alarm time",
+  "sheetFajrAlwaysStrict": "The Fajr alarm is always strict and its level cannot change.",
+  "challengeChoicePhoto": "Prayer rug photo",
+  "challengeChoicePhotoHint": "Needs the internet",
+  "challengeChoiceBarcode": "Bathroom barcode",
+  "challengeChoiceBarcodeHint": "Works offline",
+  "challengeChoiceMath": "Math problems, standing",
+  "challengeChoiceMathHint": "Works anywhere",
+  "challengeChoiceNone": "No challenge",
+  "sheetLightNoChallenge": "The light level has no challenge; the stop button is enough.",
+  "sheetMathFallback": "If this challenge cannot be done while ringing, math problems appear automatically.",
+  "sheetStepsTitle": "What will happen",
+  "stepLight": "{time} · The alarm rings; the stop button ends it",
+  "@stepLight": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMediumFirst": "{time} · First ring",
+  "@stepMediumFirst": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMediumSecond": "{time} · Second ring",
+  "@stepMediumSecond": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stepMediumThird": "{time} · Third ring, then it counts as missed",
+  "@stepMediumThird": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stepStrictFirst": "{time} · First ring, with one snooze",
+  "@stepStrictFirst": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stepStrictRepeat": "{time} · Rings again every minute",
+  "@stepStrictRepeat": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "stepStrictEnd": "It stops when the challenge is done",
+  "warnAfterPrayerTime": "This time is after the {prayer} prayer time ends ({end} {time}).",
+  "@warnAfterPrayerTime": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "warnBeforeAdhan": "This time is more than an hour before the {prayer} adhan (adhan {time}).",
+  "@warnBeforeAdhan": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "warnStillRings": "The alarm will still ring; please check the time.",
+  "warnCloseAlarms": "Less than 15 minutes from the {prayers} alarm.",
+  "@warnCloseAlarms": {
+    "placeholders": {
+      "prayers": {
+        "type": "String"
+      }
+    }
+  },
+  "windowEndSunrise": "sunrise",
+  "windowEndAsr": "Asr adhan",
+  "windowEndMaghrib": "Maghrib adhan",
+  "windowEndIsha": "Isha adhan",
+  "windowEndFajr": "Fajr adhan",
+  "settingsLocationTitle": "Location & Calculation",
+  "settingsMadhabTitle": "Asr time (madhab)",
+  "settingsMadhabShafi": "Majority",
+  "settingsMadhabHanafi": "Hanafi"
 }

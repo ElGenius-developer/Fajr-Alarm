@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/error/failures.dart';
 import '../../../../core/l10n/generated/app_localizations.dart';
+import '../../../../core/l10n/localized_digits.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/appearance_sheet.dart';
 import '../../../../core/widgets/barcode_scanner_input.dart';
@@ -11,14 +12,22 @@ import '../../../onboarding/domain/entities/onboarding_state_entity.dart';
 import '../../../prayer_schedule/domain/entities/fajr_alarm_config.dart';
 import '../cubit/settings_cubit.dart';
 import '../cubit/settings_state.dart';
+import '../widgets/other_prayers_stats_card.dart';
 import '../widgets/settings_extended_cards.dart';
 import '../widgets/settings_sheets.dart';
 
 /// Settings, Local-Only KPIs, Vacation Mode, Emergency Quota, and Dry-Run screen.
 class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key, this.barcodeScannerBuilder});
+  const SettingsPage({
+    super.key,
+    this.barcodeScannerBuilder,
+    this.onOpenSchedule,
+  });
 
   final BarcodeScannerBuilder? barcodeScannerBuilder;
+
+  /// Opens the 30-day schedule; the card is hidden without it.
+  final void Function(BuildContext context)? onOpenSchedule;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -99,6 +108,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           ],
                           _KpisCard(state: state, l10n: l10n),
                           const SizedBox(height: 14),
+                          const OtherPrayersStatsCard(),
+                          const SizedBox(height: 14),
                           _AppearanceCard(state: state, l10n: l10n),
                           const SizedBox(height: 14),
                           _LanguageCard(state: state, l10n: l10n),
@@ -115,15 +126,23 @@ class _SettingsPageState extends State<SettingsPage> {
                           const SizedBox(height: 14),
                           _DryRunCard(state: state, l10n: l10n),
                           const SizedBox(height: 14),
-                          LocationAndAlarmCard(
+                          LocationCard(
                             l10n: l10n,
                             config: _alarmConfig,
                             isLocked: state.isWithinLockWindow,
                             onEditLocationMethod: () =>
                                 _openLocationMethodSheet(context),
-                            onConfigChanged: (updated) =>
-                                _handleAlarmConfigChange(context, updated),
                           ),
+                          if (widget.onOpenSchedule != null) ...[
+                            const SizedBox(height: 14),
+                            _ScheduleCard(
+                              title: localizeDigits(
+                                l10n.schedule30DayTitle,
+                                state.settings.locale,
+                              ),
+                              onTap: () => widget.onOpenSchedule!(context),
+                            ),
+                          ],
                           const SizedBox(height: 14),
                           BathroomBarcodeCard(
                             l10n: l10n,
@@ -159,21 +178,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
         );
       },
-    );
-  }
-
-  Future<void> _handleAlarmConfigChange(
-    BuildContext context,
-    FajrAlarmConfig updated,
-  ) async {
-    final l10n = AppLocalizations.of(context)!;
-    final cubit = context.read<SettingsCubit>();
-    final ok = await cubit.updateAlarmConfig(updated);
-    if (!mounted || !ok) return;
-    setState(() => _alarmConfig = updated);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(l10n.settingsAlarmAndLocationSavedMessage)),
     );
   }
 
@@ -486,6 +490,26 @@ class _AppearanceCard extends StatelessWidget {
         subtitle: Text('$styleLabel · $modeLabel'),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () => showAppearanceSheet(context),
+      ),
+    );
+  }
+}
+
+class _ScheduleCard extends StatelessWidget {
+  const _ScheduleCard({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        key: const Key('settings_open_schedule_button'),
+        leading: const Icon(Icons.calendar_month_outlined),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: onTap,
       ),
     );
   }
