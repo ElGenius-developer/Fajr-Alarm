@@ -369,6 +369,7 @@
   "lightCheckCameraUnavailable": "The camera could not be started. Try again or do the full challenge.",
   "lightCheckPermissionDenied": "Camera access is off. Allow it in the device settings or do the full challenge.",
   "lightCheckFullChallenge": "Full challenge",
+  "lightCheckFailedWhileRinging": "The alarm is ringing, so the full challenge is now required.",
   "lightCheckPreviewLabel": "Camera preview",
   "lightCheckMedianValue": "Median brightness: {value} (minimum {minimum})",
   "@lightCheckMedianValue": {

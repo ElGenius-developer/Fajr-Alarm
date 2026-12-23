@@ -18,6 +18,7 @@ class AlarmRingingPage extends StatelessWidget {
     this.onStartChallenge,
     this.onEmergencyCompleted,
     this.onDismissed,
+    this.onStartLightCheck,
   });
 
   final VoidCallback? onStartChallenge;
@@ -25,6 +26,9 @@ class AlarmRingingPage extends StatelessWidget {
 
   /// A medium or light ring was stopped or snoozed.
   final VoidCallback? onDismissed;
+
+  /// Starts the Early Challenge while snoozed. The snooze keeps counting.
+  final void Function(AlarmRingingBloc bloc)? onStartLightCheck;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +227,15 @@ class AlarmRingingPage extends StatelessWidget {
                                 const SizedBox(height: 16),
                                 ElevatedButton.icon(
                                   onPressed: () {
-                                    context.read<AlarmRingingBloc>().add(
+                                    final bloc = context
+                                        .read<AlarmRingingBloc>();
+                                    final lightCheck = onStartLightCheck;
+                                    if (status == AlarmStatus.snoozed5Min &&
+                                        lightCheck != null) {
+                                      lightCheck(bloc);
+                                      return;
+                                    }
+                                    bloc.add(
                                       const AlarmRingingEvent.challengeStarted(),
                                     );
                                     onStartChallenge?.call();

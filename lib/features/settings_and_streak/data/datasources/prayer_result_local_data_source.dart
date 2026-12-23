@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/prayer_result.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:hive_ce/hive.dart';
@@ -23,6 +24,7 @@ final class PrayerResultRecord {
         'strictness': result.strictness?.name,
         'outcome': result.outcome?.name,
         'recordedAt': result.recordedAt?.millisecondsSinceEpoch,
+        'method': result.method?.name,
       });
 
   final Map<Object?, Object?> fields;
@@ -51,6 +53,7 @@ final class PrayerResultRecord {
       recordedAt: recordedAt is int
           ? DateTime.fromMillisecondsSinceEpoch(recordedAt)
           : null,
+      method: CompletionMethod.values.asNameMap()[fields['method']],
     );
   }
 }

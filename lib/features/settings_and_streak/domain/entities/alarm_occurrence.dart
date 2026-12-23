@@ -1,3 +1,4 @@
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'alarm_occurrence.freezed.dart';
@@ -15,6 +16,7 @@ abstract class AlarmOccurrence with _$AlarmOccurrence {
     required String prayerId,
     required DateTime scheduledAt,
     @Default(OccurrenceStatus.pending) OccurrenceStatus status,
+    CompletionMethod? method,
   }) = _AlarmOccurrence;
 
   /// At most one occurrence exists per prayer per local calendar day.

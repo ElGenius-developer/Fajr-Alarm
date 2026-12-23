@@ -129,14 +129,14 @@ return unavailable(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function( int failedCount)?  measuring,TResult Function( LightMeasurement measurement)?  passed,TResult Function( int count,  LightMeasurement measurement)?  failed,TResult Function( Failure failure,  int failedCount)?  unavailable,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function()?  initial,TResult Function( int failedCount)?  measuring,TResult Function( LightMeasurement measurement)?  passed,TResult Function( int count,  LightMeasurement measurement,  bool isRinging)?  failed,TResult Function( Failure failure,  int failedCount,  bool isRinging)?  unavailable,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case LightCheckInitial() when initial != null:
 return initial();case LightCheckMeasuring() when measuring != null:
 return measuring(_that.failedCount);case LightCheckPassed() when passed != null:
 return passed(_that.measurement);case LightCheckFailed() when failed != null:
-return failed(_that.count,_that.measurement);case LightCheckUnavailable() when unavailable != null:
-return unavailable(_that.failure,_that.failedCount);case _:
+return failed(_that.count,_that.measurement,_that.isRinging);case LightCheckUnavailable() when unavailable != null:
+return unavailable(_that.failure,_that.failedCount,_that.isRinging);case _:
   return orElse();
 
 }
@@ -154,14 +154,14 @@ return unavailable(_that.failure,_that.failedCount);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function( int failedCount)  measuring,required TResult Function( LightMeasurement measurement)  passed,required TResult Function( int count,  LightMeasurement measurement)  failed,required TResult Function( Failure failure,  int failedCount)  unavailable,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function()  initial,required TResult Function( int failedCount)  measuring,required TResult Function( LightMeasurement measurement)  passed,required TResult Function( int count,  LightMeasurement measurement,  bool isRinging)  failed,required TResult Function( Failure failure,  int failedCount,  bool isRinging)  unavailable,}) {final _that = this;
 switch (_that) {
 case LightCheckInitial():
 return initial();case LightCheckMeasuring():
 return measuring(_that.failedCount);case LightCheckPassed():
 return passed(_that.measurement);case LightCheckFailed():
-return failed(_that.count,_that.measurement);case LightCheckUnavailable():
-return unavailable(_that.failure,_that.failedCount);}
+return failed(_that.count,_that.measurement,_that.isRinging);case LightCheckUnavailable():
+return unavailable(_that.failure,_that.failedCount,_that.isRinging);}
 }
 /// A variant of `when` that fallback to returning `null`
 ///
@@ -175,14 +175,14 @@ return unavailable(_that.failure,_that.failedCount);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function( int failedCount)?  measuring,TResult? Function( LightMeasurement measurement)?  passed,TResult? Function( int count,  LightMeasurement measurement)?  failed,TResult? Function( Failure failure,  int failedCount)?  unavailable,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function()?  initial,TResult? Function( int failedCount)?  measuring,TResult? Function( LightMeasurement measurement)?  passed,TResult? Function( int count,  LightMeasurement measurement,  bool isRinging)?  failed,TResult? Function( Failure failure,  int failedCount,  bool isRinging)?  unavailable,}) {final _that = this;
 switch (_that) {
 case LightCheckInitial() when initial != null:
 return initial();case LightCheckMeasuring() when measuring != null:
 return measuring(_that.failedCount);case LightCheckPassed() when passed != null:
 return passed(_that.measurement);case LightCheckFailed() when failed != null:
-return failed(_that.count,_that.measurement);case LightCheckUnavailable() when unavailable != null:
-return unavailable(_that.failure,_that.failedCount);case _:
+return failed(_that.count,_that.measurement,_that.isRinging);case LightCheckUnavailable() when unavailable != null:
+return unavailable(_that.failure,_that.failedCount,_that.isRinging);case _:
   return null;
 
 }
@@ -371,11 +371,12 @@ $LightMeasurementCopyWith<$Res> get measurement {
 
 
 class LightCheckFailed extends LightCheckState {
-  const LightCheckFailed({required this.count, required this.measurement}): super._();
+  const LightCheckFailed({required this.count, required this.measurement, this.isRinging = false}): super._();
   
 
  final  int count;
  final  LightMeasurement measurement;
+@JsonKey() final  bool isRinging;
 
 /// Create a copy of LightCheckState
 /// with the given fields replaced by the non-null parameter values.
@@ -387,18 +388,18 @@ $LightCheckFailedCopyWith<LightCheckFailed> get copyWith => _$LightCheckFailedCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is LightCheckFailed&&(identical(other.count, count) || other.count == count)&&(identical(other.measurement, measurement) || other.measurement == measurement));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LightCheckFailed&&(identical(other.count, count) || other.count == count)&&(identical(other.measurement, measurement) || other.measurement == measurement)&&(identical(other.isRinging, isRinging) || other.isRinging == isRinging));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,count,measurement);
+    return Object.hash(runtimeType,count,measurement,isRinging);
 }
 
 @override
 String toString() {
-    return 'LightCheckState.failed(count: $count, measurement: $measurement)';
+    return 'LightCheckState.failed(count: $count, measurement: $measurement, isRinging: $isRinging)';
 }
 
 
@@ -409,7 +410,7 @@ abstract mixin class $LightCheckFailedCopyWith<$Res> implements $LightCheckState
   factory $LightCheckFailedCopyWith(LightCheckFailed value, $Res Function(LightCheckFailed) _then) = _$LightCheckFailedCopyWithImpl;
 @useResult
 $Res call({
- int count, LightMeasurement measurement
+ int count, LightMeasurement measurement, bool isRinging
 });
 
 
@@ -426,11 +427,12 @@ class _$LightCheckFailedCopyWithImpl<$Res>
 
 /// Create a copy of LightCheckState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? count = null,Object? measurement = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? count = null,Object? measurement = null,Object? isRinging = null,}) {
   return _then(LightCheckFailed(
 count: null == count ? _self.count : count // ignore: cast_nullable_to_non_nullable
 as int,measurement: null == measurement ? _self.measurement : measurement // ignore: cast_nullable_to_non_nullable
-as LightMeasurement,
+as LightMeasurement,isRinging: null == isRinging ? _self.isRinging : isRinging // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 
@@ -450,11 +452,12 @@ $LightMeasurementCopyWith<$Res> get measurement {
 
 
 class LightCheckUnavailable extends LightCheckState {
-  const LightCheckUnavailable({required this.failure, this.failedCount = 0}): super._();
+  const LightCheckUnavailable({required this.failure, this.failedCount = 0, this.isRinging = false}): super._();
   
 
  final  Failure failure;
 @JsonKey() final  int failedCount;
+@JsonKey() final  bool isRinging;
 
 /// Create a copy of LightCheckState
 /// with the given fields replaced by the non-null parameter values.
@@ -466,18 +469,18 @@ $LightCheckUnavailableCopyWith<LightCheckUnavailable> get copyWith => _$LightChe
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is LightCheckUnavailable&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.failedCount, failedCount) || other.failedCount == failedCount));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is LightCheckUnavailable&&(identical(other.failure, failure) || other.failure == failure)&&(identical(other.failedCount, failedCount) || other.failedCount == failedCount)&&(identical(other.isRinging, isRinging) || other.isRinging == isRinging));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,failure,failedCount);
+    return Object.hash(runtimeType,failure,failedCount,isRinging);
 }
 
 @override
 String toString() {
-    return 'LightCheckState.unavailable(failure: $failure, failedCount: $failedCount)';
+    return 'LightCheckState.unavailable(failure: $failure, failedCount: $failedCount, isRinging: $isRinging)';
 }
 
 
@@ -488,7 +491,7 @@ abstract mixin class $LightCheckUnavailableCopyWith<$Res> implements $LightCheck
   factory $LightCheckUnavailableCopyWith(LightCheckUnavailable value, $Res Function(LightCheckUnavailable) _then) = _$LightCheckUnavailableCopyWithImpl;
 @useResult
 $Res call({
- Failure failure, int failedCount
+ Failure failure, int failedCount, bool isRinging
 });
 
 
@@ -505,11 +508,12 @@ class _$LightCheckUnavailableCopyWithImpl<$Res>
 
 /// Create a copy of LightCheckState
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? failure = null,Object? failedCount = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? failure = null,Object? failedCount = null,Object? isRinging = null,}) {
   return _then(LightCheckUnavailable(
 failure: null == failure ? _self.failure : failure // ignore: cast_nullable_to_non_nullable
 as Failure,failedCount: null == failedCount ? _self.failedCount : failedCount // ignore: cast_nullable_to_non_nullable
-as int,
+as int,isRinging: null == isRinging ? _self.isRinging : isRinging // ignore: cast_nullable_to_non_nullable
+as bool,
   ));
 }
 

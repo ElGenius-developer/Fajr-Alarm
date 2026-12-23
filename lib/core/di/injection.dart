@@ -1,6 +1,8 @@
 import 'dart:math';
 
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
+import 'package:fajr_alarm/core/router/early_challenge_route.dart';
+import 'package:fajr_alarm/core/router/light_check_alarm_inbox.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/ring_session_active_alarm_source.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/native_ring_session_repository.dart';
@@ -279,11 +281,12 @@ Future<void> initDependencies({String? hivePath}) async {
       ),
     )
     ..registerLazySingleton<AlarmNavigator>(AlarmNavigator.new)
+    ..registerLazySingleton<LightCheckAlarmInbox>(LightCheckAlarmInbox.new)
     ..registerLazySingleton<ActiveAlarmSource>(
       () => RingSessionActiveAlarmSource(
         activeAlarms: sl(),
         onStartChallenge: (active) =>
-            sl<AlarmNavigator>().go?.call(challengeLocation(active)),
+            startChallengeFromHome(sl<AlarmNavigator>(), active),
         onStop: (active) async {
           await sl<RingSessionRepository>().stopRing(
             prayer: active.prayer,

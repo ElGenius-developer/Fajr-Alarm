@@ -118,8 +118,10 @@ class _LightCheckViewState extends State<LightCheckView> {
         message: l10n.lightCheckPassed,
         accentColor: tokens.emeraldSignal,
       ),
-      LightCheckFailed() => ChallengeBanner(
-        message: l10n.lightCheckFailed,
+      LightCheckFailed(:final isRinging) => ChallengeBanner(
+        message: isRinging
+            ? l10n.lightCheckFailedWhileRinging
+            : l10n.lightCheckFailed,
         accentColor: tokens.clayError,
       ),
       LightCheckUnavailable(:final failure) => ChallengeBanner(
@@ -135,7 +137,7 @@ class _LightCheckViewState extends State<LightCheckView> {
     final AppLocalizations l10n = AppLocalizations.of(context)!;
     const Size minimumSize = Size(64, 50);
     return <Widget>[
-      if (state is LightCheckFailed || state is LightCheckUnavailable) ...[
+      if (state.canRetry) ...[
         const SizedBox(height: 8),
         FilledButton.icon(
           key: const Key('light_check_retry_button'),

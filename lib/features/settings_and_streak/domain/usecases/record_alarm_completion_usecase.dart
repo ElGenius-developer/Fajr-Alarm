@@ -2,6 +2,7 @@ import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
 import '../entities/alarm_occurrence.dart';
+import '../entities/completion_method.dart';
 import '../entities/streak_stats.dart';
 import '../repositories/alarm_occurrence_repository.dart';
 import '../repositories/settings_and_streak_repository.dart';
@@ -23,6 +24,7 @@ class RecordAlarmCompletionUseCase {
     required bool completed,
     DateTime? completedAt,
     String prayerId = fajrPrayerId,
+    CompletionMethod? method,
   }) async {
     final statsResult = await _repository.getStreakStats();
     return statsResult.fold(Left.new, (stats) async {
@@ -35,6 +37,7 @@ class RecordAlarmCompletionUseCase {
           prayerId,
           completedAt,
           completed,
+          method,
         );
         final failure = resolution.fold((f) => f, (_) => null);
         if (failure != null) {
@@ -105,6 +108,7 @@ class RecordAlarmCompletionUseCase {
     String prayerId,
     DateTime completedAt,
     bool completed,
+    CompletionMethod? method,
   ) async {
     final all = await _ledger.getAll();
     return all.fold(Left.new, (entries) async {
@@ -129,6 +133,7 @@ class RecordAlarmCompletionUseCase {
           status: completed
               ? OccurrenceStatus.completed
               : OccurrenceStatus.overridden,
+          method: completed ? method : null,
         ),
       );
       return saved.map((_) => _Resolution.resolvedNow);

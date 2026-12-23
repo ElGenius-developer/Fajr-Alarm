@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/datasources/prayer_result_local_data_source.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/repositories/prayer_result_repository_impl.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/prayer_result.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/get_other_prayer_summaries_usecase.dart';
@@ -164,5 +165,37 @@ void main() {
 
     expect(await stored(), hasLength(1));
     expect(corrupt, contains('broken'));
+  });
+
+  test('the completion method survives reopening the box', () async {
+    await recorder.record(
+      prayer: Prayer.asr,
+      scheduledAt: asr,
+      outcome: AlarmOutcome.completed,
+      at: now,
+      method: CompletionMethod.light,
+    );
+    await box.close();
+    await open();
+
+    expect((await stored()).single.method, CompletionMethod.light);
+  });
+
+  test('a result stored before methods were added still loads', () async {
+    await box.put(
+      'old',
+      PrayerResultRecord(<String, Object?>{
+        'prayer': 'asr',
+        'scheduledAt': asr.millisecondsSinceEpoch,
+        'strictness': 'medium',
+        'outcome': 'completed',
+        'recordedAt': now.millisecondsSinceEpoch,
+      }),
+    );
+    await box.close();
+    await open();
+
+    final result = (await stored()).single;
+    expect((result.outcome, result.method), (AlarmOutcome.completed, null));
   });
 }

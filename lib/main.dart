@@ -5,6 +5,7 @@ import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
+import 'package:fajr_alarm/core/router/light_check_alarm_inbox.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
@@ -99,6 +100,8 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
     final Uri location = _router.routeInformationProvider.value.uri;
     final bool isAlarmActive =
         alarmJustTriggered ||
+        (sl.isRegistered<LightCheckAlarmInbox>() &&
+            sl<LightCheckAlarmInbox>().isCheckingRealAlarm) ||
         (location.path == AppRoutes.alarmRinging ||
                 location.path == AppRoutes.challenge) &&
             location.queryParameters['dryRun'] != 'true';

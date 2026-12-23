@@ -1,6 +1,7 @@
 import 'package:hive_ce/hive.dart';
 
 import '../../domain/entities/alarm_occurrence.dart';
+import '../../domain/entities/completion_method.dart';
 
 /// Ledger entries live in their own box and type id so the layout of
 /// [StreakStatsAdapter] (typeId 11, read by field order) is never touched.
@@ -24,10 +25,15 @@ class AlarmOccurrenceAdapter extends TypeAdapter<AlarmOccurrence> {
     final prayerId = reader.readString();
     final scheduledAt = DateTime.fromMillisecondsSinceEpoch(reader.readInt());
     final statusIndex = reader.readInt();
+    // Appended later: entries stored before it end at the status.
+    final method = reader.availableBytes > 0
+        ? CompletionMethod.values.asNameMap()[reader.readString()]
+        : null;
     return AlarmOccurrence(
       prayerId: prayerId,
       scheduledAt: scheduledAt,
       status: OccurrenceStatus.values[statusIndex],
+      method: method,
     );
   }
 
@@ -37,6 +43,9 @@ class AlarmOccurrenceAdapter extends TypeAdapter<AlarmOccurrence> {
       ..writeString(obj.prayerId)
       ..writeInt(obj.scheduledAt.millisecondsSinceEpoch)
       ..writeInt(obj.status.index);
+    if (obj.method case final method?) {
+      writer.writeString(method.name);
+    }
   }
 }
 

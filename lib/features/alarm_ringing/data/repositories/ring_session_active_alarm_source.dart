@@ -31,6 +31,7 @@ class RingSessionActiveAlarmSource implements ActiveAlarmSource {
       onStartChallenge: hasChallenge ? () => _onStartChallenge(active) : null,
       // Only a light alarm can be ended without its challenge.
       onStop: hasChallenge ? null : () => _onStop(active),
+      isLightCheckEnough: isSnoozed && hasChallenge,
     );
   }
 }

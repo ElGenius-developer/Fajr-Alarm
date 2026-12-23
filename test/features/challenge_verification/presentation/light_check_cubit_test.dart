@@ -197,4 +197,47 @@ void main() {
       expect(async.pendingTimers, isEmpty);
     });
   });
+
+  group('once the alarm rings', () {
+    test('the attempt under way can still pass', () {
+      run((FakeAsync async, LightCheckCubit cubit) {
+        unawaited(cubit.start());
+        async.flushMicrotasks();
+
+        cubit.alarmStartedRinging();
+        repository.frames(flatGrid(120));
+        async.flushMicrotasks();
+
+        expect(cubit.state, isA<LightCheckPassed>());
+      });
+    });
+
+    test('a failure requires the full challenge and allows no retry', () {
+      run((FakeAsync async, LightCheckCubit cubit) {
+        unawaited(cubit.start());
+        async.flushMicrotasks();
+        cubit.alarmStartedRinging();
+        repository.frames(flatGrid(10));
+        async.flushMicrotasks();
+
+        unawaited(cubit.start());
+        async.flushMicrotasks();
+
+        expect(cubit.state.offersFullChallenge, isTrue);
+        expect(cubit.state.canRetry, isFalse);
+        expect(repository.watchCount, 1);
+      });
+    });
+
+    test('a result already failed loses its retry', () {
+      run((FakeAsync async, LightCheckCubit cubit) {
+        attempt(async, cubit, 10);
+
+        cubit.alarmStartedRinging();
+
+        expect(cubit.state.canRetry, isFalse);
+        expect(cubit.state.offersFullChallenge, isTrue);
+      });
+    });
+  });
 }

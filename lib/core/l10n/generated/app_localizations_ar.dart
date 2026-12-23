@@ -769,6 +769,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get lightCheckFullChallenge => 'التحدي الكامل';
 
   @override
+  String get lightCheckFailedWhileRinging =>
+      'المنبه يرنّ الآن، لذا يلزم التحدي الكامل.';
+
+  @override
   String get lightCheckPreviewLabel => 'معاينة الكاميرا';
 
   @override
