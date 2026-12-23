@@ -63,26 +63,12 @@ class PlanAlarmOccurrencesUseCase {
   }
 
   /// Schedule days that must exist before [call] can plan the window.
-  /// The day before the window is needed only for a fixed Isha time that falls
-  /// after midnight.
-  static List<DateTime> requiredDays({
-    required List<PrayerAlarm> alarms,
-    required DateTime start,
-  }) {
-    final DateTime first = DateTime(start.year, start.month, start.day);
-    final bool needsPreviousDay = alarms.any(
-      (PrayerAlarm a) =>
-          a.isEnabled &&
-          a.prayer == Prayer.isha &&
-          a.timing is FixedTime &&
-          (a.timing as FixedTime).hour < 12,
-    );
-    return <DateTime>[
-      if (needsPreviousDay) DateTime(first.year, first.month, first.day - 1),
-      for (int i = 0; i <= windowDays; i++)
-        DateTime(first.year, first.month, first.day + i),
-    ];
-  }
+  /// The day before is always needed: its Isha alarm can ring after midnight,
+  /// and leaving it out of the plan would cancel an alarm still due tonight.
+  static List<DateTime> requiredDays({required DateTime start}) => <DateTime>[
+    for (int i = -1; i <= windowDays; i++)
+      DateTime(start.year, start.month, start.day + i),
+  ];
 
   Either<Failure, List<PlannedAlarmOccurrence>> call({
     required List<PrayerAlarm> alarms,
@@ -103,10 +89,7 @@ class PlanAlarmOccurrencesUseCase {
       for (final PrayerSchedule s in schedules)
         DateTime(s.date.year, s.date.month, s.date.day): s,
     };
-    final bool covered = requiredDays(
-      alarms: enabled,
-      start: start,
-    ).every(byDay.containsKey);
+    final bool covered = requiredDays(start: start).every(byDay.containsKey);
     if (!covered) {
       return const Left(
         Failure.cache(message: 'Cached prayer schedule does not cover 7 days.'),

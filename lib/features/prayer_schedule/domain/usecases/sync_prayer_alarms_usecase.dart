@@ -146,7 +146,6 @@ class SyncPrayerAlarmsUseCase {
     ) async {
       await _calculate30DaySchedule(settings: settings, startDate: now);
       final List<DateTime> required = PlanAlarmOccurrencesUseCase.requiredDays(
-        alarms: enabled,
         start: start,
       );
       return _calculate30DaySchedule(

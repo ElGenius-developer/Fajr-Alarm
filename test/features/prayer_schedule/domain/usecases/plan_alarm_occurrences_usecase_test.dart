@@ -167,6 +167,29 @@ void main() {
     },
   );
 
+  test('keeps an Isha alarm offset past midnight that is still due', () {
+    final days = <PrayerSchedule>[
+      for (final d in schedules)
+        d.copyWith(
+          ishaTime: DateTime(d.date.year, d.date.month, d.date.day, 23, 30),
+        ),
+    ];
+    final result = plan(
+      allAlarms(
+        enabled: <Prayer>{Prayer.isha},
+        timings: <Prayer, AlarmTiming>{
+          Prayer.isha: const AlarmTiming.relative(
+            direction: AdhanOffsetDirection.after,
+            minutes: 60,
+          ),
+        },
+      ),
+      at: DateTime(2026, 5, 6, 0, 10),
+      days: days,
+    );
+    expect(result.first.scheduledAt, DateTime(2026, 5, 6, 0, 30));
+  });
+
   test('plans at most one alarm per prayer per schedule day', () {
     final result = plan(
       allAlarms(
