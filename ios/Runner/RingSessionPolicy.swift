@@ -40,6 +40,21 @@ enum RingSessionPolicy {
     var outcome: String?
   }
 
+  /// A strict snooze the app took. AlarmKit is not moved: the cascade rings
+  /// again at its own time.
+  struct Snooze: Equatable {
+    let at: Date
+    let until: Date
+  }
+
+  static func ringsThrough(_ snooze: Snooze, _ record: FajrAlarmRecord) -> Bool {
+    record.fireAt > snooze.at
+  }
+
+  private static func holds(_ snooze: Snooze, _ records: [FajrAlarmRecord], now: Date) -> Bool {
+    now < snooze.until && !records.contains { ringsThrough(snooze, $0) && $0.fireAt <= now }
+  }
+
   static func isStrict(_ strictness: String) -> Bool {
     strictness != "medium" && strictness != "light"
   }
@@ -131,6 +146,7 @@ enum RingSessionPolicy {
   static func active(
     _ records: [FajrAlarmRecord],
     holds: [String: Date],
+    snoozes: [String: Snooze] = [:],
     alerting: Set<UUID> = [],
     now: Date
   ) -> [String: Any]? {
@@ -142,14 +158,20 @@ enum RingSessionPolicy {
       let strict = isStrict(first.strictness)
       let window = strict ? strictRingingWindow : alertingSettle
       let next = items.map(\.fireAt).filter { $0 > now }.min()
+      let isAlerting = items.contains { alerting.contains($0.id) }
+      let snoozed =
+        !isAlerting && next != nil
+        && snoozes[key.storageKey].map { Self.holds($0, items, now: now) } == true
       let ringing =
         items.contains { $0.fireAt <= now && now.timeIntervalSince($0.fireAt) < window }
-        || items.contains { alerting.contains($0.id) }
+        || isAlerting
         || (strict && next != nil)
       let held = (holds[key.storageKey] ?? .distantPast) > now
       let state: String
       if held {
         state = "challenge"
+      } else if snoozed {
+        state = "snoozed"
       } else if ringing {
         state = "ringing"
       } else if next != nil {

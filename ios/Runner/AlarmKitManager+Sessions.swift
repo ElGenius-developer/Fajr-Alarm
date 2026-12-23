@@ -10,6 +10,36 @@ enum RingSessionStore {
   private static let holdsKey = "fajr_alarm_challenge_holds"
   private static let finishedKey = "fajr_alarm_finished_occurrences"
 
+  private static let snoozesKey = "fajr_alarm_strict_snoozes"
+
+  static var snoozes: [String: RingSessionPolicy.Snooze] {
+    (UserDefaults.standard.dictionary(forKey: snoozesKey) as? [String: [Double]] ?? [:])
+      .compactMapValues { times in
+        guard times.count == 2 else { return nil }
+        return RingSessionPolicy.Snooze(
+          at: Date(timeIntervalSince1970: times[0]), until: Date(timeIntervalSince1970: times[1]))
+      }
+  }
+
+  /// Past entries are dropped on the way: by then the cascade's own five-minute
+  /// rule already says the snooze is used.
+  static func setSnooze(_ snooze: RingSessionPolicy.Snooze?, for key: AlarmOccurrenceKey) {
+    var updated = snoozes.filter { $0.value.until > Date() }
+    updated[key.storageKey] = snooze
+    UserDefaults.standard.set(
+      updated.mapValues { [$0.at.timeIntervalSince1970, $0.until.timeIntervalSince1970] },
+      forKey: snoozesKey)
+  }
+
+  static func clearSnoozes() {
+    UserDefaults.standard.removeObject(forKey: snoozesKey)
+  }
+
+  static func trigger(for record: FajrAlarmRecord, now: Date) -> PendingTrigger {
+    PendingTrigger(
+      record: record, now: now, snoozed: snoozes[record.occurrence.storageKey] != nil)
+  }
+
   static var holds: [String: Date] {
     (UserDefaults.standard.dictionary(forKey: holdsKey) as? [String: Double] ?? [:])
       .mapValues(Date.init(timeIntervalSince1970:))
@@ -79,7 +109,26 @@ extension AlarmKitManager {
     #endif
     return RingSessionPolicy.active(
       AlarmRecordStore.loadRecords().filter { prayer == nil || $0.prayer == prayer },
-      holds: RingSessionStore.holds, alerting: alerting, now: Date())
+      holds: RingSessionStore.holds, snoozes: RingSessionStore.snoozes, alerting: alerting,
+      now: Date())
+  }
+
+  /// The cascade is left as it is; only the fact of the snooze is kept.
+  func recordStrictSnooze(arguments: Any?) {
+    let args = arguments as? [String: Any]
+    guard let untilMillis = (args?["scheduledAtEpochMillis"] as? NSNumber)?.doubleValue else {
+      return
+    }
+    let prayer = args?["prayer"] as? String ?? PrayerNames.defaultPrayer
+    let now = Date()
+    let records = AlarmRecordStore.loadRecords()
+    let key =
+      (args?["occurrenceAtEpochMillis"] as? NSNumber).map {
+        AlarmOccurrenceKey(prayer: prayer, epochMillis: $0.int64Value)
+      } ?? FajrCascadePolicy.ringingRecord(records, prayer: prayer, now: now)?.occurrence
+    guard let key, !FajrCascadePolicy.records(records, in: key).isEmpty else { return }
+    RingSessionStore.setSnooze(
+      .init(at: now, until: Date(timeIntervalSince1970: untilMillis / 1000)), for: key)
   }
 
   @MainActor
@@ -199,6 +248,7 @@ extension AlarmKitManager {
     AlarmRecordStore.remove(ids: Set(records.map(\.id)))
     AlarmRecordStore.bumpGeneration(of: [key])
     RingSessionStore.setHold(nil, for: key)
+    RingSessionStore.setSnooze(nil, for: key)
     RingSessionStore.addFinished(key, outcome: outcome, at: at)
     PendingTriggerQueue.shared.remove { $0.occurrence == key }
   }

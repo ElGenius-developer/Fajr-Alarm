@@ -128,7 +128,21 @@ final class AlarmKitManager {
   @MainActor
   private func silenceStrictAlarm(_ id: UUID) {
     try? AlarmManager.shared.stop(id: id)
+    // The app, still counting its own five minutes down, would leave this ring silent.
+    if !isRinging, ringsThroughSnooze(id) {
+      startForegroundAudio()
+    }
     Task { @MainActor in await Self.armBackupRing(for: id) }
+  }
+
+  private func ringsThroughSnooze(_ id: UUID) -> Bool {
+    guard
+      let record = AlarmRecordStore.loadRecords().first(where: { $0.id == id }),
+      let snooze = RingSessionStore.snoozes[record.occurrence.storageKey]
+    else {
+      return false
+    }
+    return RingSessionPolicy.ringsThrough(snooze, record)
   }
 
   private func isStrictAlarm(_ id: UUID) -> Bool {
@@ -158,7 +172,7 @@ final class AlarmKitManager {
       )
       return
     }
-    PendingTriggerQueue.shared.enqueue(PendingTrigger(record: record, now: now))
+    PendingTriggerQueue.shared.enqueue(RingSessionStore.trigger(for: record, now: now))
   }
   #endif
 
@@ -184,7 +198,7 @@ final class AlarmKitManager {
       prayer: trigger.prayer,
       now: Date()
     )
-    return ringing.map { PendingTrigger(record: $0, now: Date()) } ?? trigger
+    return ringing.map { RingSessionStore.trigger(for: $0, now: Date()) } ?? trigger
   }
 
   private func deliverPendingTriggerIfActive() {
@@ -220,6 +234,7 @@ final class AlarmKitManager {
 
     case "scheduleSnoozeAlarm":
       // The AlarmKit cascade already rings at T0+5m whether or not the app lives.
+      recordStrictSnooze(arguments: call.arguments)
       result(nil)
 
     case "cancelAllAlarms":

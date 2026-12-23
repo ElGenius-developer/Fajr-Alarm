@@ -293,6 +293,7 @@ extension AlarmKitManager {
       ended.insert(AlarmOccurrenceKey(prayer: prayer, epochMillis: cascadeStartMillis))
     }
     AlarmRecordStore.bumpGeneration(of: ended)
+    for key in ended { RingSessionStore.setSnooze(nil, for: key) }
 
     PendingTriggerQueue.shared.remove { trigger in
       trigger.prayer == prayer && trigger.isDryRun == isDryRun
@@ -306,6 +307,7 @@ extension AlarmKitManager {
     AlarmRecordStore.bumpGlobalGeneration()
     let stored = AlarmRecordStore.loadRecords()
     AlarmRecordStore.clearRecords()
+    RingSessionStore.clearSnoozes()
     AlarmKitScheduler.cancel(ids: stored.map(\.id))
     AlarmKitScheduler.cancelLegacyCascade()
     AlarmKitScheduler.cancel(ids: ((try? AlarmManager.shared.alarms) ?? []).map(\.id))
@@ -360,7 +362,7 @@ extension AlarmKitManager {
       record = FajrCascadePolicy.ringingRecord(records, prayer: occurrence.prayer, now: now)
     }
     if let record {
-      PendingTriggerQueue.shared.enqueue(PendingTrigger(record: record, now: now))
+      PendingTriggerQueue.shared.enqueue(RingSessionStore.trigger(for: record, now: now))
       return
     }
     PendingTriggerQueue.shared.enqueue(
