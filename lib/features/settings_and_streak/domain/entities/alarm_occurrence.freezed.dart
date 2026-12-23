@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AlarmOccurrence {
 
- String get prayerId; DateTime get scheduledAt; OccurrenceStatus get status;
+ String get prayerId; DateTime get scheduledAt; OccurrenceStatus get status; CompletionMethod? get method;
 /// Create a copy of AlarmOccurrence
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -27,20 +27,20 @@ $AlarmOccurrenceCopyWith<AlarmOccurrence> get copyWith => _$AlarmOccurrenceCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as AlarmOccurrence;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmOccurrence&&(identical(other.prayerId, _this.prayerId) || other.prayerId == _this.prayerId)&&(identical(other.scheduledAt, _this.scheduledAt) || other.scheduledAt == _this.scheduledAt)&&(identical(other.status, _this.status) || other.status == _this.status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmOccurrence&&(identical(other.prayerId, _this.prayerId) || other.prayerId == _this.prayerId)&&(identical(other.scheduledAt, _this.scheduledAt) || other.scheduledAt == _this.scheduledAt)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.method, _this.method) || other.method == _this.method));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AlarmOccurrence;
-  return Object.hash(runtimeType,_this.prayerId,_this.scheduledAt,_this.status);
+  return Object.hash(runtimeType,_this.prayerId,_this.scheduledAt,_this.status,_this.method);
 }
 
 @override
 String toString() {
   final _this = this as AlarmOccurrence;
-  return 'AlarmOccurrence(prayerId: ${_this.prayerId}, scheduledAt: ${_this.scheduledAt}, status: ${_this.status})';
+  return 'AlarmOccurrence(prayerId: ${_this.prayerId}, scheduledAt: ${_this.scheduledAt}, status: ${_this.status}, method: ${_this.method})';
 }
 
 
@@ -51,7 +51,7 @@ abstract mixin class $AlarmOccurrenceCopyWith<$Res>  {
   factory $AlarmOccurrenceCopyWith(AlarmOccurrence value, $Res Function(AlarmOccurrence) _then) = _$AlarmOccurrenceCopyWithImpl;
 @useResult
 $Res call({
- String prayerId, DateTime scheduledAt, OccurrenceStatus status
+ String prayerId, DateTime scheduledAt, OccurrenceStatus status, CompletionMethod? method
 });
 
 
@@ -68,12 +68,13 @@ class _$AlarmOccurrenceCopyWithImpl<$Res>
 
 /// Create a copy of AlarmOccurrence
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? prayerId = null,Object? scheduledAt = null,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? prayerId = null,Object? scheduledAt = null,Object? status = null,Object? method = freezed,}) {
   return _then(AlarmOccurrence(
 prayerId: null == prayerId ? _self.prayerId : prayerId // ignore: cast_nullable_to_non_nullable
 as String,scheduledAt: null == scheduledAt ? _self.scheduledAt : scheduledAt // ignore: cast_nullable_to_non_nullable
 as DateTime,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as OccurrenceStatus,
+as OccurrenceStatus,method: freezed == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
+as CompletionMethod?,
   ));
 }
 
@@ -158,10 +159,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String prayerId,  DateTime scheduledAt,  OccurrenceStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String prayerId,  DateTime scheduledAt,  OccurrenceStatus status,  CompletionMethod? method)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AlarmOccurrence() when $default != null:
-return $default(_that.prayerId,_that.scheduledAt,_that.status);case _:
+return $default(_that.prayerId,_that.scheduledAt,_that.status,_that.method);case _:
   return orElse();
 
 }
@@ -179,10 +180,10 @@ return $default(_that.prayerId,_that.scheduledAt,_that.status);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String prayerId,  DateTime scheduledAt,  OccurrenceStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String prayerId,  DateTime scheduledAt,  OccurrenceStatus status,  CompletionMethod? method)  $default,) {final _that = this;
 switch (_that) {
 case _AlarmOccurrence():
-return $default(_that.prayerId,_that.scheduledAt,_that.status);case _:
+return $default(_that.prayerId,_that.scheduledAt,_that.status,_that.method);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -199,10 +200,10 @@ return $default(_that.prayerId,_that.scheduledAt,_that.status);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String prayerId,  DateTime scheduledAt,  OccurrenceStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String prayerId,  DateTime scheduledAt,  OccurrenceStatus status,  CompletionMethod? method)?  $default,) {final _that = this;
 switch (_that) {
 case _AlarmOccurrence() when $default != null:
-return $default(_that.prayerId,_that.scheduledAt,_that.status);case _:
+return $default(_that.prayerId,_that.scheduledAt,_that.status,_that.method);case _:
   return null;
 
 }
@@ -214,12 +215,13 @@ return $default(_that.prayerId,_that.scheduledAt,_that.status);case _:
 
 
 class _AlarmOccurrence extends AlarmOccurrence {
-  const _AlarmOccurrence({required this.prayerId, required this.scheduledAt, this.status = OccurrenceStatus.pending}): super._();
+  const _AlarmOccurrence({required this.prayerId, required this.scheduledAt, this.status = OccurrenceStatus.pending, this.method}): super._();
   
 
 @override final  String prayerId;
 @override final  DateTime scheduledAt;
 @override@JsonKey() final  OccurrenceStatus status;
+@override final  CompletionMethod? method;
 
 /// Create a copy of AlarmOccurrence
 /// with the given fields replaced by the non-null parameter values.
@@ -231,18 +233,18 @@ _$AlarmOccurrenceCopyWith<_AlarmOccurrence> get copyWith => __$AlarmOccurrenceCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AlarmOccurrence&&(identical(other.prayerId, prayerId) || other.prayerId == prayerId)&&(identical(other.scheduledAt, scheduledAt) || other.scheduledAt == scheduledAt)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AlarmOccurrence&&(identical(other.prayerId, prayerId) || other.prayerId == prayerId)&&(identical(other.scheduledAt, scheduledAt) || other.scheduledAt == scheduledAt)&&(identical(other.status, status) || other.status == status)&&(identical(other.method, method) || other.method == method));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,prayerId,scheduledAt,status);
+    return Object.hash(runtimeType,prayerId,scheduledAt,status,method);
 }
 
 @override
 String toString() {
-    return 'AlarmOccurrence(prayerId: $prayerId, scheduledAt: $scheduledAt, status: $status)';
+    return 'AlarmOccurrence(prayerId: $prayerId, scheduledAt: $scheduledAt, status: $status, method: $method)';
 }
 
 
@@ -253,7 +255,7 @@ abstract mixin class _$AlarmOccurrenceCopyWith<$Res> implements $AlarmOccurrence
   factory _$AlarmOccurrenceCopyWith(_AlarmOccurrence value, $Res Function(_AlarmOccurrence) _then) = __$AlarmOccurrenceCopyWithImpl;
 @override @useResult
 $Res call({
- String prayerId, DateTime scheduledAt, OccurrenceStatus status
+ String prayerId, DateTime scheduledAt, OccurrenceStatus status, CompletionMethod? method
 });
 
 
@@ -270,12 +272,13 @@ class __$AlarmOccurrenceCopyWithImpl<$Res>
 
 /// Create a copy of AlarmOccurrence
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? prayerId = null,Object? scheduledAt = null,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? prayerId = null,Object? scheduledAt = null,Object? status = null,Object? method = freezed,}) {
   return _then(_AlarmOccurrence(
 prayerId: null == prayerId ? _self.prayerId : prayerId // ignore: cast_nullable_to_non_nullable
 as String,scheduledAt: null == scheduledAt ? _self.scheduledAt : scheduledAt // ignore: cast_nullable_to_non_nullable
 as DateTime,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as OccurrenceStatus,
+as OccurrenceStatus,method: freezed == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
+as CompletionMethod?,
   ));
 }
 

@@ -5,6 +5,7 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_ala
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -75,6 +76,7 @@ class FakeActiveAlarms
 class RecordingOutcomes implements AlarmOutcomeRecorder {
   final List<(Prayer, DateTime, AlarmOutcome)> records =
       <(Prayer, DateTime, AlarmOutcome)>[];
+  final List<CompletionMethod?> methods = <CompletionMethod?>[];
 
   @override
   Future<Either<Failure, Unit>> record({
@@ -82,8 +84,10 @@ class RecordingOutcomes implements AlarmOutcomeRecorder {
     required DateTime scheduledAt,
     required AlarmOutcome outcome,
     required DateTime at,
+    CompletionMethod? method,
   }) async {
     records.add((prayer, scheduledAt, outcome));
+    methods.add(method);
     return const Right(unit);
   }
 }

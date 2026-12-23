@@ -28,6 +28,7 @@ class LightCheckCubit extends Cubit<LightCheckState> {
   Future<void>? _release;
   Timer? _deadline;
   int _failedCount = 0;
+  bool _isRinging = false;
 
   LightThresholds get thresholds => _measureLight.thresholds;
 
@@ -37,6 +38,7 @@ class LightCheckCubit extends Cubit<LightCheckState> {
     if (isClosed || state is LightCheckMeasuring || state is LightCheckPassed) {
       return;
     }
+    if (_isRinging && state is! LightCheckInitial) return;
     emit(LightCheckState.measuring(failedCount: _failedCount));
     _deadline = Timer(
       _timeouts.cameraInit,
@@ -52,6 +54,21 @@ class LightCheckCubit extends Cubit<LightCheckState> {
     );
   }
 
+  /// The alarm started ringing: the attempt under way may still pass, but no
+  /// other follows it.
+  void alarmStartedRinging() {
+    if (isClosed || _isRinging) return;
+    _isRinging = true;
+    switch (state) {
+      case final LightCheckFailed failed:
+        emit(failed.copyWith(isRinging: true));
+      case final LightCheckUnavailable unavailable:
+        emit(unavailable.copyWith(isRinging: true));
+      case LightCheckInitial() || LightCheckMeasuring() || LightCheckPassed():
+        break;
+    }
+  }
+
   void _judge(LightMeasurement measurement) {
     _stopCamera();
     if (measurement.passed) {
@@ -59,14 +76,24 @@ class LightCheckCubit extends Cubit<LightCheckState> {
       return;
     }
     _failedCount++;
-    emit(LightCheckState.failed(count: _failedCount, measurement: measurement));
+    emit(
+      LightCheckState.failed(
+        count: _failedCount,
+        measurement: measurement,
+        isRinging: _isRinging,
+      ),
+    );
   }
 
   void _giveUp(Failure failure) {
     if (isClosed || state is! LightCheckMeasuring) return;
     _stopCamera();
     emit(
-      LightCheckState.unavailable(failure: failure, failedCount: _failedCount),
+      LightCheckState.unavailable(
+        failure: failure,
+        failedCount: _failedCount,
+        isRinging: _isRinging,
+      ),
     );
   }
 

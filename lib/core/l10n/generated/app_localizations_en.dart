@@ -775,6 +775,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lightCheckFullChallenge => 'Full challenge';
 
   @override
+  String get lightCheckFailedWhileRinging =>
+      'The alarm is ringing, so the full challenge is now required.';
+
+  @override
   String get lightCheckPreviewLabel => 'Camera preview';
 
   @override

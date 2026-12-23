@@ -1,4 +1,5 @@
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_occurrence.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_alarm_completion_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
@@ -26,6 +27,20 @@ void main() {
       stats: const StreakStats(currentStreak: 3, longestStreak: 3),
     );
     useCase = RecordAlarmCompletionUseCase(settings, ledger);
+  });
+
+  test('the method that passed is kept with the occurrence', () async {
+    await ledger.save(fajrAt(fajr));
+
+    await useCase(
+      timeToWakeSeconds: 60,
+      isDryRun: false,
+      completed: true,
+      completedAt: DateTime(2026, 11, 14, 5, 3),
+      method: CompletionMethod.math,
+    );
+
+    expect(ledger.all.single.method, CompletionMethod.math);
   });
 
   test('completion resolves the due occurrence and grows the streak', () async {

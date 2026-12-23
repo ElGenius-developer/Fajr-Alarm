@@ -10,6 +10,9 @@ import 'package:fajr_alarm/features/alarm_ringing/presentation/widgets/configure
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_alarm_repository.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 import 'package:fajr_alarm/core/di/injection.dart';
+import 'package:fajr_alarm/core/router/early_challenge_route.dart';
+import 'package:fajr_alarm/core/router/light_check_alarm_inbox.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_state_entity.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
@@ -49,12 +52,14 @@ abstract final class AppRoutes {
   static const String onboarding = '/onboarding';
   static const String alarmRinging = '/alarm-ringing';
   static const String challenge = '/challenge';
+  static const String lightCheck = '/light-check';
   static const String settings = '/settings';
 }
 
 /// Lets code outside the widget tree (the home card's source) open a location.
 class AlarmNavigator {
   void Function(String location)? go;
+  void Function(String location)? push;
 }
 
 /// Location of the full challenge for an occurrence that is already active.
@@ -105,6 +110,10 @@ String _occurrenceQuery(Uri uri) {
 /// Opens the ringing screen for [trigger]. While one is already on screen, a
 /// different alarm is kept for [locationAfterAlarm] instead.
 void showOrDeferAlarm(GoRouter router, AlarmTrigger trigger) {
+  if (sl.isRegistered<LightCheckAlarmInbox>() &&
+      sl<LightCheckAlarmInbox>().offer(trigger)) {
+    return;
+  }
   final Uri current = router.routeInformationProvider.value.uri;
   if (current.path != AppRoutes.alarmRinging &&
       current.path != AppRoutes.challenge) {
@@ -113,7 +122,7 @@ void showOrDeferAlarm(GoRouter router, AlarmTrigger trigger) {
     );
     return;
   }
-  final AlarmTrigger onScreen = _alarmOf(current);
+  final AlarmTrigger onScreen = alarmOfLocation(current);
   if (isSameAlarm(onScreen, trigger)) {
     // The challenge can be opened without the ringing screen (home card), and
     // iOS silences its own strict alarm while the app is in front.
@@ -186,7 +195,7 @@ Future<AlarmTrigger?> _pendingNativeTrigger(AlarmTrigger? ended) async {
 }
 
 /// The occurrence a ringing or challenge location belongs to.
-AlarmTrigger _alarmOf(Uri uri) => AlarmTrigger(
+AlarmTrigger alarmOfLocation(Uri uri) => AlarmTrigger(
   isDryRun: uri.queryParameters['dryRun'] == 'true',
   snoozeUsed: false,
   prayer: _prayerParam(uri),
@@ -298,7 +307,7 @@ GoRouter createAppRouter({
               onDismissed: () async {
                 await _settleFinishedAlarms();
                 final String next = await locationAfterAlarm(
-                  ended: _alarmOf(state.uri),
+                  ended: alarmOfLocation(state.uri),
                 );
                 if (context.mounted) {
                   context.go(next);
@@ -308,6 +317,11 @@ GoRouter createAppRouter({
                 '${AppRoutes.challenge}?dryRun=$isDryRun&startedAt=$startedAtMs'
                 '&${_occurrenceQuery(state.uri)}',
               ),
+              onStartLightCheck: (AlarmRingingBloc bloc) => context.push(
+                '${AppRoutes.lightCheck}?dryRun=$isDryRun'
+                '&startedAt=$startedAtMs&${_occurrenceQuery(state.uri)}',
+                extra: bloc,
+              ),
               onEmergencyCompleted: () async {
                 await finalizeEmergencyOverride(
                   isDryRun: isDryRun,
@@ -315,7 +329,7 @@ GoRouter createAppRouter({
                   scheduledAt: _scheduledAtParam(state.uri),
                 );
                 final String next = await locationAfterAlarm(
-                  ended: _alarmOf(state.uri),
+                  ended: alarmOfLocation(state.uri),
                 );
                 if (context.mounted) {
                   context.go(next);
@@ -342,22 +356,27 @@ GoRouter createAppRouter({
             alarms: sl.isRegistered<PrayerAlarmRepository>()
                 ? sl<PrayerAlarmRepository>()
                 : null,
-            child: ChallengePage(
-              onChallengeCompleted: () async {
-                await finalizeChallengeCompletion(
-                  isDryRun: isDryRun,
-                  startedAt: startedAt,
-                  prayer: _prayerParam(state.uri),
-                  scheduledAt: _scheduledAtParam(state.uri),
-                  strictness: _strictnessParam(state.uri),
-                );
-                final String next = await locationAfterAlarm(
-                  ended: _alarmOf(state.uri),
-                );
-                if (context.mounted) {
-                  context.go(next);
-                }
-              },
+            child: Builder(
+              builder: (BuildContext challengeContext) => ChallengePage(
+                onChallengeCompleted: () async {
+                  await finalizeChallengeCompletion(
+                    isDryRun: isDryRun,
+                    startedAt: startedAt,
+                    prayer: _prayerParam(state.uri),
+                    scheduledAt: _scheduledAtParam(state.uri),
+                    strictness: _strictnessParam(state.uri),
+                    method: completionMethodOf(
+                      challengeContext.read<ChallengeCubit>().state.mode,
+                    ),
+                  );
+                  final String next = await locationAfterAlarm(
+                    ended: alarmOfLocation(state.uri),
+                  );
+                  if (context.mounted) {
+                    context.go(next);
+                  }
+                },
+              ),
             ),
           );
           final DateTime? scheduledAt = _scheduledAtParam(state.uri);
@@ -375,6 +394,16 @@ GoRouter createAppRouter({
         },
       ),
       GoRoute(
+        path: AppRoutes.lightCheck,
+        builder: (BuildContext context, GoRouterState state) => EarlyChallenge(
+          location: state.uri,
+          ringingScreen: switch (state.extra) {
+            final AlarmRingingBloc bloc => bloc,
+            _ => null,
+          },
+        ),
+      ),
+      GoRoute(
         path: AppRoutes.settings,
         builder: (BuildContext context, GoRouterState state) => SettingsPage(
           onOpenSchedule: (BuildContext pageContext) => unawaited(
@@ -388,7 +417,9 @@ GoRouter createAppRouter({
     ],
   );
   if (sl.isRegistered<AlarmNavigator>()) {
-    sl<AlarmNavigator>().go = router.go;
+    sl<AlarmNavigator>()
+      ..go = router.go
+      ..push = (String location) => unawaited(router.push<void>(location));
   }
   return router;
 }
@@ -401,6 +432,7 @@ Future<void> finalizeChallengeCompletion({
   Prayer prayer = Prayer.fajr,
   DateTime? scheduledAt,
   AlarmStrictness strictness = AlarmStrictness.strict,
+  CompletionMethod? method,
 }) async {
   final DateTime now = DateTime.now();
   // A medium alarm may already have been missed while the challenge was open.
@@ -426,6 +458,7 @@ Future<void> finalizeChallengeCompletion({
       completed: true,
       completedAt: now,
       prayerId: prayer.name,
+      method: method,
     );
   }
   // A recorded miss is final, whenever it was settled.
@@ -434,7 +467,13 @@ Future<void> finalizeChallengeCompletion({
       sl.isRegistered<SettleFinishedAlarmsUseCase>() &&
       sl<SettleFinishedAlarmsUseCase>().wasFinished(prayer, scheduledAt);
   if (!isDryRun && !isMissed) {
-    await _recordOutcome(prayer, scheduledAt, AlarmOutcome.completed, now);
+    await _recordOutcome(
+      prayer,
+      scheduledAt,
+      AlarmOutcome.completed,
+      now,
+      method: method,
+    );
   }
   if (sl.isRegistered<RescheduleTomorrowFajrUseCase>()) {
     await sl<RescheduleTomorrowFajrUseCase>()(completedAt: now);
@@ -486,8 +525,9 @@ Future<void> _recordOutcome(
   Prayer prayer,
   DateTime? scheduledAt,
   AlarmOutcome outcome,
-  DateTime at,
-) async {
+  DateTime at, {
+  CompletionMethod? method,
+}) async {
   if (scheduledAt == null || !sl.isRegistered<AlarmOutcomeRecorder>()) {
     return;
   }
@@ -496,5 +536,6 @@ Future<void> _recordOutcome(
     scheduledAt: scheduledAt,
     outcome: outcome,
     at: at,
+    method: method,
   );
 }

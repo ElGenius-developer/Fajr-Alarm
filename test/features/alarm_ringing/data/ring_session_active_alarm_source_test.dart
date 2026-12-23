@@ -56,6 +56,29 @@ void main() {
     expect(actions, ['stop']);
   });
 
+  test(
+    'a light check is enough only while a challenge alarm snoozes',
+    () async {
+      final enough = <bool>[];
+      for (final (strictness, state) in [
+        (AlarmStrictness.strict, ActiveAlarmState.snoozed),
+        (AlarmStrictness.medium, ActiveAlarmState.snoozed),
+        (AlarmStrictness.medium, ActiveAlarmState.ringing),
+        (AlarmStrictness.light, ActiveAlarmState.snoozed),
+      ]) {
+        activeAlarms.active = ActiveOccurrence(
+          prayer: Prayer.asr,
+          scheduledAt: DateTime(2026, 5, 6, 15, 20),
+          strictness: strictness,
+          state: state,
+        );
+        enough.add((await card())!.isLightCheckEnough);
+      }
+
+      expect(enough, [true, true, false, false]);
+    },
+  );
+
   test('there is no card when nothing is active', () async {
     expect(await card(), isNull);
   });

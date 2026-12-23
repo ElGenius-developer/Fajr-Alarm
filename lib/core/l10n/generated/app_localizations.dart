@@ -1427,6 +1427,12 @@ abstract class AppLocalizations {
   /// **'Full challenge'**
   String get lightCheckFullChallenge;
 
+  /// No description provided for @lightCheckFailedWhileRinging.
+  ///
+  /// In en, this message translates to:
+  /// **'The alarm is ringing, so the full challenge is now required.'**
+  String get lightCheckFailedWhileRinging;
+
   /// No description provided for @lightCheckPreviewLabel.
   ///
   /// In en, this message translates to:

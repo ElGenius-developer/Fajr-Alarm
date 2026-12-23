@@ -19,12 +19,14 @@ sealed class LightCheckState with _$LightCheckState {
   const factory LightCheckState.failed({
     required int count,
     required LightMeasurement measurement,
+    @Default(false) bool isRinging,
   }) = LightCheckFailed;
 
   /// The camera gave no usable frames: permission, hardware or timeout.
   const factory LightCheckState.unavailable({
     required Failure failure,
     @Default(0) int failedCount,
+    @Default(false) bool isRinging,
   }) = LightCheckUnavailable;
 
   static const int failuresBeforeFullChallenge = 2;
@@ -33,7 +35,15 @@ sealed class LightCheckState with _$LightCheckState {
     LightCheckInitial() || LightCheckPassed() => false,
     LightCheckMeasuring(:final failedCount) =>
       failedCount >= failuresBeforeFullChallenge,
-    LightCheckFailed(:final count) => count >= failuresBeforeFullChallenge,
+    LightCheckFailed(:final count, :final isRinging) =>
+      isRinging || count >= failuresBeforeFullChallenge,
     LightCheckUnavailable() => true,
+  };
+
+  /// A ringing alarm allows no new attempt.
+  bool get canRetry => switch (this) {
+    LightCheckFailed(:final isRinging) => !isRinging,
+    LightCheckUnavailable(:final isRinging) => !isRinging,
+    _ => false,
   };
 }

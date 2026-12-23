@@ -1,6 +1,7 @@
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_occurrence.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
 
 /// Local calendar days of non-Fajr history that are kept, today included.
@@ -19,6 +20,7 @@ final class PrayerResult {
     this.strictness,
     this.outcome,
     this.recordedAt,
+    this.method,
   });
 
   final Prayer prayer;
@@ -30,6 +32,9 @@ final class PrayerResult {
   /// Null while no result is known.
   final AlarmOutcome? outcome;
   final DateTime? recordedAt;
+
+  /// Null unless completed by a known method.
+  final CompletionMethod? method;
 
   bool get isPending => outcome == null;
 
@@ -43,7 +48,11 @@ final class PrayerResult {
       localCalendarDay(scheduledAt).isBefore(prayerHistoryStart(now));
 
   /// A stronger result replaces a weaker one; repeats change nothing.
-  PrayerResult withOutcome(AlarmOutcome next, DateTime at) {
+  PrayerResult withOutcome(
+    AlarmOutcome next,
+    DateTime at, {
+    CompletionMethod? method,
+  }) {
     final lightMiss =
         next == AlarmOutcome.missed && strictness == AlarmStrictness.light;
     final current = outcome;
@@ -56,6 +65,7 @@ final class PrayerResult {
       strictness: strictness,
       outcome: next,
       recordedAt: at,
+      method: method,
     );
   }
 
@@ -73,13 +83,14 @@ final class PrayerResult {
       other.scheduledAt == scheduledAt &&
       other.strictness == strictness &&
       other.outcome == outcome &&
-      other.recordedAt == recordedAt;
+      other.recordedAt == recordedAt &&
+      other.method == method;
 
   @override
   int get hashCode =>
-      Object.hash(prayer, scheduledAt, strictness, outcome, recordedAt);
+      Object.hash(prayer, scheduledAt, strictness, outcome, recordedAt, method);
 
   @override
   String toString() =>
-      'PrayerResult($prayer, $scheduledAt, $strictness, $outcome)';
+      'PrayerResult($prayer, $scheduledAt, $strictness, $outcome, $method)';
 }

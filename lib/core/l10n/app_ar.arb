@@ -318,6 +318,7 @@
   "lightCheckCameraUnavailable": "تعذّر تشغيل الكاميرا. أعد المحاولة أو انتقل إلى التحدي الكامل.",
   "lightCheckPermissionDenied": "لم يُسمح باستخدام الكاميرا. فعّل الإذن من إعدادات الجهاز أو انتقل إلى التحدي الكامل.",
   "lightCheckFullChallenge": "التحدي الكامل",
+  "lightCheckFailedWhileRinging": "المنبه يرنّ الآن، لذا يلزم التحدي الكامل.",
   "lightCheckPreviewLabel": "معاينة الكاميرا",
   "lightCheckMedianValue": "وسيط الإضاءة: {value} (الحد الأدنى {minimum})",
   "lightCheckLitShareValue": "الخانات المضاءة: {value}٪ (الحد الأدنى {minimum}٪)",
