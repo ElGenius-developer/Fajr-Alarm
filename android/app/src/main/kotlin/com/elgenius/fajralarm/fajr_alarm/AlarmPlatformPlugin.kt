@@ -43,7 +43,7 @@ class AlarmPlatformPlugin(
             "stopRing" -> handleSessionCommand(call, result) { session, _ -> RingSessionPolicy.stop(session) }
             "holdForChallenge" -> handleSessionCommand(call, result, RingSessionPolicy::hold)
             "leaveChallenge" -> handleSessionCommand(call, result, RingSessionPolicy::leave)
-            "getActiveAlarm" -> result.success(activeAlarm())
+            "getActiveAlarm" -> result.success(activeAlarm(call.argument<String>("prayer")))
             "takeFinishedAlarms" -> result.success(
                 RingSessions.takeFinished(appContext, System.currentTimeMillis()).map {
                     mapOf(
@@ -214,11 +214,12 @@ class AlarmPlatformPlugin(
         result.success(null)
     }
 
-    private fun activeAlarm(): Map<String, Any>? = ActiveAlarmPolicy.active(
+    private fun activeAlarm(prayer: String?): Map<String, Any>? = ActiveAlarmPolicy.active(
         ringing = if (AlarmForegroundService.isRinging) AlarmForegroundService.currentOccurrence() else null,
         sessions = AlarmStorage.sessions(appContext),
         snoozes = AlarmStorage.snoozes(appContext),
         nowEpochMillis = System.currentTimeMillis(),
+        prayer = prayer,
     )
 
     private fun handleStartRinging(call: MethodCall, result: MethodChannel.Result) {

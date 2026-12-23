@@ -329,8 +329,12 @@ class ChallengeCubit extends Cubit<ChallengeState> {
   }
 
   /// Opens the challenge the alarm is configured with. A barcode that was never
-  /// registered falls back to math; the other fallbacks apply as usual.
-  Future<void> startWith(AlarmChallenge challenge) async {
+  /// registered falls back to math, except that with [photoIsPrimary] (Fajr,
+  /// whose math is only a backup) it stays on the photo.
+  Future<void> startWith(
+    AlarmChallenge challenge, {
+    bool photoIsPrimary = false,
+  }) async {
     switch (challenge) {
       case AlarmChallenge.photo:
         return;
@@ -345,7 +349,7 @@ class ChallengeCubit extends Cubit<ChallengeState> {
           (_) => ChallengeMode.standingMath,
         );
         if (mode == ChallengeMode.standingMath) {
-          switchToStandingMath();
+          if (!photoIsPrimary) switchToStandingMath();
         } else {
           _safeEmit(state.copyWith(mode: mode));
         }

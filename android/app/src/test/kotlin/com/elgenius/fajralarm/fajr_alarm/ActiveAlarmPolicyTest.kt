@@ -40,4 +40,14 @@ class ActiveAlarmPolicyTest {
 
         assertEquals(listOf("isha"), ActiveAlarmPolicy.unanswered(started, start).map { it.prayer })
     }
+
+    @Test
+    fun asksForOnePrayerEvenWhenAnotherIsMoreRecent() {
+        val fajr = SnoozeRecord("fajr", start, "strict", false, start + 300_000, start)
+        val asr = RingSessionPolicy.ring(null, medium.copy(scheduledAtEpochMillis = start + 1), start)
+
+        val active = ActiveAlarmPolicy.active(null, listOf(asr), listOf(fajr), start + 1_000, prayer = "fajr")
+
+        assertEquals("fajr", active?.get("prayer"))
+    }
 }

@@ -48,7 +48,10 @@ class _ConfiguredChallengeState extends State<ConfiguredChallenge> {
           ?.challenge,
     );
     if (challenge != null) {
-      await _cubit.startWith(challenge);
+      await _cubit.startWith(
+        challenge,
+        photoIsPrimary: widget.prayer == Prayer.fajr,
+      );
     }
     if (mounted) {
       setState(() => _ready = true);

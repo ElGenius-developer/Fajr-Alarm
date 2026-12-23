@@ -8,6 +8,13 @@ object RingSessions {
     fun onAlarm(context: Context, occurrence: Occurrence, isFollowUp: Boolean, nowEpochMillis: Long): Boolean =
         synchronized(AlarmStorage.lock) {
             val existing = find(context, occurrence.key)
+            val ringing = AlarmForegroundService.currentOccurrence()
+            val isUnheard = AlarmForegroundService.isRinging && Strictness.isStrict(ringing.strictness) &&
+                ringing.key != occurrence.key
+            if (isUnheard && (!isFollowUp || existing?.followUpRings == true)) {
+                store(context, occurrence.key, RingSessionPolicy.waitBehindStrict(existing, occurrence, nowEpochMillis), nowEpochMillis)
+                return false
+            }
             val step = when {
                 !isFollowUp -> SessionStep(RingSessionPolicy.ring(existing, occurrence, nowEpochMillis))
                 // A follow-up with no session belongs to an occurrence already finished.
@@ -57,16 +64,21 @@ object RingSessions {
     /** Arms the follow-ups again after the OS may have dropped them. */
     fun rearm(context: Context, nowEpochMillis: Long) {
         synchronized(AlarmStorage.lock) {
-            AlarmStorage.sessions(context)
-                .filter { it.followUpAtEpochMillis > nowEpochMillis }
-                .forEach { AlarmScheduler.registerFollowUp(context, it.occurrence, it.followUpAtEpochMillis) }
+            AlarmStorage.sessions(context).forEach {
+                val lost = RingSessionPolicy.reconcile(it, nowEpochMillis)
+                if (lost != null) {
+                    store(context, it.key, lost, nowEpochMillis)
+                } else if (it.followUpAtEpochMillis > nowEpochMillis) {
+                    AlarmScheduler.registerFollowUp(context, it.occurrence, it.followUpAtEpochMillis)
+                }
+            }
         }
     }
 
-    fun restoreAfterBoot(context: Context, nowEpochMillis: Long) {
+    fun restoreAfterBoot(context: Context, nowEpochMillis: Long, sounding: OccurrenceKey?) {
         synchronized(AlarmStorage.lock) {
             AlarmStorage.sessions(context).forEach {
-                store(context, it.key, RingSessionPolicy.restore(it, nowEpochMillis), nowEpochMillis)
+                store(context, it.key, RingSessionPolicy.restore(it, nowEpochMillis, sounding), nowEpochMillis)
             }
         }
     }
@@ -102,6 +114,7 @@ object RingSessions {
             return
         }
         val occurrence = Occurrence(key.prayer, key.scheduledAtEpochMillis, Strictness.LIGHT)
+        PendingTriggers.queue.remove(key)
         AlarmScheduler.cancelFollowUp(context, occurrence)
         AlarmStorage.updateStarted(context, nowEpochMillis) { current -> current.filter { it.key != key } }
         step.outcome?.let { outcome ->

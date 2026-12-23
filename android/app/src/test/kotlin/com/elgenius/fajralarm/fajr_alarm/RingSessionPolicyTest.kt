@@ -133,4 +133,34 @@ class RingSessionPolicyTest {
 
         assertEquals("missed", RingSessionPolicy.restore(first, start + 60 * minute).outcome)
     }
+
+    @Test
+    fun aSessionWhoseExpiryWasLostEndsAsMissed() {
+        val third = thirdRing()
+
+        assertEquals("missed", RingSessionPolicy.reconcile(third, start + 20 * minute)?.outcome)
+    }
+
+    @Test
+    fun aFollowUpStillOnItsWayIsLeftAlone() {
+        val first = RingSessionPolicy.ring(null, medium, start)
+
+        assertNull(RingSessionPolicy.reconcile(first, start + 5 * minute + 5_000))
+    }
+
+    @Test
+    fun aRingUnderAStrictAlarmIsNotUsedUp() {
+        val waiting = RingSessionPolicy.waitBehindStrict(null, medium, start).session!!
+
+        assertEquals(0, waiting.ringsUsed)
+        assertEquals(start + 5 * minute, waiting.followUpAtEpochMillis)
+        assertEquals(1, RingSessionPolicy.followUp(waiting, start + 5 * minute).session?.ringsUsed)
+    }
+
+    @Test
+    fun aRingAlreadySoundingIsNotStartedAgainByASecondBootBroadcast() {
+        val first = RingSessionPolicy.ring(null, medium, start)
+
+        assertEquals(SessionStep(first), RingSessionPolicy.restore(first, start + 2_000, first.key))
+    }
 }

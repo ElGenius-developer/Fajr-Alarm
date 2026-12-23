@@ -10,7 +10,16 @@ object ActiveAlarmPolicy {
         sessions: List<RingSession>,
         snoozes: List<SnoozeRecord>,
         nowEpochMillis: Long,
+        prayer: String? = null,
     ): Map<String, Any>? {
+        if (prayer != null) {
+            return active(
+                ringing?.takeIf { it.prayer == prayer },
+                sessions.filter { it.prayer == prayer },
+                snoozes.filter { it.prayer == prayer },
+                nowEpochMillis,
+            )
+        }
         val session = sessions.maxWithOrNull(
             compareBy<RingSession>({ it.ringStartedAtEpochMillis > 0L }, { it.inChallenge })
                 .thenBy { it.scheduledAtEpochMillis },

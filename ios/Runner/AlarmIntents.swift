@@ -67,6 +67,10 @@ struct OpenFajrChallengeIntent: LiveActivityIntent {
     let occurrence = AlarmOccurrenceRef(prayer: prayer, cascadeStartEpoch: cascadeStart)
     if RingSessionPolicy.isStrict(strictness) {
       await AlarmKitManager.rearmIfCascadeActive(occurrence)
+    } else if let start = occurrence.cascadeStart {
+      // Opening the challenge ends the alert, which must not read as ignored.
+      await AlarmKitManager.perform(
+        .hold, on: AlarmOccurrenceKey(prayer: prayer, cascadeStart: start))
     }
     AlarmKitManager.enqueueTrigger(for: occurrence)
     try await continueInForeground(alwaysConfirm: false)

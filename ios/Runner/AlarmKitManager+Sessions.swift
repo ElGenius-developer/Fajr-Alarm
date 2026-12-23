@@ -72,9 +72,14 @@ extension AlarmKitManager {
     result(nil)
   }
 
-  func activeAlarm() -> [String: Any]? {
-    RingSessionPolicy.active(
-      AlarmRecordStore.loadRecords(), holds: RingSessionStore.holds, now: Date())
+  func activeAlarm(prayer: String?) -> [String: Any]? {
+    var alerting: Set<UUID> = []
+    #if canImport(AlarmKit)
+    if #available(iOS 26.0, *) { alerting = Self.alertingIds() ?? [] }
+    #endif
+    return RingSessionPolicy.active(
+      AlarmRecordStore.loadRecords().filter { prayer == nil || $0.prayer == prayer },
+      holds: RingSessionStore.holds, alerting: alerting, now: Date())
   }
 
   @MainActor
@@ -152,10 +157,36 @@ extension AlarmKitManager {
     }
   }
 
+  /// Nil when AlarmKit cannot be asked.
+  static func alertingIds() -> Set<UUID>? {
+    (try? AlarmManager.shared.alarms).map { alarms in
+      Set(alarms.filter { $0.state == .alerting }.map(\.id))
+    }
+  }
+
+  /// Keeps a ring ahead for a strict alarm just silenced under a medium
+  /// challenge.
+  static func armBackupRing(for id: UUID) async {
+    await rearmRunner.run {
+      let all = AlarmRecordStore.loadRecords()
+      guard let rung = all.first(where: { $0.id == id }) else { return }
+      let records = FajrCascadePolicy.records(all, in: rung.occurrence)
+      guard
+        let fireAt = RingSessionPolicy.backupRing(
+          records, holds: RingSessionStore.holds, now: Date())
+      else {
+        return
+      }
+      await apply(RingSessionPolicy.Move(add: [fireAt]), to: rung, records: records)
+    }
+  }
+
   @MainActor
   static func sweepExpired(now: Date) {
+    // Without knowing what is alerting, expiring could cut a live ring off.
+    guard let alerting = alertingIds() else { return }
     let expired = RingSessionPolicy.expired(
-      AlarmRecordStore.loadRecords(), holds: RingSessionStore.holds, now: now)
+      AlarmRecordStore.loadRecords(), holds: RingSessionStore.holds, alerting: alerting, now: now)
     for key in expired {
       finish(key, outcome: FinishedAlarmRecord.missed, at: now)
     }

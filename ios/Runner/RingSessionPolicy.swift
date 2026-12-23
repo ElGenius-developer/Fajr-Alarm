@@ -28,6 +28,11 @@ enum RingSessionPolicy {
   static let mediumMaxRings = 3
   static let strictUnansweredAfter: TimeInterval = 12 * 60 * 60
   private static let strictRingingWindow: TimeInterval = 5 * 60
+  /// AlarmKit decides how long a ring lasts (the one and five minute cut-offs
+  /// are Android's). This only covers the gap before a fired alarm shows as
+  /// alerting.
+  static let alertingSettle: TimeInterval = 10
+  private static let backupMargin: TimeInterval = 4 * 60
 
   struct Move: Equatable {
     var cancel: [UUID] = []
@@ -45,10 +50,6 @@ enum RingSessionPolicy {
     case "light": return [0]
     default: return FajrCascadePolicy.cascadeOffsetsSeconds
     }
-  }
-
-  static func ringDuration(for strictness: String) -> TimeInterval {
-    strictness == "light" ? 5 * 60 : 60
   }
 
   static func ringsUsed(_ records: [FajrAlarmRecord], now: Date) -> Int {
@@ -90,11 +91,25 @@ enum RingSessionPolicy {
     return Move(cancel: rung, outcome: ahead ? nil : FinishedAlarmRecord.missed)
   }
 
+  /// A strict alarm the app silenced while a medium challenge is open must
+  /// still ring afterwards: nil when one of its own rings is far enough ahead,
+  /// otherwise the time of a backup ring.
+  static func backupRing(
+    _ records: [FajrAlarmRecord],
+    holds: [String: Date],
+    now: Date
+  ) -> Date? {
+    guard holds.values.contains(where: { $0 > now }) else { return nil }
+    let ahead = records.contains { $0.fireAt > now.addingTimeInterval(backupMargin) }
+    return ahead ? nil : now.addingTimeInterval(ringGap)
+  }
+
   /// Medium and light occurrences nobody answered, plus strict non-Fajr ones
   /// left for half a day (the Fajr ledger settles Fajr).
   static func expired(
     _ records: [FajrAlarmRecord],
     holds: [String: Date],
+    alerting: Set<UUID> = [],
     now: Date
   ) -> [AlarmOccurrenceKey] {
     let started = records.filter { !$0.isDryRun && $0.cascadeStart <= now }
@@ -104,7 +119,9 @@ enum RingSessionPolicy {
         let unanswered = now.timeIntervalSince(first.cascadeStart) >= strictUnansweredAfter
         return unanswered && first.prayer != PrayerNames.defaultPrayer ? key : nil
       }
-      let silent = last.addingTimeInterval(ringDuration(for: first.strictness)) <= now
+      let silent =
+        last.addingTimeInterval(alertingSettle) <= now
+        && !items.contains { alerting.contains($0.id) }
       let held = (holds[key.storageKey] ?? .distantPast) > now
       return silent && !held ? key : nil
     }
@@ -114,6 +131,7 @@ enum RingSessionPolicy {
   static func active(
     _ records: [FajrAlarmRecord],
     holds: [String: Date],
+    alerting: Set<UUID> = [],
     now: Date
   ) -> [String: Any]? {
     let started = records.filter { $0.cascadeStart <= now }
@@ -122,10 +140,11 @@ enum RingSessionPolicy {
     for (key, items) in candidates {
       guard let first = items.first else { continue }
       let strict = isStrict(first.strictness)
-      let window = strict ? strictRingingWindow : ringDuration(for: first.strictness)
+      let window = strict ? strictRingingWindow : alertingSettle
       let next = items.map(\.fireAt).filter { $0 > now }.min()
       let ringing =
         items.contains { $0.fireAt <= now && now.timeIntervalSince($0.fireAt) < window }
+        || items.contains { alerting.contains($0.id) }
         || (strict && next != nil)
       let held = (holds[key.storageKey] ?? .distantPast) > now
       let state: String

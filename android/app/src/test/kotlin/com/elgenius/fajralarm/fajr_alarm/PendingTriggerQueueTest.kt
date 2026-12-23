@@ -60,4 +60,14 @@ class PendingTriggerQueueTest {
         assertEquals(true, queue.poll()?.snoozeUsed)
         assertEquals(null, queue.poll())
     }
+
+    @Test
+    fun aFinishedOccurrenceLeavesTheQueue() {
+        val queue = PendingTriggerQueue()
+        queue.enqueue(TriggerPayload(false, false, "asr", 1L, "medium"))
+
+        queue.remove(OccurrenceKey("asr", 1L, false))
+
+        assertEquals(null, queue.poll())
+    }
 }

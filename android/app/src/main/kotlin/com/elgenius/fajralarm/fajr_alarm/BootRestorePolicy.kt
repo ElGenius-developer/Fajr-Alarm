@@ -32,9 +32,10 @@ object BootRestorePolicy {
         started: List<Occurrence>,
         snoozes: List<SnoozeRecord>,
         nowEpochMillis: Long,
+        sounding: OccurrenceKey? = null,
     ): List<Occurrence> {
         val snoozed = snoozes.filter { it.isSessionActive(nowEpochMillis) }.map { it.occurrenceKey }.toSet()
-        return started.filter { !it.isDryRun && Strictness.isStrict(it.strictness) && it.key !in snoozed }
+        return started.filter { !it.isDryRun && Strictness.isStrict(it.strictness) && it.key !in snoozed && it.key != sounding }
     }
 
     fun decide(

@@ -5,6 +5,7 @@ import 'package:fajr_alarm/features/alarm_ringing/data/models/active_alarm_paylo
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +14,10 @@ import 'package:fpdart/fpdart.dart';
 /// Ring sessions over the alarm platform channel. Native code changes them by
 /// itself (a ring times out, the system Stop button), so watchers are polled.
 class NativeRingSessionRepository
-    implements RingSessionRepository, ActiveAlarmRepository {
+    implements
+        RingSessionRepository,
+        ActiveAlarmRepository,
+        PrayerActiveAlarmRepository {
   NativeRingSessionRepository({
     MethodChannel? channel,
     this.pollInterval = const Duration(seconds: 5),
@@ -33,9 +37,17 @@ class NativeRingSessionRepository
   ActiveOccurrence? _lastEmitted;
 
   @override
-  Future<Either<Failure, ActiveOccurrence?>> read() => _guard(() async {
+  Future<Either<Failure, ActiveOccurrence?>> read() => _read(null);
+
+  @override
+  Future<Either<Failure, ActiveOccurrence?>> readFor(Prayer prayer) =>
+      _read(<String, Object?>{'prayer': prayer.name});
+
+  Future<Either<Failure, ActiveOccurrence?>> _read(
+    Map<String, Object?>? arguments,
+  ) => _guard(() async {
     final Map<Object?, Object?>? map = await _channel
-        .invokeMapMethod<Object?, Object?>('getActiveAlarm');
+        .invokeMapMethod<Object?, Object?>('getActiveAlarm', arguments);
     return map == null ? null : parseActiveAlarm(map);
   });
 

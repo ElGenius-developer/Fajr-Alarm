@@ -2,6 +2,7 @@ import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
@@ -48,8 +49,21 @@ class FakeRingSessions implements RingSessionRepository {
   }
 }
 
-class FakeActiveAlarms implements ActiveAlarmRepository {
+class FakeActiveAlarms
+    implements ActiveAlarmRepository, PrayerActiveAlarmRepository {
   ActiveOccurrence? active;
+
+  /// Active occurrences [read] does not report, behind the first one.
+  List<ActiveOccurrence> others = <ActiveOccurrence>[];
+
+  @override
+  Future<Either<Failure, ActiveOccurrence?>> readFor(Prayer prayer) async =>
+      Right(
+        <ActiveOccurrence?>[
+          active,
+          ...others,
+        ].where((ActiveOccurrence? a) => a?.prayer == prayer).firstOrNull,
+      );
 
   @override
   Future<Either<Failure, ActiveOccurrence?>> read() async => Right(active);

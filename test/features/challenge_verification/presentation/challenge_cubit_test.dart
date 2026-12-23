@@ -236,6 +236,23 @@ void main() {
       await cubit.close();
     });
 
+    test(
+      'Fajr set to barcode with none registered stays on the photo',
+      () async {
+        when(
+          () => resolveFallback(
+            isCameraAvailable: any(named: 'isCameraAvailable'),
+          ),
+        ).thenAnswer((_) async => const Right(ChallengeMode.standingMath));
+        final ChallengeCubit cubit = buildCubit();
+
+        await cubit.startWith(AlarmChallenge.barcode, photoIsPrimary: true);
+
+        expect(cubit.state.mode, ChallengeMode.photoVision);
+        await cubit.close();
+      },
+    );
+
     test('keeps the camera for a photo alarm', () async {
       final ChallengeCubit cubit = buildCubit();
 

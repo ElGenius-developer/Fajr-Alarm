@@ -101,7 +101,7 @@ final class AlarmKitManager {
     if UIApplication.shared.applicationState == .active {
       // Medium and light ring as system alarms; only strict rings in the app.
       for alarm in newlyAlerting where isStrictAlarm(alarm.id) {
-        try? AlarmManager.shared.stop(id: alarm.id)
+        silenceStrictAlarm(alarm.id)
       }
       deliverPendingTriggerIfActive()
     }
@@ -119,9 +119,16 @@ final class AlarmKitManager {
       }
       handledAlertingAlarmIds.insert(alarm.id)
       if isStrictAlarm(alarm.id) {
-        try? AlarmManager.shared.stop(id: alarm.id)
+        silenceStrictAlarm(alarm.id)
       }
     }
+  }
+
+  @available(iOS 26.0, *)
+  @MainActor
+  private func silenceStrictAlarm(_ id: UUID) {
+    try? AlarmManager.shared.stop(id: id)
+    Task { @MainActor in await Self.armBackupRing(for: id) }
   }
 
   private func isStrictAlarm(_ id: UUID) -> Bool {
@@ -159,7 +166,11 @@ final class AlarmKitManager {
   private func takePendingTrigger() -> PendingTrigger? {
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
-      MainActor.assumeIsolated { stopCurrentlyAlertingAlarms() }
+      MainActor.assumeIsolated {
+        stopCurrentlyAlertingAlarms()
+        // A trigger of an alarm that already finished must not be handed out.
+        Self.sweepExpired(now: Date())
+      }
     }
     #endif
     guard let trigger = PendingTriggerQueue.shared.dequeue() else {
@@ -222,7 +233,7 @@ final class AlarmKitManager {
       handleRingCommand(command, arguments: call.arguments, result: result)
 
     case "getActiveAlarm":
-      result(activeAlarm())
+      result(activeAlarm(prayer: (call.arguments as? [String: Any])?["prayer"] as? String))
 
     case "takeFinishedAlarms":
       MainActor.assumeIsolated { result(takeFinishedAlarms()) }

@@ -122,12 +122,15 @@ object AlarmScheduler {
     fun restoreAll(context: Context, fromBoot: Boolean, nowEpochMillis: Long) {
         synchronized(AlarmStorage.lock) {
             migrateLegacy(context, fromBoot, nowEpochMillis)
+            val sounding = AlarmForegroundService.currentOccurrence().key
+                .takeIf { AlarmForegroundService.isRinging }
 
             val ringing = if (fromBoot) {
                 BootRestorePolicy.resumable(
                     AlarmStorage.started(context),
                     AlarmStorage.snoozes(context),
                     nowEpochMillis,
+                    sounding,
                 )
             } else {
                 emptyList()
@@ -142,22 +145,27 @@ object AlarmScheduler {
             decision.drop.forEach { cancelTrigger(context, it) }
             AlarmStorage.updateScheduled(context) { current -> current.filter { it.key !in dropped } }
 
-            restoreSnoozes(context, fromBoot, nowEpochMillis)
+            restoreSnoozes(context, fromBoot, nowEpochMillis, sounding)
             if (fromBoot) {
-                guarded("restore ring sessions") { RingSessions.restoreAfterBoot(context, nowEpochMillis) }
+                guarded("restore ring sessions") { RingSessions.restoreAfterBoot(context, nowEpochMillis, sounding) }
             } else {
                 guarded("rearm ring sessions") { RingSessions.rearm(context, nowEpochMillis) }
             }
         }
     }
 
-    private fun restoreSnoozes(context: Context, fromBoot: Boolean, nowEpochMillis: Long) {
+    private fun restoreSnoozes(
+        context: Context,
+        fromBoot: Boolean,
+        nowEpochMillis: Long,
+        sounding: OccurrenceKey?,
+    ) {
         val all = AlarmStorage.snoozes(context)
         val active = all.filter { it.isSessionActive(nowEpochMillis) }
         AlarmStorage.updateSnoozes(context) { active }
         for (snooze in active) {
             val overdue = snooze.dueAtEpochMillis <= nowEpochMillis
-            if (overdue && !fromBoot) continue
+            if (overdue && (!fromBoot || snooze.occurrenceKey == sounding)) continue
             val triggerAt = if (overdue) nowEpochMillis + BootRestorePolicy.OVERDUE_RING_DELAY_MS else snooze.dueAtEpochMillis
             guarded("restore snooze ${snooze.occurrenceKey}") { registerSnooze(context, snooze, triggerAt) }
         }

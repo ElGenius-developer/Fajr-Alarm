@@ -72,6 +72,20 @@ void main() {
     expect(result.isLeft(), isTrue);
   });
 
+  test('a second active alarm does not unlock a snoozed Fajr', () async {
+    ringing(Prayer.asr, AlarmStrictness.light);
+    activeAlarms.others = [
+      ActiveOccurrence(
+        prayer: Prayer.fajr,
+        scheduledAt: DateTime(2026, 5, 6, 4),
+        strictness: AlarmStrictness.strict,
+        state: ActiveAlarmState.snoozed,
+      ),
+    ];
+
+    expect((await update(alarm: off(Prayer.fajr))).isLeft(), isTrue);
+  });
+
   test('another prayer stays editable while one rings', () async {
     ringing(Prayer.asr, AlarmStrictness.strict);
 

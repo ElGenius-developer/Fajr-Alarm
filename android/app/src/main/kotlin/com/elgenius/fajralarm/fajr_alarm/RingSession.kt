@@ -47,6 +47,7 @@ object RingSessionPolicy {
     const val MEDIUM_RING_MS = 60 * 1_000L
     const val LIGHT_RING_MS = 5 * 60 * 1_000L
     const val MEDIUM_MAX_RINGS = 3
+    private const val LOST_AFTER_MS = 10_000L
     const val MISSED = "missed"
     const val STOPPED = "stopped"
 
@@ -107,10 +108,36 @@ object RingSessionPolicy {
         else SessionStep(null, MISSED)
 
     /**
+     * What to do with a session whose follow-up alarm never arrived (force-stop, a refused
+     * alarm): the same as after a reboot. Null while the follow-up can still be on its way.
+     */
+    fun reconcile(session: RingSession, nowEpochMillis: Long): SessionStep? =
+        if (nowEpochMillis - session.followUpAtEpochMillis <= LOST_AFTER_MS) null
+        else restore(session, nowEpochMillis)
+
+    /** A ring nobody can hear under a strict alarm is not used up; it is tried again later. */
+    fun waitBehindStrict(previous: RingSession?, occurrence: Occurrence, nowEpochMillis: Long): SessionStep {
+        val used = previous?.ringsUsed ?: 0
+        return SessionStep(
+            RingSession(
+                prayer = occurrence.prayer,
+                scheduledAtEpochMillis = occurrence.scheduledAtEpochMillis,
+                strictness = occurrence.strictness,
+                ringsUsed = used,
+                ringStartedAtEpochMillis = 0L,
+                followUpAtEpochMillis = nowEpochMillis + RING_GAP_MS,
+                followUpRings = true,
+            ),
+        )
+    }
+
+    /**
      * After a reboot: a ring that was cut off starts again without being counted twice, a waiting
      * session keeps its time, and one overdue by more than the boot grace is missed.
      */
-    fun restore(session: RingSession, nowEpochMillis: Long): SessionStep {
+    fun restore(session: RingSession, nowEpochMillis: Long, sounding: OccurrenceKey? = null): SessionStep {
+        // BOOT_COMPLETED can follow LOCKED_BOOT_COMPLETED while the restored ring is playing.
+        if (session.key == sounding) return SessionStep(session)
         val cutOff = session.ringStartedAtEpochMillis > 0L &&
             nowEpochMillis - session.ringStartedAtEpochMillis < ringDurationMillis(session.strictness)
         val soon = nowEpochMillis + BootRestorePolicy.OVERDUE_RING_DELAY_MS

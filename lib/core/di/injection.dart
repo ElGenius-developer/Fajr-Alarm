@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/ring_session_active_alarm_source.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/native_ring_session_repository.dart';
@@ -448,8 +449,18 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<ActiveAlarmRepository>(
       () => sl<NativeRingSessionRepository>(),
     )
+    ..registerLazySingleton<PrayerActiveAlarmRepository>(
+      () => sl<NativeRingSessionRepository>(),
+    )
     ..registerLazySingleton<SettleFinishedAlarmsUseCase>(
-      () => SettleFinishedAlarmsUseCase(sl(), sl()),
+      () => SettleFinishedAlarmsUseCase(
+        sl(),
+        sl(),
+        onFinished: (alarm) => sl<DeferredAlarmTriggers>().removeFinished(
+          alarm.prayer,
+          alarm.scheduledAt,
+        ),
+      ),
     );
 
   // Feature 5: Challenge Verification

@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
-import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/widgets/challenge_session_hold.dart';
@@ -60,7 +60,7 @@ class AlarmNavigator {
 /// Location of the full challenge for an occurrence that is already active.
 String challengeLocation(ActiveOccurrence active) =>
     '${AppRoutes.challenge}?dryRun=${active.isDryRun}'
-    '&startedAt=${DateTime.now().millisecondsSinceEpoch}'
+    '&startedAt=${active.scheduledAt.millisecondsSinceEpoch}'
     '&prayer=${active.prayer.name}'
     '&strictness=${active.strictness.name}'
     '&scheduledAt=${active.scheduledAt.millisecondsSinceEpoch}';
@@ -113,10 +113,39 @@ void showOrDeferAlarm(GoRouter router, AlarmTrigger trigger) {
     );
     return;
   }
-  if (!isSameAlarm(_alarmOf(current), trigger) &&
-      sl.isRegistered<DeferredAlarmTriggers>()) {
-    sl<DeferredAlarmTriggers>().add(trigger);
+  final AlarmTrigger onScreen = _alarmOf(current);
+  if (isSameAlarm(onScreen, trigger)) {
+    // The challenge can be opened without the ringing screen (home card), and
+    // iOS silences its own strict alarm while the app is in front.
+    if (current.path == AppRoutes.challenge && trigger.strictness.isStrict) {
+      unawaited(_keepStrictRinging(trigger));
+    }
+    return;
   }
+  if (!sl.isRegistered<DeferredAlarmTriggers>()) return;
+  if (current.path == AppRoutes.alarmRinging &&
+      !onScreen.strictness.isStrict &&
+      trigger.strictness.isStrict &&
+      !trigger.isDryRun) {
+    sl<DeferredAlarmTriggers>().add(onScreen);
+    router.go(
+      alarmRingingLocation(trigger, remainingOverrides: _remainingOverrides()),
+    );
+    return;
+  }
+  sl<DeferredAlarmTriggers>().add(trigger);
+}
+
+Future<void> _keepStrictRinging(AlarmTrigger trigger) async {
+  if (!sl.isRegistered<AlarmPlatformRepository>()) return;
+  final AlarmPlatformRepository platform = sl<AlarmPlatformRepository>();
+  await platform.startRinging(
+    isDryRun: trigger.isDryRun,
+    prayer: trigger.prayer,
+    scheduledAt: trigger.scheduledAt,
+    strictness: trigger.strictness,
+  );
+  await platform.enableScreenPinning();
 }
 
 int _remainingOverrides() => sl.isRegistered<SettingsCubit>()
@@ -127,6 +156,8 @@ int _remainingOverrides() => sl.isRegistered<SettingsCubit>()
 /// rang, if any. [ended] is skipped because native code may still report it
 /// as ringing while it shuts down.
 Future<String> locationAfterAlarm({AlarmTrigger? ended}) async {
+  // Drops kept triggers whose alarm has finished since they arrived.
+  await _settleFinishedAlarms();
   final AlarmTrigger? next =
       (sl.isRegistered<DeferredAlarmTriggers>()
           ? sl<DeferredAlarmTriggers>().takeNext()
@@ -373,7 +404,7 @@ Future<void> finalizeChallengeCompletion({
 }) async {
   final DateTime now = DateTime.now();
   // A medium alarm may already have been missed while the challenge was open.
-  final List<FinishedAlarm> finished = await _settleFinishedAlarms();
+  await _settleFinishedAlarms();
   if (sl.isRegistered<CompleteAlarmUseCase>()) {
     await sl<CompleteAlarmUseCase>()(
       AlarmStateEntity(
@@ -397,10 +428,12 @@ Future<void> finalizeChallengeCompletion({
       prayerId: prayer.name,
     );
   }
-  final bool alreadyFinished = finished.any(
-    (FinishedAlarm f) => f.prayer == prayer && f.scheduledAt == scheduledAt,
-  );
-  if (!isDryRun && !alreadyFinished) {
+  // A recorded miss is final, whenever it was settled.
+  final bool isMissed =
+      scheduledAt != null &&
+      sl.isRegistered<SettleFinishedAlarmsUseCase>() &&
+      sl<SettleFinishedAlarmsUseCase>().wasFinished(prayer, scheduledAt);
+  if (!isDryRun && !isMissed) {
     await _recordOutcome(prayer, scheduledAt, AlarmOutcome.completed, now);
   }
   if (sl.isRegistered<RescheduleTomorrowFajrUseCase>()) {
@@ -443,10 +476,11 @@ Future<void> finalizeEmergencyOverride({
   }
 }
 
-Future<List<FinishedAlarm>> _settleFinishedAlarms() async =>
-    sl.isRegistered<SettleFinishedAlarmsUseCase>()
-    ? await sl<SettleFinishedAlarmsUseCase>()()
-    : const <FinishedAlarm>[];
+Future<void> _settleFinishedAlarms() async {
+  if (sl.isRegistered<SettleFinishedAlarmsUseCase>()) {
+    await sl<SettleFinishedAlarmsUseCase>()();
+  }
+}
 
 Future<void> _recordOutcome(
   Prayer prayer,

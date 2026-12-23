@@ -19,6 +19,8 @@ class AlarmReceiver : BroadcastReceiver() {
 
     private fun command(context: Context, occurrence: Occurrence, now: Long, step: (RingSession) -> SessionStep) {
         RingSessions.apply(context, occurrence.prayer, occurrence.scheduledAtEpochMillis, now, step)
+        // An answered ring must not be offered to the app again.
+        PendingTriggers.queue.remove(occurrence.key)
         AlarmForegroundService.silence(context, occurrence)
     }
 

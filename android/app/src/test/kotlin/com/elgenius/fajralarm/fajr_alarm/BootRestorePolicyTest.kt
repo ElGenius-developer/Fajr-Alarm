@@ -109,4 +109,11 @@ class BootRestorePolicyTest {
 
         assertEquals(listOf(overdue), decision.register.map { it.occurrence })
     }
+
+    @Test
+    fun aStrictAlarmAlreadySoundingIsNotResumedAgain() {
+        val ringing = alarm("fajr", now - minute)
+
+        assertTrue(BootRestorePolicy.resumable(listOf(ringing), emptyList(), now, ringing.key).isEmpty())
+    }
 }

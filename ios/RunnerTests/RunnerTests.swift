@@ -596,9 +596,44 @@ final class RingSessionPolicyTests: XCTestCase {
   }
 
   func testAnUnansweredMediumAlarmIsMissedAfterItsLastRing() {
-    XCTAssertTrue(RingSessionPolicy.expired(cascade("medium"), holds: [:], now: at(10.5)).isEmpty)
+    XCTAssertTrue(RingSessionPolicy.expired(cascade("medium"), holds: [:], now: at(9)).isEmpty)
     XCTAssertEqual(
       RingSessionPolicy.expired(cascade("medium"), holds: [:], now: at(11)).count, 1)
+  }
+
+  func testAnAlarmStillAlertingIsLiveHoweverLongItRings() {
+    let records = cascade("light")
+    let alerting: Set<UUID> = [records[0].id]
+
+    XCTAssertTrue(
+      RingSessionPolicy.expired(records, holds: [:], alerting: alerting, now: at(20)).isEmpty)
+    XCTAssertEqual(
+      RingSessionPolicy.active(records, holds: [:], alerting: alerting, now: at(20))?["state"]
+        as? String, "ringing")
+  }
+
+  func testAMediumOccurrenceArmedWithTwelveRingsLosesTheExtras() {
+    let twelve = FajrCascadePolicy.cascadeOffsetsSeconds.map {
+      FajrAlarmRecord(
+        id: UUID(), fireAt: start.addingTimeInterval($0), cascadeStart: start,
+        isDryRun: false, prayer: "asr", strictness: "medium")
+    }
+
+    let plan = AlarmSyncPlanner.plan(
+      desired: [DesiredAlarm(prayer: "asr", scheduledAt: start, strictness: "medium")],
+      registered: twelve, now: at(-60))
+
+    XCTAssertEqual(plan.toAdd.count, 1)
+    XCTAssertEqual(plan.replacedRecordIds.count, 9)
+  }
+
+  func testAStrictAlarmSilencedUnderAChallengeKeepsARingAhead() {
+    let strict = cascade("strict", prayer: "fajr")
+    let holds = ["asr|1": at(20)]
+
+    XCTAssertEqual(RingSessionPolicy.backupRing(strict, holds: holds, now: at(14)), at(19))
+    XCTAssertNil(RingSessionPolicy.backupRing(strict, holds: holds, now: at(2)))
+    XCTAssertNil(RingSessionPolicy.backupRing(strict, holds: [:], now: at(14)))
   }
 
   func testAnOpenChallengeIsNotMissed() {
