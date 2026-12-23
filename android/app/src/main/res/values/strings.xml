@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Fajr Alarm</string>
+    <string name="alarm_title_fajr">Fajr prayer</string>
+    <string name="alarm_title_dhuhr">Dhuhr prayer</string>
+    <string name="alarm_title_asr">Asr prayer</string>
+    <string name="alarm_title_maghrib">Maghrib prayer</string>
+    <string name="alarm_title_isha">Isha prayer</string>
+    <string name="alarm_title_jumuah">Jumuah prayer</string>
+    <string name="alarm_text">Stand on your prayer rug to verify and stop the alarm</string>
 </resources>

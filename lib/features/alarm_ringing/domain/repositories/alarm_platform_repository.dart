@@ -1,14 +1,34 @@
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../prayer_schedule/domain/entities/alarm_strictness.dart';
+import '../../../prayer_schedule/domain/entities/prayer.dart';
+import '../../../prayer_schedule/domain/usecases/plan_alarm_occurrences_usecase.dart';
+import '../entities/alarm_trigger.dart';
 
 /// Platform-level alarm scheduling, ringing, audio-lock, and screen-pinning contract.
 ///
 /// Pure Dart domain interface; platform implementations live in `data/`.
 abstract class AlarmPlatformRepository {
-  /// Schedules the exact alarm (Android `setAlarmClock` / iOS 26+ AlarmKit cascade).
-  Future<Either<Failure, Unit>> scheduleAlarm({
+  /// Makes the platform hold exactly [alarms] (the full desired set of real
+  /// alarms). Native code keeps identical future entries, adds new ones and
+  /// removes only not-yet-started ones that are no longer wanted; it never
+  /// touches a ringing or snoozed occurrence or the dry run. Fails with
+  /// [AlarmLimitReachedFailure] when the OS refuses more alarms (iOS).
+  Future<Either<Failure, Unit>> syncAlarms(List<PlannedAlarmOccurrence> alarms);
+
+  /// Schedules the 10-second dry-run alarm, replacing a pending one.
+  Future<Either<Failure, Unit>> scheduleDryRunAlarm({
     required DateTime scheduledAt,
+  });
+
+  /// Cancels only a dry-run alarm that has not started.
+  Future<Either<Failure, Unit>> cancelDryRunAlarm();
+
+  /// Ends one started occurrence and its snooze. Other prayers' alarms stay.
+  Future<Either<Failure, Unit>> endActiveAlarm({
+    required Prayer prayer,
+    DateTime? scheduledAt,
     required bool isDryRun,
   });
 
@@ -17,17 +37,22 @@ abstract class AlarmPlatformRepository {
   Future<Either<Failure, Unit>> scheduleSnoozeAlarm({
     required DateTime at,
     required bool isDryRun,
+    Prayer prayer = Prayer.fajr,
+    DateTime? occurrenceAt,
+    AlarmStrictness strictness = AlarmStrictness.strict,
   });
 
-  /// Cancels all scheduled alarms and any active iOS AlarmKit cascade.
+  /// Deliberate full reset: removes every native alarm including started ones
+  /// and the dry run. No normal flow calls it.
   Future<Either<Failure, Unit>> cancelAllAlarms();
 
-  /// Cancels the upcoming Fajr alarm but keeps a pending snooze (Android).
-  /// iOS cancels everything, same as [cancelAllAlarms].
-  Future<Either<Failure, Unit>> cancelNextFajrAlarm();
-
   /// Starts the native foreground ringing service / alarm audio engine.
-  Future<Either<Failure, Unit>> startRinging({required bool isDryRun});
+  Future<Either<Failure, Unit>> startRinging({
+    required bool isDryRun,
+    Prayer prayer = Prayer.fajr,
+    DateTime? scheduledAt,
+    AlarmStrictness strictness = AlarmStrictness.strict,
+  });
 
   /// Stops the native ringing service / alarm audio engine.
   Future<Either<Failure, Unit>> stopRinging();
@@ -56,12 +81,10 @@ abstract class AlarmPlatformRepository {
   /// Requests the system to ignore battery optimizations for this app.
   Future<Either<Failure, Unit>> requestIgnoreBatteryOptimizations();
 
-  /// Returns and clears any pending native alarm-ringing trigger payload.
-  Future<Either<Failure, Map<String, dynamic>?>> consumePendingAlarmTrigger();
+  /// Returns and clears the oldest pending native alarm trigger, or null.
+  /// Call again until null: a second alarm that fired while one rang waits.
+  Future<Either<Failure, AlarmTrigger?>> consumePendingAlarmTrigger();
 
   /// Registers or clears a live callback when native alarms start ringing.
-  void listenForAlarmTriggers(
-    void Function({required bool isDryRun, required bool snoozeUsed})?
-    onTriggered,
-  );
+  void listenForAlarmTriggers(void Function(AlarmTrigger trigger)? onTriggered);
 }

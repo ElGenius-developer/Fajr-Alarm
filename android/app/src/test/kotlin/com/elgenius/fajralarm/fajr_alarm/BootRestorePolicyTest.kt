@@ -1,0 +1,76 @@
+package com.elgenius.fajralarm.fajr_alarm
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BootRestorePolicyTest {
+    private val now = 10_000_000L
+    private val minute = 60_000L
+
+    private fun alarm(prayer: String, at: Long, dry: Boolean = false) = Occurrence(prayer, at, "strict", dry)
+
+    @Test
+    fun futureOccurrenceIsReRegisteredAtItsOwnTime() {
+        val future = alarm("fajr", now + 5 * minute)
+        val decision = BootRestorePolicy.decide(listOf(future), now)
+
+        assertEquals(listOf(Registration(future, future.scheduledAtEpochMillis)), decision.register)
+        assertTrue(decision.drop.isEmpty())
+    }
+
+    @Test
+    fun recentlyOverdueOccurrenceRingsInAboutOneSecond() {
+        val overdue = alarm("fajr", now - 5 * minute)
+        val decision = BootRestorePolicy.decide(listOf(overdue), now)
+
+        assertEquals(listOf(Registration(overdue, now + 1_000L)), decision.register)
+    }
+
+    @Test
+    fun occurrenceOverdueByExactlyTheGraceIsDropped() {
+        val stale = alarm("fajr", now - BootRestorePolicy.STALE_GRACE_MS)
+        val decision = BootRestorePolicy.decide(listOf(stale), now)
+
+        assertTrue(decision.register.isEmpty())
+        assertEquals(listOf(stale), decision.drop)
+    }
+
+    @Test
+    fun restoreDropsAllButTheNewestOverdueAlarm() {
+        val older = alarm("fajr", now - 20 * minute)
+        val newest = alarm("dhuhr", now - 2 * minute)
+        val decision = BootRestorePolicy.decide(listOf(older, newest), now)
+
+        assertEquals(listOf(newest), decision.register.map { it.occurrence })
+        assertEquals(listOf(older), decision.drop)
+    }
+
+    @Test
+    fun overdueDryRunIsAlwaysDropped() {
+        val dryRun = alarm("fajr", now - minute, dry = true)
+        val decision = BootRestorePolicy.decide(listOf(dryRun), now)
+
+        assertTrue(decision.register.isEmpty())
+        assertEquals(listOf(dryRun), decision.drop)
+    }
+
+    @Test
+    fun futureAlarmsStillRegisterAlongsideTheSingleOverdueRing() {
+        val overdue = alarm("fajr", now - minute)
+        val future = alarm("dhuhr", now + 60 * minute)
+        val decision = BootRestorePolicy.decide(listOf(future, overdue), now)
+
+        assertEquals(listOf(overdue, future), decision.register.map { it.occurrence })
+    }
+
+    @Test
+    fun overdueDryRunDoesNotBlockARealOverdueAlarm() {
+        val real = alarm("fajr", now - 10 * minute)
+        val dryRun = alarm("fajr", now - minute, dry = true)
+        val decision = BootRestorePolicy.decide(listOf(real, dryRun), now)
+
+        assertEquals(listOf(real), decision.register.map { it.occurrence })
+        assertEquals(listOf(dryRun), decision.drop)
+    }
+}

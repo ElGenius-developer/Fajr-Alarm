@@ -7,6 +7,7 @@ import '../repositories/alarm_occurrence_repository.dart';
 import '../repositories/settings_and_streak_repository.dart';
 
 /// Updates Streak & Local-Only KPIs after an alarm finishes, skipping dry-runs.
+/// Only Fajr counts: any other [prayerId] leaves the stats untouched.
 ///
 /// With [completedAt] the result is attributed to the ledger occurrence that
 /// came due last, so each occurrence is recorded once and never also as missed.
@@ -21,15 +22,20 @@ class RecordAlarmCompletionUseCase {
     required bool isDryRun,
     required bool completed,
     DateTime? completedAt,
+    String prayerId = fajrPrayerId,
   }) async {
     final statsResult = await _repository.getStreakStats();
     return statsResult.fold(Left.new, (stats) async {
-      if (isDryRun) {
+      if (isDryRun || prayerId != fajrPrayerId) {
         return Right(stats);
       }
 
       if (completedAt != null) {
-        final resolution = await _resolveOccurrence(completedAt, completed);
+        final resolution = await _resolveOccurrence(
+          prayerId,
+          completedAt,
+          completed,
+        );
         final failure = resolution.fold((f) => f, (_) => null);
         if (failure != null) {
           return Left(failure);
@@ -96,13 +102,20 @@ class RecordAlarmCompletionUseCase {
   }
 
   Future<Either<Failure, _Resolution>> _resolveOccurrence(
+    String prayerId,
     DateTime completedAt,
     bool completed,
   ) async {
     final all = await _ledger.getAll();
     return all.fold(Left.new, (entries) async {
       final due =
-          entries.where((e) => !e.scheduledAt.isAfter(completedAt)).toList()
+          entries
+              .where(
+                (e) =>
+                    e.prayerId == prayerId &&
+                    !e.scheduledAt.isAfter(completedAt),
+              )
+              .toList()
             ..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
       if (due.isEmpty) {
         return const Right(_Resolution.none);

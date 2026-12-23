@@ -15,6 +15,9 @@ class StartRelentlessRingingUseCase {
   ) async {
     final startResult = await _platformRepository.startRinging(
       isDryRun: currentState.isDryRun,
+      prayer: currentState.prayer,
+      scheduledAt: currentState.scheduledAt,
+      strictness: currentState.strictness,
     );
     if (startResult.isLeft()) {
       return startResult.map((_) => currentState);

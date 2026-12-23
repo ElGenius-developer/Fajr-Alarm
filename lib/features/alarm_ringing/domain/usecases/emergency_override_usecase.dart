@@ -47,7 +47,11 @@ class EmergencyOverrideUseCase {
     }
 
     await _platformRepository.disableScreenPinning();
-    await _platformRepository.cancelAllAlarms();
+    await _platformRepository.endActiveAlarm(
+      prayer: currentState.prayer,
+      scheduledAt: currentState.scheduledAt,
+      isDryRun: currentState.isDryRun,
+    );
 
     final nextQuota = currentState.isDryRun
         ? currentState.remainingEmergencyOverrides

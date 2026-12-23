@@ -2,7 +2,12 @@ import 'package:flutter/services.dart';
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
+import '../../../prayer_schedule/domain/entities/alarm_strictness.dart';
+import '../../../prayer_schedule/domain/entities/prayer.dart';
+import '../../../prayer_schedule/domain/usecases/plan_alarm_occurrences_usecase.dart';
+import '../../domain/entities/alarm_trigger.dart';
 import '../../domain/repositories/alarm_platform_repository.dart';
+import '../models/alarm_trigger_payload.dart';
 import '../datasources/alarm_platform_data_source.dart';
 
 /// Repository implementation delegating alarm platform operations to [AlarmPlatformDataSource].
@@ -12,11 +17,35 @@ class AlarmPlatformRepositoryImpl implements AlarmPlatformRepository {
   final AlarmPlatformDataSource dataSource;
 
   @override
-  Future<Either<Failure, Unit>> scheduleAlarm({
+  Future<Either<Failure, Unit>> syncAlarms(
+    List<PlannedAlarmOccurrence> alarms,
+  ) => _guard(() async {
+    await dataSource.syncAlarms(alarms);
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, Unit>> scheduleDryRunAlarm({
     required DateTime scheduledAt,
+  }) => _guard(() async {
+    await dataSource.scheduleDryRunAlarm(scheduledAt: scheduledAt);
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, Unit>> cancelDryRunAlarm() => _guard(() async {
+    await dataSource.cancelDryRunAlarm();
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, Unit>> endActiveAlarm({
+    required Prayer prayer,
+    DateTime? scheduledAt,
     required bool isDryRun,
   }) => _guard(() async {
-    await dataSource.scheduleAlarm(
+    await dataSource.endActiveAlarm(
+      prayer: prayer,
       scheduledAt: scheduledAt,
       isDryRun: isDryRun,
     );
@@ -27,8 +56,17 @@ class AlarmPlatformRepositoryImpl implements AlarmPlatformRepository {
   Future<Either<Failure, Unit>> scheduleSnoozeAlarm({
     required DateTime at,
     required bool isDryRun,
+    Prayer prayer = Prayer.fajr,
+    DateTime? occurrenceAt,
+    AlarmStrictness strictness = AlarmStrictness.strict,
   }) => _guard(() async {
-    await dataSource.scheduleSnoozeAlarm(at: at, isDryRun: isDryRun);
+    await dataSource.scheduleSnoozeAlarm(
+      at: at,
+      isDryRun: isDryRun,
+      prayer: prayer,
+      occurrenceAt: occurrenceAt,
+      strictness: strictness,
+    );
     return unit;
   });
 
@@ -39,17 +77,20 @@ class AlarmPlatformRepositoryImpl implements AlarmPlatformRepository {
   });
 
   @override
-  Future<Either<Failure, Unit>> cancelNextFajrAlarm() => _guard(() async {
-    await dataSource.cancelNextFajrAlarm();
+  Future<Either<Failure, Unit>> startRinging({
+    required bool isDryRun,
+    Prayer prayer = Prayer.fajr,
+    DateTime? scheduledAt,
+    AlarmStrictness strictness = AlarmStrictness.strict,
+  }) => _guard(() async {
+    await dataSource.startRinging(
+      isDryRun: isDryRun,
+      prayer: prayer,
+      scheduledAt: scheduledAt,
+      strictness: strictness,
+    );
     return unit;
   });
-
-  @override
-  Future<Either<Failure, Unit>> startRinging({required bool isDryRun}) =>
-      _guard(() async {
-        await dataSource.startRinging(isDryRun: isDryRun);
-        return unit;
-      });
 
   @override
   Future<Either<Failure, Unit>> stopRinging() => _guard(() async {
@@ -104,15 +145,23 @@ class AlarmPlatformRepositoryImpl implements AlarmPlatformRepository {
       });
 
   @override
-  Future<Either<Failure, Map<String, dynamic>?>> consumePendingAlarmTrigger() =>
-      _guard(dataSource.consumePendingAlarmTrigger);
+  Future<Either<Failure, AlarmTrigger?>> consumePendingAlarmTrigger() =>
+      _guard(() async {
+        final Map<Object?, Object?>? payload = await dataSource
+            .consumePendingAlarmTrigger();
+        return payload == null ? null : parseAlarmTrigger(payload);
+      });
 
   @override
   void listenForAlarmTriggers(
-    void Function({required bool isDryRun, required bool snoozeUsed})?
-    onTriggered,
+    void Function(AlarmTrigger trigger)? onTriggered,
   ) {
-    dataSource.setAlarmTriggeredHandler(onTriggered);
+    dataSource.setAlarmTriggeredHandler(
+      onTriggered == null
+          ? null
+          : (Map<Object?, Object?> payload) =>
+                onTriggered(parseAlarmTrigger(payload)),
+    );
   }
 
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() action) async {
@@ -122,6 +171,9 @@ class AlarmPlatformRepositoryImpl implements AlarmPlatformRepository {
       final message = error.message ?? error.code;
       if (error.code == 'PERMISSION_DENIED') {
         return Left(Failure.permission(message: message));
+      }
+      if (error.code == 'MAXIMUM_LIMIT_REACHED') {
+        return Left(Failure.alarmLimitReached(message: message));
       }
       return Left(Failure.platform(message: message));
     } on MissingPluginException catch (error) {

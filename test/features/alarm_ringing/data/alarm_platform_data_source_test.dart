@@ -1,4 +1,7 @@
 import 'package:fajr_alarm/features/alarm_ringing/data/datasources/alarm_platform_data_source.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/plan_alarm_occurrences_usecase.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,15 +35,60 @@ void main() {
   });
 
   group('AlarmPlatformDataSource MethodChannel contract', () {
-    test('scheduleAlarm sends epochMillis and isDryRun', () async {
-      final scheduledAt = DateTime.utc(2026, 11, 14, 4, 45);
-      await dataSource.scheduleAlarm(scheduledAt: scheduledAt, isDryRun: true);
+    test(
+      'syncAlarms sends the full desired set with prayer and strictness',
+      () async {
+        final at = DateTime.utc(2026, 11, 14, 4, 45);
+        await dataSource.syncAlarms([
+          PlannedAlarmOccurrence(
+            prayer: Prayer.dhuhr,
+            scheduledAt: at,
+            strictness: AlarmStrictness.medium,
+          ),
+        ]);
 
-      expect(recordedCalls, hasLength(1));
-      expect(recordedCalls.first.method, 'scheduleAlarm');
-      expect(recordedCalls.first.arguments, <String, Object?>{
-        'scheduledAtEpochMillis': scheduledAt.millisecondsSinceEpoch,
-        'isDryRun': true,
+        expect(recordedCalls.single.method, 'syncAlarms');
+        expect(recordedCalls.single.arguments, <String, Object?>{
+          'alarms': [
+            <String, Object?>{
+              'prayer': 'dhuhr',
+              'scheduledAtEpochMillis': at.millisecondsSinceEpoch,
+              'strictness': 'medium',
+            },
+          ],
+        });
+      },
+    );
+
+    test('scheduleDryRunAlarm sends only the time', () async {
+      final at = DateTime.utc(2026, 11, 14, 4, 45);
+      await dataSource.scheduleDryRunAlarm(scheduledAt: at);
+
+      expect(recordedCalls.single.method, 'scheduleDryRunAlarm');
+      expect(recordedCalls.single.arguments, <String, Object?>{
+        'scheduledAtEpochMillis': at.millisecondsSinceEpoch,
+      });
+    });
+
+    test('cancelDryRunAlarm uses its own channel method', () async {
+      await dataSource.cancelDryRunAlarm();
+
+      expect(recordedCalls.single.method, 'cancelDryRunAlarm');
+    });
+
+    test('endActiveAlarm names the occurrence it ends', () async {
+      final at = DateTime.utc(2026, 11, 14, 12);
+      await dataSource.endActiveAlarm(
+        prayer: Prayer.dhuhr,
+        scheduledAt: at,
+        isDryRun: false,
+      );
+
+      expect(recordedCalls.single.method, 'endActiveAlarm');
+      expect(recordedCalls.single.arguments, <String, Object?>{
+        'prayer': 'dhuhr',
+        'scheduledAtEpochMillis': at.millisecondsSinceEpoch,
+        'isDryRun': false,
       });
     });
 
@@ -51,19 +99,16 @@ void main() {
       expect(recordedCalls.first.method, 'cancelAllAlarms');
     });
 
-    test('cancelNextFajrAlarm uses its own channel method', () async {
-      await dataSource.cancelNextFajrAlarm();
-
-      expect(recordedCalls.single.method, 'cancelNextFajrAlarm');
-    });
-
-    test('startRinging sends isDryRun', () async {
+    test('startRinging sends the ringing prayer, defaulting to Fajr', () async {
       await dataSource.startRinging(isDryRun: false);
 
       expect(recordedCalls, hasLength(1));
       expect(recordedCalls.first.method, 'startRinging');
       expect(recordedCalls.first.arguments, <String, Object?>{
         'isDryRun': false,
+        'prayer': 'fajr',
+        'scheduledAtEpochMillis': null,
+        'strictness': 'strict',
       });
     });
 
@@ -140,37 +185,28 @@ void main() {
 
       final payload = await dataSource.consumePendingAlarmTrigger();
 
-      expect(payload, <String, dynamic>{'isDryRun': true});
+      expect(payload, <Object?, Object?>{'isDryRun': true});
       expect(recordedCalls.single.method, 'consumePendingAlarmTrigger');
     });
 
-    test(
-      'native trigger after a used snooze reaches Dart with snoozeUsed set',
-      () async {
-        bool? receivedDryRun;
-        bool? receivedSnoozeUsed;
-        dataSource.setAlarmTriggeredHandler(({
-          required bool isDryRun,
-          required bool snoozeUsed,
-        }) {
-          receivedDryRun = isDryRun;
-          receivedSnoozeUsed = snoozeUsed;
-        });
+    test('native trigger payload reaches Dart untouched', () async {
+      Map<Object?, Object?>? received;
+      dataSource.setAlarmTriggeredHandler((payload) => received = payload);
 
-        final ByteData message = const StandardMethodCodec().encodeMethodCall(
-          const MethodCall('onAlarmTriggered', <String, Object?>{
-            'isDryRun': true,
-            'snoozeUsed': true,
-          }),
-        );
-        await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .handlePlatformMessage(channel.name, message, (_) {});
+      final ByteData message = const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('onAlarmTriggered', <String, Object?>{
+          'isDryRun': true,
+          'snoozeUsed': true,
+          'prayer': 'asr',
+        }),
+      );
+      await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .handlePlatformMessage(channel.name, message, (_) {});
 
-        expect(receivedDryRun, isTrue);
-        expect(receivedSnoozeUsed, isTrue);
-        dataSource.setAlarmTriggeredHandler(null);
-      },
-    );
+      expect(received?['snoozeUsed'], isTrue);
+      expect(received?['prayer'], 'asr');
+      dataSource.setAlarmTriggeredHandler(null);
+    });
 
     test('propagates PlatformException from channel', () async {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -182,10 +218,7 @@ void main() {
           });
 
       await expectLater(
-        () => dataSource.scheduleAlarm(
-          scheduledAt: DateTime.utc(2026, 11, 14, 4, 45),
-          isDryRun: false,
-        ),
+        () => dataSource.syncAlarms(const []),
         throwsA(isA<PlatformException>()),
       );
     });

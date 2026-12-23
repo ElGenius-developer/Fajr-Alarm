@@ -24,7 +24,6 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pendingPermissionResult: MethodChannel.Result? = null
-    private var pendingAlarmTrigger: Map<String, Any>? = null
     private var alarmPlatformChannel: MethodChannel? = null
     private var barcodeDecoderPlugin: BarcodeDecoderPlugin? = null
 
@@ -63,7 +62,7 @@ class MainActivity : FlutterActivity() {
     // alarm means onboarding is done, so new users are asked in the gate only.
     // A denial here is left alone; the settings permission card shows the gap.
     private fun requestNotificationPermissionIfMissing() {
-        if (AlarmStorage.loadAlarm(applicationContext) == null) return
+        if (!AlarmStorage.hasScheduledAlarms(applicationContext)) return
         val missing = OnboardingPermissionsPlugin.missingRuntimePermissions(this)
             .filter { it != Manifest.permission.CAMERA }
         if (missing.isNotEmpty()) {
@@ -92,19 +91,7 @@ class MainActivity : FlutterActivity() {
             AlarmPlatformPlugin(
                 activity = this,
                 consumePendingTrigger = {
-                    val trigger = pendingAlarmTrigger
-                    pendingAlarmTrigger = null
-                    trigger ?: if (AlarmForegroundService.isRinging) {
-                        mapOf(
-                            "isDryRun" to AlarmForegroundService.currentIsDryRun,
-                            "snoozeUsed" to AlarmStorage.isSnoozeUsed(
-                                applicationContext,
-                                System.currentTimeMillis(),
-                            ),
-                        )
-                    } else {
-                        null
-                    }
+                    (PendingTriggers.queue.poll() ?: ringingPayload())?.toMap()
                 },
             ),
         )
@@ -175,20 +162,40 @@ class MainActivity : FlutterActivity() {
         if (intent?.getBooleanExtra(AlarmForegroundService.EXTRA_ALARM_RINGING, false) != true) {
             return
         }
-        val isDryRun = intent.getBooleanExtra(AlarmForegroundService.EXTRA_IS_DRY_RUN, false)
+        val now = System.currentTimeMillis()
+        val occurrence = intent.toOccurrence(now)
         intent.removeExtra(AlarmForegroundService.EXTRA_ALARM_RINGING)
-        intent.removeExtra(AlarmForegroundService.EXTRA_IS_DRY_RUN)
-        val payload = mapOf<String, Any>(
-            "isDryRun" to isDryRun,
-            "snoozeUsed" to AlarmStorage.isSnoozeUsed(applicationContext, System.currentTimeMillis()),
-        )
+        intent.removeExtra(AlarmExtras.IS_DRY_RUN)
+        intent.removeExtra(AlarmExtras.PRAYER)
+        intent.removeExtra(AlarmExtras.SCHEDULED_AT)
+        intent.removeExtra(AlarmExtras.STRICTNESS)
+        val payload = payloadFor(occurrence, now)
         val channel = alarmPlatformChannel
         if (forwardImmediately && channel != null) {
-            channel.invokeMethod("onAlarmTriggered", payload)
+            channel.invokeMethod("onAlarmTriggered", payload.toMap())
         } else {
-            pendingAlarmTrigger = payload
+            PendingTriggers.queue.enqueue(payload)
         }
     }
+
+    private fun ringingPayload(): TriggerPayload? {
+        if (!AlarmForegroundService.isRinging) return null
+        return payloadFor(AlarmForegroundService.currentOccurrence(), System.currentTimeMillis())
+    }
+
+    private fun payloadFor(occurrence: Occurrence, nowEpochMillis: Long) = TriggerPayload(
+        isDryRun = occurrence.isDryRun,
+        snoozeUsed = AlarmStorage.isSnoozeUsed(
+            applicationContext,
+            nowEpochMillis,
+            occurrence.prayer,
+            occurrence.scheduledAtEpochMillis,
+            occurrence.isDryRun,
+        ),
+        prayer = occurrence.prayer,
+        scheduledAtEpochMillis = occurrence.scheduledAtEpochMillis,
+        strictness = occurrence.strictness,
+    )
 
     private fun isVolumeHardwareKey(keyCode: Int): Boolean {
         return keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
@@ -320,181 +327,5 @@ class OnboardingPermissionsPlugin(
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
             return alarmManager.canScheduleExactAlarms()
         }
-    }
-}
-
-/**
- * Handles MethodChannel calls for `com.elgenius.fajralarm/alarm_platform`.
- */
-class AlarmPlatformPlugin(
-    private val activity: Activity,
-    private val consumePendingTrigger: () -> Map<String, Any>?,
-) : MethodChannel.MethodCallHandler {
-
-    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
-        when (call.method) {
-            "scheduleAlarm" -> handleScheduleAlarm(call, result)
-            "scheduleSnoozeAlarm" -> handleScheduleSnoozeAlarm(call, result)
-            "cancelAllAlarms" -> {
-                AlarmReceiver.cancelAllAlarms(activity.applicationContext)
-                stopAlarmService()
-                result.success(null)
-            }
-            "cancelNextFajrAlarm" -> {
-                AlarmReceiver.cancelNextFajrAlarm(activity.applicationContext)
-                result.success(null)
-            }
-            "startRinging" -> {
-                val isDryRun = call.argument<Boolean>("isDryRun") ?: false
-                startAlarmService(isDryRun)
-                result.success(null)
-            }
-            "stopRinging" -> {
-                stopAlarmService()
-                result.success(null)
-            }
-            "muteRingingAudio" -> {
-                sendServiceAction(AlarmForegroundService.ACTION_MUTE)
-                result.success(null)
-            }
-            "unmuteRingingAudio" -> {
-                sendServiceAction(AlarmForegroundService.ACTION_UNMUTE)
-                result.success(null)
-            }
-            "enableScreenPinning" -> {
-                try {
-                    activity.startLockTask()
-                } catch (_: IllegalStateException) {
-                } catch (_: SecurityException) {
-                }
-                result.success(null)
-            }
-            "disableScreenPinning" -> {
-                try {
-                    activity.stopLockTask()
-                } catch (_: IllegalStateException) {
-                } catch (_: SecurityException) {
-                }
-                result.success(null)
-            }
-            "canUseFullScreenIntent" -> {
-                result.success(canUseFullScreenIntent())
-            }
-            "requestFullScreenIntentPermission" -> {
-                requestFullScreenIntentPermission()
-                result.success(null)
-            }
-            "isIgnoringBatteryOptimizations" -> {
-                result.success(isIgnoringBatteryOptimizations())
-            }
-            "requestIgnoreBatteryOptimizations" -> {
-                requestIgnoreBatteryOptimizations()
-                result.success(null)
-            }
-            "consumePendingAlarmTrigger" -> {
-                result.success(consumePendingTrigger())
-            }
-            else -> result.notImplemented()
-        }
-    }
-
-    private fun handleScheduleAlarm(call: MethodCall, result: MethodChannel.Result) {
-        val epochMillis = call.argument<Number>("scheduledAtEpochMillis")?.toLong()
-        val isDryRun = call.argument<Boolean>("isDryRun") ?: false
-        if (epochMillis == null) {
-            result.error("INVALID_ARGS", "scheduledAtEpochMillis is required", null)
-            return
-        }
-        try {
-            AlarmReceiver.scheduleExactAlarm(
-                context = activity.applicationContext,
-                scheduledAtEpochMillis = epochMillis,
-                isDryRun = isDryRun,
-            )
-            result.success(null)
-        } catch (se: SecurityException) {
-            result.error("PERMISSION_DENIED", se.message, null)
-        }
-    }
-
-    private fun handleScheduleSnoozeAlarm(call: MethodCall, result: MethodChannel.Result) {
-        val epochMillis = call.argument<Number>("scheduledAtEpochMillis")?.toLong()
-        val isDryRun = call.argument<Boolean>("isDryRun") ?: false
-        if (epochMillis == null) {
-            result.error("INVALID_ARGS", "scheduledAtEpochMillis is required", null)
-            return
-        }
-        try {
-            AlarmReceiver.scheduleSnoozeAlarm(
-                context = activity.applicationContext,
-                scheduledAtEpochMillis = epochMillis,
-                isDryRun = isDryRun,
-            )
-            result.success(null)
-        } catch (se: SecurityException) {
-            result.error("PERMISSION_DENIED", se.message, null)
-        }
-    }
-
-    private fun startAlarmService(isDryRun: Boolean) {
-        val intent = Intent(activity, AlarmForegroundService::class.java).apply {
-            action = AlarmForegroundService.ACTION_START
-            putExtra(AlarmForegroundService.EXTRA_IS_DRY_RUN, isDryRun)
-        }
-        ContextCompat.startForegroundService(activity, intent)
-    }
-
-    private fun stopAlarmService() {
-        val intent = Intent(activity, AlarmForegroundService::class.java).apply {
-            action = AlarmForegroundService.ACTION_STOP
-        }
-        activity.startService(intent)
-    }
-
-    private fun sendServiceAction(action: String) {
-        val intent = Intent(activity, AlarmForegroundService::class.java).apply {
-            this.action = action
-        }
-        activity.startService(intent)
-    }
-
-    private fun canUseFullScreenIntent(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return true
-        }
-        val manager = activity.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        return manager.canUseFullScreenIntent()
-    }
-
-    private fun requestFullScreenIntentPermission() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return
-        }
-        val intent = Intent(
-            Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
-            Uri.parse("package:${activity.packageName}"),
-        ).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        activity.startActivity(intent)
-    }
-
-    private fun isIgnoringBatteryOptimizations(): Boolean {
-        val powerManager = activity.getSystemService(Context.POWER_SERVICE) as PowerManager
-        return powerManager.isIgnoringBatteryOptimizations(activity.packageName)
-    }
-
-    private fun requestIgnoreBatteryOptimizations() {
-        val intent = Intent(
-            Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-            Uri.parse("package:${activity.packageName}"),
-        ).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK
-        }
-        activity.startActivity(intent)
-    }
-
-    companion object {
-        const val CHANNEL_NAME = "com.elgenius.fajralarm/alarm_platform"
     }
 }

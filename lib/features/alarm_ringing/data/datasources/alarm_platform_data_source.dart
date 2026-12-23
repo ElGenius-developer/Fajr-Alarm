@@ -1,3 +1,6 @@
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/plan_alarm_occurrences_usecase.dart';
 import 'package:flutter/services.dart';
 
 /// Platform channel data source for native Android & iOS alarm operations.
@@ -10,12 +13,37 @@ class AlarmPlatformDataSource {
 
   final MethodChannel _channel;
 
-  Future<void> scheduleAlarm({
-    required DateTime scheduledAt,
+  Future<void> syncAlarms(List<PlannedAlarmOccurrence> alarms) async {
+    await _channel.invokeMethod<void>('syncAlarms', <String, Object?>{
+      'alarms': <Map<String, Object?>>[
+        for (final PlannedAlarmOccurrence a in alarms)
+          <String, Object?>{
+            'prayer': a.prayer.name,
+            'scheduledAtEpochMillis': a.scheduledAt.millisecondsSinceEpoch,
+            'strictness': a.strictness.name,
+          },
+      ],
+    });
+  }
+
+  Future<void> scheduleDryRunAlarm({required DateTime scheduledAt}) async {
+    await _channel.invokeMethod<void>('scheduleDryRunAlarm', <String, Object?>{
+      'scheduledAtEpochMillis': scheduledAt.millisecondsSinceEpoch,
+    });
+  }
+
+  Future<void> cancelDryRunAlarm() async {
+    await _channel.invokeMethod<void>('cancelDryRunAlarm');
+  }
+
+  Future<void> endActiveAlarm({
+    required Prayer prayer,
+    DateTime? scheduledAt,
     required bool isDryRun,
   }) async {
-    await _channel.invokeMethod<void>('scheduleAlarm', <String, Object?>{
-      'scheduledAtEpochMillis': scheduledAt.millisecondsSinceEpoch,
+    await _channel.invokeMethod<void>('endActiveAlarm', <String, Object?>{
+      'prayer': prayer.name,
+      'scheduledAtEpochMillis': scheduledAt?.millisecondsSinceEpoch,
       'isDryRun': isDryRun,
     });
   }
@@ -23,10 +51,16 @@ class AlarmPlatformDataSource {
   Future<void> scheduleSnoozeAlarm({
     required DateTime at,
     required bool isDryRun,
+    Prayer prayer = Prayer.fajr,
+    DateTime? occurrenceAt,
+    AlarmStrictness strictness = AlarmStrictness.strict,
   }) async {
     await _channel.invokeMethod<void>('scheduleSnoozeAlarm', <String, Object?>{
       'scheduledAtEpochMillis': at.millisecondsSinceEpoch,
       'isDryRun': isDryRun,
+      'prayer': prayer.name,
+      'occurrenceAtEpochMillis': occurrenceAt?.millisecondsSinceEpoch,
+      'strictness': strictness.name,
     });
   }
 
@@ -34,13 +68,17 @@ class AlarmPlatformDataSource {
     await _channel.invokeMethod<void>('cancelAllAlarms');
   }
 
-  Future<void> cancelNextFajrAlarm() async {
-    await _channel.invokeMethod<void>('cancelNextFajrAlarm');
-  }
-
-  Future<void> startRinging({required bool isDryRun}) async {
+  Future<void> startRinging({
+    required bool isDryRun,
+    Prayer prayer = Prayer.fajr,
+    DateTime? scheduledAt,
+    AlarmStrictness strictness = AlarmStrictness.strict,
+  }) async {
     await _channel.invokeMethod<void>('startRinging', <String, Object?>{
       'isDryRun': isDryRun,
+      'prayer': prayer.name,
+      'scheduledAtEpochMillis': scheduledAt?.millisecondsSinceEpoch,
+      'strictness': strictness.name,
     });
   }
 
@@ -84,15 +122,15 @@ class AlarmPlatformDataSource {
     await _channel.invokeMethod<void>('requestIgnoreBatteryOptimizations');
   }
 
-  Future<Map<String, dynamic>?> consumePendingAlarmTrigger() async {
-    final result = await _channel.invokeMapMethod<String, dynamic>(
+  Future<Map<Object?, Object?>?> consumePendingAlarmTrigger() async {
+    final result = await _channel.invokeMapMethod<Object?, Object?>(
       'consumePendingAlarmTrigger',
     );
     return result;
   }
 
   void setAlarmTriggeredHandler(
-    void Function({required bool isDryRun, required bool snoozeUsed})? handler,
+    void Function(Map<Object?, Object?> payload)? handler,
   ) {
     if (handler == null) {
       _channel.setMethodCallHandler(null);
@@ -100,10 +138,7 @@ class AlarmPlatformDataSource {
     }
     _channel.setMethodCallHandler((MethodCall call) async {
       if (call.method == 'onAlarmTriggered') {
-        final args = call.arguments as Map<Object?, Object?>?;
-        final isDryRun = args?['isDryRun'] as bool? ?? false;
-        final snoozeUsed = args?['snoozeUsed'] as bool? ?? false;
-        handler(isDryRun: isDryRun, snoozeUsed: snoozeUsed);
+        handler(call.arguments as Map<Object?, Object?>? ?? const {});
       }
     });
   }

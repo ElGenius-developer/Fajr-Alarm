@@ -1,3 +1,5 @@
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'alarm_ringing_event.freezed.dart';
@@ -13,6 +15,8 @@ sealed class AlarmRingingEvent with _$AlarmRingingEvent {
 
   const factory AlarmRingingEvent.alarmTriggered({
     DateTime? scheduledAt,
+    @Default(Prayer.fajr) Prayer prayer,
+    @Default(AlarmStrictness.strict) AlarmStrictness strictness,
     @Default(false) bool isDryRun,
     @Default(false) bool snoozeUsed,
     @Default(3) int remainingEmergencyOverrides,

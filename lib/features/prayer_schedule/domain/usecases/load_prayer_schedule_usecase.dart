@@ -8,6 +8,7 @@ import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/prayer_s
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/calculate_30_day_schedule_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/get_next_fajr_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/is_within_pre_fajr_lock_window_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/sync_prayer_alarms_usecase.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// Snapshot returned by [LoadPrayerScheduleUseCase].
@@ -36,6 +37,7 @@ class LoadPrayerScheduleUseCase {
     required this._getNextFajrAlarm,
     required this._isWithinLockWindow,
     this._alarms,
+    this._syncAlarms,
   });
 
   final PrayerScheduleRepository _repository;
@@ -43,6 +45,7 @@ class LoadPrayerScheduleUseCase {
   final GetNextFajrAlarmUseCase _getNextFajrAlarm;
   final IsWithinPreFajrLockWindowUseCase _isWithinLockWindow;
   final PrayerAlarmRepository? _alarms;
+  final SyncPrayerAlarmsUseCase? _syncAlarms;
 
   Future<Either<Failure, PrayerScheduleOverview>> call({
     DateTime? now,
@@ -80,11 +83,19 @@ class LoadPrayerScheduleUseCase {
         now: effectiveNow,
       );
 
-      return nextAlarmResult.fold(Left.new, (nextAlarm) async {
-        final saveResult = await _repository.saveNextScheduledAlarm(nextAlarm);
-        final Failure? schedulingFailure = saveResult.fold(
+      return nextAlarmResult.fold(Left.new, (computedNext) async {
+        final saveResult = await _repository.saveNextScheduledAlarm(
+          computedNext,
+        );
+        Failure? schedulingFailure = saveResult.fold(
           (Failure failure) => failure,
           (_) => null,
+        );
+        DateTime? nextAlarm = computedNext;
+        final synced = await _syncAlarms?.call(now: effectiveNow);
+        synced?.fold(
+          (Failure failure) => schedulingFailure ??= failure,
+          (AlarmSyncResult result) => nextAlarm = result.nextFajr,
         );
         final Failure? migrationFailure = await _alarms?.takeMigrationFailure();
         final lockResult = _isWithinLockWindow(

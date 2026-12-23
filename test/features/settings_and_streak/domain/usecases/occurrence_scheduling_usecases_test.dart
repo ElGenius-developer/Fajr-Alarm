@@ -2,7 +2,7 @@ import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_oc
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/user_settings.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/vacation_mode_config.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/cancel_future_occurrences_usecase.dart';
-import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_scheduled_occurrence_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_scheduled_occurrences_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,23 +11,21 @@ import '../../support/in_memory_fakes.dart';
 void main() {
   late InMemoryAlarmOccurrenceRepository ledger;
   late InMemorySettingsAndStreakRepository settings;
-  late RecordScheduledOccurrenceUseCase record;
+  late RecordScheduledOccurrencesUseCase record;
   late CancelFutureOccurrencesUseCase cancelFuture;
 
   final now = DateTime(2026, 11, 14, 22);
 
-  Future<void> schedule(DateTime at, {bool isDryRun = false}) => record(
-    prayerId: fajrPrayerId,
-    scheduledAt: at,
-    isDryRun: isDryRun,
-    now: now,
-  );
+  Future<void> scheduleAll(List<DateTime> times) =>
+      record(prayerId: fajrPrayerId, scheduledTimes: times, now: now);
+
+  Future<void> schedule(DateTime at) => scheduleAll([at]);
 
   setUp(() {
     ledger = InMemoryAlarmOccurrenceRepository();
     settings = InMemorySettingsAndStreakRepository();
     cancelFuture = CancelFutureOccurrencesUseCase(ledger);
-    record = RecordScheduledOccurrenceUseCase(ledger, settings, cancelFuture);
+    record = RecordScheduledOccurrencesUseCase(ledger, settings);
   });
 
   test('scheduled real alarm enters the ledger as pending', () async {
@@ -36,10 +34,42 @@ void main() {
     expect(ledger.all, [fajrAt(DateTime(2026, 11, 15, 5))]);
   });
 
-  test('dry-run alarm never enters the ledger', () async {
-    await schedule(DateTime(2026, 11, 15, 5), isDryRun: true);
+  test('every Fajr of the window enters the ledger, one per day', () async {
+    await scheduleAll([
+      DateTime(2026, 11, 15, 5),
+      DateTime(2026, 11, 16, 5),
+      DateTime(2026, 11, 17, 5),
+    ]);
 
-    expect(ledger.all, isEmpty);
+    expect(ledger.all, hasLength(3));
+  });
+
+  test('a later sync keeps identical entries and adds the new day', () async {
+    await scheduleAll([DateTime(2026, 11, 15, 5), DateTime(2026, 11, 16, 5)]);
+
+    await scheduleAll([DateTime(2026, 11, 16, 5), DateTime(2026, 11, 17, 5)]);
+
+    expect(
+      ledger.all.map((e) => e.scheduledAt),
+      unorderedEquals([DateTime(2026, 11, 16, 5), DateTime(2026, 11, 17, 5)]),
+    );
+  });
+
+  test('a pending occurrence that already rang is not replaced', () async {
+    await ledger.save(fajrAt(DateTime(2026, 11, 14, 5)));
+
+    await schedule(DateTime(2026, 11, 14, 23));
+
+    expect(ledger.all, [fajrAt(DateTime(2026, 11, 14, 5))]);
+  });
+
+  test('an empty plan drops future entries but keeps a due miss', () async {
+    await ledger.save(fajrAt(DateTime(2026, 11, 14, 5)));
+    await schedule(DateTime(2026, 11, 15, 5));
+
+    await scheduleAll(const []);
+
+    expect(ledger.all, [fajrAt(DateTime(2026, 11, 14, 5))]);
   });
 
   test(

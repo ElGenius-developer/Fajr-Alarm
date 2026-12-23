@@ -24,7 +24,7 @@ class AlarmForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
     private var currentVolumeScale = CRESCENDO_START_SCALE
-    private var isDryRun = false
+    private var occurrence = Occurrence(AlarmDefaults.PRAYER, 0L, AlarmDefaults.STRICTNESS)
 
     private val volumeEnforcerRunnable = object : Runnable {
         override fun run() {
@@ -60,8 +60,13 @@ class AlarmForegroundService : Service() {
                 return START_STICKY
             }
             else -> {
-                isDryRun = intent?.getBooleanExtra(EXTRA_IS_DRY_RUN, false) ?: false
-                startAlarmForeground()
+                val requested = intent.toOccurrence(System.currentTimeMillis())
+                if (isRinging) {
+                    keepRingingAndQueue(requested)
+                } else {
+                    occurrence = requested
+                    startAlarmForeground()
+                }
                 return START_STICKY
             }
         }
@@ -70,7 +75,7 @@ class AlarmForegroundService : Service() {
     override fun onTaskRemoved(rootIntent: Intent?) {
         super.onTaskRemoved(rootIntent)
         if (isRinging) {
-            val relaunchIntent = buildChallengeIntent(applicationContext, isDryRun)
+            val relaunchIntent = buildChallengeIntent(applicationContext, occurrence)
             startActivity(relaunchIntent)
         }
     }
@@ -82,14 +87,26 @@ class AlarmForegroundService : Service() {
 
     private fun startAlarmForeground() {
         isRinging = true
-        currentIsDryRun = isDryRun
+        currentPrayer = occurrence.prayer
+        currentScheduledAt = occurrence.scheduledAtEpochMillis
+        currentStrictness = occurrence.strictness
+        currentIsDryRun = occurrence.isDryRun
         isMuted = false
         currentVolumeScale = CRESCENDO_START_SCALE
 
         acquireWakeLock()
         createNotificationChannel()
-        val notification = buildAlarmNotification()
+        enterForeground()
 
+        startCrescendoPlayback()
+        handler.removeCallbacks(volumeEnforcerRunnable)
+        handler.post(volumeEnforcerRunnable)
+    }
+
+    // Every startForegroundService call must be answered with startForeground, even when the
+    // alarm is already ringing, otherwise Android kills the app for a missed promotion.
+    private fun enterForeground() {
+        val notification = buildAlarmNotification()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -99,10 +116,27 @@ class AlarmForegroundService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+    }
 
-        startCrescendoPlayback()
-        handler.removeCallbacks(volumeEnforcerRunnable)
-        handler.post(volumeEnforcerRunnable)
+    // A second alarm must neither restart nor stop the ringing one; Dart picks it up from the queue.
+    private fun keepRingingAndQueue(requested: Occurrence) {
+        enterForeground()
+        if (requested.prayer == occurrence.prayer && requested.isDryRun == occurrence.isDryRun) return
+        PendingTriggers.queue.enqueue(
+            TriggerPayload(
+                isDryRun = requested.isDryRun,
+                snoozeUsed = AlarmStorage.isSnoozeUsed(
+                    applicationContext,
+                    System.currentTimeMillis(),
+                    requested.prayer,
+                    requested.scheduledAtEpochMillis,
+                    requested.isDryRun,
+                ),
+                prayer = requested.prayer,
+                scheduledAtEpochMillis = requested.scheduledAtEpochMillis,
+                strictness = requested.strictness,
+            ),
+        )
     }
 
     private fun stopAlarmAndSelf() {
@@ -175,7 +209,7 @@ class AlarmForegroundService : Service() {
     }
 
     private fun buildAlarmNotification(): Notification {
-        val fullScreenIntent = buildChallengeIntent(applicationContext, isDryRun)
+        val fullScreenIntent = buildChallengeIntent(applicationContext, occurrence)
         val fullScreenPendingIntent = PendingIntent.getActivity(
             this,
             REQUEST_CODE_FULL_SCREEN,
@@ -185,8 +219,8 @@ class AlarmForegroundService : Service() {
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Fajr Alarm")
-            .setContentText("Wake up and verify standing on your prayer rug")
+            .setContentTitle(getString(titleResFor(occurrence.prayer)))
+            .setContentText(getString(R.string.alarm_text))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -202,7 +236,6 @@ class AlarmForegroundService : Service() {
         const val ACTION_STOP = "com.elgenius.fajralarm.action.STOP_ALARM"
         const val ACTION_MUTE = "com.elgenius.fajralarm.action.MUTE_ALARM"
         const val ACTION_UNMUTE = "com.elgenius.fajralarm.action.UNMUTE_ALARM"
-        const val EXTRA_IS_DRY_RUN = "extra_is_dry_run"
         const val EXTRA_ALARM_RINGING = "extra_alarm_ringing"
 
         private const val CHANNEL_ID = "fajr_alarm_ringing_channel"
@@ -223,6 +256,31 @@ class AlarmForegroundService : Service() {
             private set
 
         @Volatile
+        var currentPrayer: String = AlarmDefaults.PRAYER
+            private set
+
+        @Volatile
+        var currentScheduledAt: Long = 0L
+            private set
+
+        @Volatile
+        var currentStrictness: String = AlarmDefaults.STRICTNESS
+            private set
+
+        fun currentOccurrence() =
+            Occurrence(currentPrayer, currentScheduledAt, currentStrictness, currentIsDryRun)
+
+        private fun titleResFor(prayer: String): Int = when (prayer) {
+            "fajr" -> R.string.alarm_title_fajr
+            "dhuhr" -> R.string.alarm_title_dhuhr
+            "asr" -> R.string.alarm_title_asr
+            "maghrib" -> R.string.alarm_title_maghrib
+            "isha" -> R.string.alarm_title_isha
+            "jumuah" -> R.string.alarm_title_jumuah
+            else -> R.string.app_name
+        }
+
+        @Volatile
         var isMuted: Boolean = false
             private set
 
@@ -235,13 +293,13 @@ class AlarmForegroundService : Service() {
             }
         }
 
-        fun buildChallengeIntent(context: Context, isDryRun: Boolean): Intent {
+        fun buildChallengeIntent(context: Context, occurrence: Occurrence): Intent {
             return Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_SINGLE_TOP or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
                 putExtra(EXTRA_ALARM_RINGING, true)
-                putExtra(EXTRA_IS_DRY_RUN, isDryRun)
+                putOccurrence(occurrence)
             }
         }
     }

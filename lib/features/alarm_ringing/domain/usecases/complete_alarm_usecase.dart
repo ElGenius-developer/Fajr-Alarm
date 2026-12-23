@@ -4,7 +4,8 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.d
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
-/// Stops ringing, disables screen pinning, cancels cascade, and marks completed.
+/// Stops ringing, disables screen pinning, ends only the occurrence that rang
+/// (its cascade and snooze), and marks completed.
 class CompleteAlarmUseCase {
   const CompleteAlarmUseCase(this._platformRepository);
 
@@ -19,7 +20,11 @@ class CompleteAlarmUseCase {
     }
 
     await _platformRepository.disableScreenPinning();
-    await _platformRepository.cancelAllAlarms();
+    await _platformRepository.endActiveAlarm(
+      prayer: currentState.prayer,
+      scheduledAt: currentState.scheduledAt,
+      isDryRun: currentState.isDryRun,
+    );
 
     return right(currentState.copyWith(status: AlarmStatus.completed));
   }

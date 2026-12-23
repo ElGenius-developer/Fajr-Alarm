@@ -33,6 +33,9 @@ class SnoozeAlarmUseCase {
     final armResult = await _platformRepository.scheduleSnoozeAlarm(
       at: _now().add(snoozeDuration),
       isDryRun: currentState.isDryRun,
+      prayer: currentState.prayer,
+      occurrenceAt: currentState.scheduledAt,
+      strictness: currentState.strictness,
     );
     if (armResult.isLeft()) {
       return armResult.map((_) => currentState);

@@ -255,6 +255,7 @@ class SettingsCubit extends Cubit<SettingsState> {
           prayerId: fajrPrayerId,
           now: _nowProvider(),
         );
+        await _rescheduleTomorrowFajr?.call(completedAt: _nowProvider());
         final statsResult = await _getStreakStats();
         if (isClosed) return;
         statsResult.fold(

@@ -65,7 +65,9 @@ import 'package:fajr_alarm/features/settings_and_streak/data/repositories/ledger
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_occurrence.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_occurrence_repository.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/cancel_future_occurrences_usecase.dart';
-import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_scheduled_occurrence_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_scheduled_occurrences_usecase.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/sync_prayer_alarms_usecase.dart';
+import 'package:fajr_alarm/features/alarm_ringing/presentation/deferred_alarm_triggers.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_occurrences_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/data/repositories/settings_and_streak_repository_impl.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
@@ -185,15 +187,24 @@ Future<void> initDependencies({String? hivePath}) async {
       () => PrayerAlarmRepositoryImpl(sl(), PrayerAlarmMigrator(sl())),
     )
     ..registerLazySingleton<PrayerScheduleRepository>(
-      () => PrayerScheduleRepositoryImpl(
-        sl(),
-        sl(),
-        alarmPlatformRepository: LedgerAlarmPlatformRepository(
+      () => PrayerScheduleRepositoryImpl(sl(), sl()),
+    )
+    ..registerLazySingleton<SyncPrayerAlarmsUseCase>(
+      () => SyncPrayerAlarmsUseCase(
+        alarms: sl(),
+        schedule: sl(),
+        settings: sl(),
+        platform: LedgerAlarmPlatformRepository(
           inner: sl(),
           recordScheduled: sl(),
-          cancelFuture: sl(),
           now: DateTime.now,
         ),
+        calculate30DaySchedule: sl(),
+        isSetupComplete: () async {
+          final state = await sl<OnboardingRepository>().getOnboardingState();
+          // An unreadable state keeps the alarms rather than dropping them.
+          return state.fold((_) => true, (entity) => entity.isCompleted);
+        },
       ),
     )
     ..registerLazySingleton<Calculate30DayScheduleUseCase>(
@@ -212,6 +223,7 @@ Future<void> initDependencies({String? hivePath}) async {
         getNextFajrAlarm: sl(),
         isWithinLockWindow: sl(),
         alarms: sl(),
+        syncAlarms: sl(),
       ),
     )
     ..registerLazySingleton<UpdateFajrAlarmConfigUseCase>(
@@ -220,16 +232,22 @@ Future<void> initDependencies({String? hivePath}) async {
         calculate30DaySchedule: sl(),
         getNextFajrAlarm: sl(),
         isWithinLockWindow: sl(),
+        syncAlarms: sl(),
       ),
     )
     ..registerLazySingleton<UpdatePrayerAlarmUseCase>(
-      () => UpdatePrayerAlarmUseCase(alarms: sl(), updateFajr: sl()),
+      () => UpdatePrayerAlarmUseCase(
+        alarms: sl(),
+        updateFajr: sl(),
+        syncAlarms: sl(),
+      ),
     )
     ..registerLazySingleton<RescheduleTomorrowFajrUseCase>(
       () => RescheduleTomorrowFajrUseCase(
         repository: sl(),
         calculate30DaySchedule: sl(),
         getNextFajrAlarm: sl(),
+        syncAlarms: sl(),
       ),
     )
     ..registerFactory<PrayerScheduleCubit>(
@@ -252,22 +270,12 @@ Future<void> initDependencies({String? hivePath}) async {
       () => SettingsAndStreakRepositoryImpl(
         localDataSource: sl(),
         onScheduleDryRunAlarm: (DateTime scheduledAt) {
-          return sl<AlarmPlatformRepository>().scheduleAlarm(
+          return sl<AlarmPlatformRepository>().scheduleDryRunAlarm(
             scheduledAt: scheduledAt,
-            isDryRun: true,
           );
         },
-        onCancelDryRunAlarm: () async {
-          final cancelResult = await sl<AlarmPlatformRepository>()
-              .cancelNextFajrAlarm();
-          if (cancelResult.isLeft()) {
-            return cancelResult;
-          }
-          await sl<RescheduleTomorrowFajrUseCase>()(
-            completedAt: DateTime.now(),
-          );
-          return cancelResult;
-        },
+        onCancelDryRunAlarm: () =>
+            sl<AlarmPlatformRepository>().cancelDryRunAlarm(),
       ),
     )
     ..registerLazySingleton<GetSettingsUseCase>(() => GetSettingsUseCase(sl()))
@@ -292,8 +300,8 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<CancelFutureOccurrencesUseCase>(
       () => CancelFutureOccurrencesUseCase(sl()),
     )
-    ..registerLazySingleton<RecordScheduledOccurrenceUseCase>(
-      () => RecordScheduledOccurrenceUseCase(sl(), sl(), sl()),
+    ..registerLazySingleton<RecordScheduledOccurrencesUseCase>(
+      () => RecordScheduledOccurrencesUseCase(sl(), sl()),
     )
     ..registerLazySingleton<SettleMissedOccurrencesUseCase>(
       () => SettleMissedOccurrencesUseCase(sl(), sl()),
@@ -344,6 +352,7 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<CompleteAlarmUseCase>(
       () => CompleteAlarmUseCase(sl()),
     )
+    ..registerLazySingleton<DeferredAlarmTriggers>(DeferredAlarmTriggers.new)
     ..registerFactory<AlarmRingingBloc>(
       () => AlarmRingingBloc(
         clock: sl(),
