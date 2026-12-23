@@ -225,6 +225,28 @@ void main() {
       );
     });
 
+    testWidgets('stops a light alarm and shows no light check hint', (
+      tester,
+    ) async {
+      var stopped = 0;
+      await tester.pumpHome(
+        harness,
+        activeAlarms: FakeActiveAlarmSource(
+          ActiveAlarm(
+            prayers: const [Prayer.asr],
+            phase: ActiveAlarmPhase.snoozed,
+            strictness: AlarmStrictness.light,
+            onStop: () => stopped++,
+          ),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('home_stop_alarm_button')));
+
+      expect(stopped, 1);
+      expect(find.textContaining('light'), findsNothing);
+    });
+
     testWidgets('is absent when no alarm is active', (tester) async {
       await tester.pumpHome(harness);
 

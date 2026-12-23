@@ -11,6 +11,8 @@ class ActiveAlarm {
     required this.strictness,
     this.countdownEndsAt,
     this.onStartChallenge,
+    this.onStop,
+    this.isLightCheckEnough = false,
   });
 
   /// More than one when alarms merged into a single ring.
@@ -23,4 +25,10 @@ class ActiveAlarm {
 
   /// Null when the alarm has no challenge to start.
   final void Function()? onStartChallenge;
+
+  /// Null unless the alarm can simply be stopped (light).
+  final void Function()? onStop;
+
+  /// Whether a light check ends it while it is snoozed (#49).
+  final bool isLightCheckEnough;
 }

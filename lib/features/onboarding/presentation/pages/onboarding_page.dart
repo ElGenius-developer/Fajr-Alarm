@@ -48,6 +48,7 @@ class OnboardingPage extends StatelessWidget {
       camera: (_) => l10n.commonErrorGeneric,
       lockWindow: (_) => l10n.commonErrorGeneric,
       alarmLimitReached: (_) => l10n.commonErrorGeneric,
+      alarmActive: (_) => l10n.commonErrorGeneric,
       quotaExceeded: (_) => l10n.onboardingApiKeyInvalidError,
       unexpected: (_) => l10n.commonErrorGeneric,
     );

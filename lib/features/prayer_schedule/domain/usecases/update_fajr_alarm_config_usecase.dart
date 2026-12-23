@@ -40,7 +40,7 @@ class UpdateFajrAlarmConfigUseCase {
     final active = (await _activeAlarms?.read())?.getOrElse((_) => null);
     if (active != null && active.locks(Prayer.fajr)) {
       return const Left(
-        Failure.lockWindow(
+        Failure.alarmActive(
           message: 'This alarm cannot be changed while it rings or is snoozed.',
         ),
       );

@@ -1099,4 +1099,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get alarmMediumHint =>
       'Rings three times at most. Finishing the challenge ends it.';
+
+  @override
+  String get homeAlarmActiveLocked =>
+      'This alarm cannot be changed while it rings or is snoozed.';
 }

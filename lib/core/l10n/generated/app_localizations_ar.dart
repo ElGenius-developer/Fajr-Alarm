@@ -1096,4 +1096,8 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get alarmMediumHint => 'ثلاث رنّات على الأكثر، ويُنهيها إتمام التحدي.';
+
+  @override
+  String get homeAlarmActiveLocked =>
+      'لا يمكن تعديل هذا المنبه أو إيقافه وهو يرنّ أو في غفوة.';
 }

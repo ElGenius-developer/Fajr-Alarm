@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:fajr_alarm/core/router/app_router.dart';
+import 'package:fajr_alarm/features/alarm_ringing/data/repositories/ring_session_active_alarm_source.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/native_ring_session_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
@@ -63,7 +65,6 @@ import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/reschedule_t
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_fajr_alarm_config_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/update_prayer_alarm_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_schedule_cubit.dart';
-import 'package:fajr_alarm/features/prayer_schedule/data/repositories/no_active_alarm_source.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/active_alarm_source.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/usecases/load_prayer_alarms_board_usecase.dart';
 import 'package:fajr_alarm/features/prayer_schedule/presentation/bloc/prayer_alarms_cubit.dart';
@@ -276,7 +277,21 @@ Future<void> initDependencies({String? hivePath}) async {
         syncAlarms: sl(),
       ),
     )
-    ..registerLazySingleton<ActiveAlarmSource>(NoActiveAlarmSource.new)
+    ..registerLazySingleton<AlarmNavigator>(AlarmNavigator.new)
+    ..registerLazySingleton<ActiveAlarmSource>(
+      () => RingSessionActiveAlarmSource(
+        activeAlarms: sl(),
+        onStartChallenge: (active) =>
+            sl<AlarmNavigator>().go?.call(challengeLocation(active)),
+        onStop: (active) async {
+          await sl<RingSessionRepository>().stopRing(
+            prayer: active.prayer,
+            scheduledAt: active.scheduledAt,
+          );
+          await sl<SettleFinishedAlarmsUseCase>()();
+        },
+      ),
+    )
     ..registerLazySingleton<LoadPrayerAlarmsBoardUseCase>(
       () => LoadPrayerAlarmsBoardUseCase(
         loadSchedule: sl(),

@@ -92,7 +92,7 @@ extension FailurePatterns on Failure {
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CacheFailure value)?  cache,TResult Function( NetworkFailure value)?  network,TResult Function( ApiFailure value)?  api,TResult Function( PermissionFailure value)?  permission,TResult Function( PlatformFailure value)?  platform,TResult Function( AlarmLimitReachedFailure value)?  alarmLimitReached,TResult Function( ValidationFailure value)?  validation,TResult Function( SensorFailure value)?  sensor,TResult Function( CameraFailure value)?  camera,TResult Function( LockWindowFailure value)?  lockWindow,TResult Function( QuotaExceededFailure value)?  quotaExceeded,TResult Function( UnexpectedFailure value)?  unexpected,required TResult orElse(),}){
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>({TResult Function( CacheFailure value)?  cache,TResult Function( NetworkFailure value)?  network,TResult Function( ApiFailure value)?  api,TResult Function( PermissionFailure value)?  permission,TResult Function( PlatformFailure value)?  platform,TResult Function( AlarmActiveFailure value)?  alarmActive,TResult Function( AlarmLimitReachedFailure value)?  alarmLimitReached,TResult Function( ValidationFailure value)?  validation,TResult Function( SensorFailure value)?  sensor,TResult Function( CameraFailure value)?  camera,TResult Function( LockWindowFailure value)?  lockWindow,TResult Function( QuotaExceededFailure value)?  quotaExceeded,TResult Function( UnexpectedFailure value)?  unexpected,required TResult orElse(),}){
 final _that = this;
 switch (_that) {
 case CacheFailure() when cache != null:
@@ -100,7 +100,8 @@ return cache(_that);case NetworkFailure() when network != null:
 return network(_that);case ApiFailure() when api != null:
 return api(_that);case PermissionFailure() when permission != null:
 return permission(_that);case PlatformFailure() when platform != null:
-return platform(_that);case AlarmLimitReachedFailure() when alarmLimitReached != null:
+return platform(_that);case AlarmActiveFailure() when alarmActive != null:
+return alarmActive(_that);case AlarmLimitReachedFailure() when alarmLimitReached != null:
 return alarmLimitReached(_that);case ValidationFailure() when validation != null:
 return validation(_that);case SensorFailure() when sensor != null:
 return sensor(_that);case CameraFailure() when camera != null:
@@ -125,7 +126,7 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CacheFailure value)  cache,required TResult Function( NetworkFailure value)  network,required TResult Function( ApiFailure value)  api,required TResult Function( PermissionFailure value)  permission,required TResult Function( PlatformFailure value)  platform,required TResult Function( AlarmLimitReachedFailure value)  alarmLimitReached,required TResult Function( ValidationFailure value)  validation,required TResult Function( SensorFailure value)  sensor,required TResult Function( CameraFailure value)  camera,required TResult Function( LockWindowFailure value)  lockWindow,required TResult Function( QuotaExceededFailure value)  quotaExceeded,required TResult Function( UnexpectedFailure value)  unexpected,}){
+@optionalTypeArgs TResult map<TResult extends Object?>({required TResult Function( CacheFailure value)  cache,required TResult Function( NetworkFailure value)  network,required TResult Function( ApiFailure value)  api,required TResult Function( PermissionFailure value)  permission,required TResult Function( PlatformFailure value)  platform,required TResult Function( AlarmActiveFailure value)  alarmActive,required TResult Function( AlarmLimitReachedFailure value)  alarmLimitReached,required TResult Function( ValidationFailure value)  validation,required TResult Function( SensorFailure value)  sensor,required TResult Function( CameraFailure value)  camera,required TResult Function( LockWindowFailure value)  lockWindow,required TResult Function( QuotaExceededFailure value)  quotaExceeded,required TResult Function( UnexpectedFailure value)  unexpected,}){
 final _that = this;
 switch (_that) {
 case CacheFailure():
@@ -133,7 +134,8 @@ return cache(_that);case NetworkFailure():
 return network(_that);case ApiFailure():
 return api(_that);case PermissionFailure():
 return permission(_that);case PlatformFailure():
-return platform(_that);case AlarmLimitReachedFailure():
+return platform(_that);case AlarmActiveFailure():
+return alarmActive(_that);case AlarmLimitReachedFailure():
 return alarmLimitReached(_that);case ValidationFailure():
 return validation(_that);case SensorFailure():
 return sensor(_that);case CameraFailure():
@@ -154,7 +156,7 @@ return unexpected(_that);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CacheFailure value)?  cache,TResult? Function( NetworkFailure value)?  network,TResult? Function( ApiFailure value)?  api,TResult? Function( PermissionFailure value)?  permission,TResult? Function( PlatformFailure value)?  platform,TResult? Function( AlarmLimitReachedFailure value)?  alarmLimitReached,TResult? Function( ValidationFailure value)?  validation,TResult? Function( SensorFailure value)?  sensor,TResult? Function( CameraFailure value)?  camera,TResult? Function( LockWindowFailure value)?  lockWindow,TResult? Function( QuotaExceededFailure value)?  quotaExceeded,TResult? Function( UnexpectedFailure value)?  unexpected,}){
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>({TResult? Function( CacheFailure value)?  cache,TResult? Function( NetworkFailure value)?  network,TResult? Function( ApiFailure value)?  api,TResult? Function( PermissionFailure value)?  permission,TResult? Function( PlatformFailure value)?  platform,TResult? Function( AlarmActiveFailure value)?  alarmActive,TResult? Function( AlarmLimitReachedFailure value)?  alarmLimitReached,TResult? Function( ValidationFailure value)?  validation,TResult? Function( SensorFailure value)?  sensor,TResult? Function( CameraFailure value)?  camera,TResult? Function( LockWindowFailure value)?  lockWindow,TResult? Function( QuotaExceededFailure value)?  quotaExceeded,TResult? Function( UnexpectedFailure value)?  unexpected,}){
 final _that = this;
 switch (_that) {
 case CacheFailure() when cache != null:
@@ -162,7 +164,8 @@ return cache(_that);case NetworkFailure() when network != null:
 return network(_that);case ApiFailure() when api != null:
 return api(_that);case PermissionFailure() when permission != null:
 return permission(_that);case PlatformFailure() when platform != null:
-return platform(_that);case AlarmLimitReachedFailure() when alarmLimitReached != null:
+return platform(_that);case AlarmActiveFailure() when alarmActive != null:
+return alarmActive(_that);case AlarmLimitReachedFailure() when alarmLimitReached != null:
 return alarmLimitReached(_that);case ValidationFailure() when validation != null:
 return validation(_that);case SensorFailure() when sensor != null:
 return sensor(_that);case CameraFailure() when camera != null:
@@ -186,14 +189,15 @@ return unexpected(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String message)?  cache,TResult Function( String message)?  network,TResult Function( String message,  int? statusCode)?  api,TResult Function( String message)?  permission,TResult Function( String message)?  platform,TResult Function( String message)?  alarmLimitReached,TResult Function( String message)?  validation,TResult Function( String message)?  sensor,TResult Function( String message)?  camera,TResult Function( String message)?  lockWindow,TResult Function( String message)?  quotaExceeded,TResult Function( String message)?  unexpected,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( String message)?  cache,TResult Function( String message)?  network,TResult Function( String message,  int? statusCode)?  api,TResult Function( String message)?  permission,TResult Function( String message)?  platform,TResult Function( String message)?  alarmActive,TResult Function( String message)?  alarmLimitReached,TResult Function( String message)?  validation,TResult Function( String message)?  sensor,TResult Function( String message)?  camera,TResult Function( String message)?  lockWindow,TResult Function( String message)?  quotaExceeded,TResult Function( String message)?  unexpected,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case CacheFailure() when cache != null:
 return cache(_that.message);case NetworkFailure() when network != null:
 return network(_that.message);case ApiFailure() when api != null:
 return api(_that.message,_that.statusCode);case PermissionFailure() when permission != null:
 return permission(_that.message);case PlatformFailure() when platform != null:
-return platform(_that.message);case AlarmLimitReachedFailure() when alarmLimitReached != null:
+return platform(_that.message);case AlarmActiveFailure() when alarmActive != null:
+return alarmActive(_that.message);case AlarmLimitReachedFailure() when alarmLimitReached != null:
 return alarmLimitReached(_that.message);case ValidationFailure() when validation != null:
 return validation(_that.message);case SensorFailure() when sensor != null:
 return sensor(_that.message);case CameraFailure() when camera != null:
@@ -218,14 +222,15 @@ return unexpected(_that.message);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String message)  cache,required TResult Function( String message)  network,required TResult Function( String message,  int? statusCode)  api,required TResult Function( String message)  permission,required TResult Function( String message)  platform,required TResult Function( String message)  alarmLimitReached,required TResult Function( String message)  validation,required TResult Function( String message)  sensor,required TResult Function( String message)  camera,required TResult Function( String message)  lockWindow,required TResult Function( String message)  quotaExceeded,required TResult Function( String message)  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( String message)  cache,required TResult Function( String message)  network,required TResult Function( String message,  int? statusCode)  api,required TResult Function( String message)  permission,required TResult Function( String message)  platform,required TResult Function( String message)  alarmActive,required TResult Function( String message)  alarmLimitReached,required TResult Function( String message)  validation,required TResult Function( String message)  sensor,required TResult Function( String message)  camera,required TResult Function( String message)  lockWindow,required TResult Function( String message)  quotaExceeded,required TResult Function( String message)  unexpected,}) {final _that = this;
 switch (_that) {
 case CacheFailure():
 return cache(_that.message);case NetworkFailure():
 return network(_that.message);case ApiFailure():
 return api(_that.message,_that.statusCode);case PermissionFailure():
 return permission(_that.message);case PlatformFailure():
-return platform(_that.message);case AlarmLimitReachedFailure():
+return platform(_that.message);case AlarmActiveFailure():
+return alarmActive(_that.message);case AlarmLimitReachedFailure():
 return alarmLimitReached(_that.message);case ValidationFailure():
 return validation(_that.message);case SensorFailure():
 return sensor(_that.message);case CameraFailure():
@@ -246,14 +251,15 @@ return unexpected(_that.message);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String message)?  cache,TResult? Function( String message)?  network,TResult? Function( String message,  int? statusCode)?  api,TResult? Function( String message)?  permission,TResult? Function( String message)?  platform,TResult? Function( String message)?  alarmLimitReached,TResult? Function( String message)?  validation,TResult? Function( String message)?  sensor,TResult? Function( String message)?  camera,TResult? Function( String message)?  lockWindow,TResult? Function( String message)?  quotaExceeded,TResult? Function( String message)?  unexpected,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( String message)?  cache,TResult? Function( String message)?  network,TResult? Function( String message,  int? statusCode)?  api,TResult? Function( String message)?  permission,TResult? Function( String message)?  platform,TResult? Function( String message)?  alarmActive,TResult? Function( String message)?  alarmLimitReached,TResult? Function( String message)?  validation,TResult? Function( String message)?  sensor,TResult? Function( String message)?  camera,TResult? Function( String message)?  lockWindow,TResult? Function( String message)?  quotaExceeded,TResult? Function( String message)?  unexpected,}) {final _that = this;
 switch (_that) {
 case CacheFailure() when cache != null:
 return cache(_that.message);case NetworkFailure() when network != null:
 return network(_that.message);case ApiFailure() when api != null:
 return api(_that.message,_that.statusCode);case PermissionFailure() when permission != null:
 return permission(_that.message);case PlatformFailure() when platform != null:
-return platform(_that.message);case AlarmLimitReachedFailure() when alarmLimitReached != null:
+return platform(_that.message);case AlarmActiveFailure() when alarmActive != null:
+return alarmActive(_that.message);case AlarmLimitReachedFailure() when alarmLimitReached != null:
 return alarmLimitReached(_that.message);case ValidationFailure() when validation != null:
 return validation(_that.message);case SensorFailure() when sensor != null:
 return sensor(_that.message);case CameraFailure() when camera != null:
@@ -602,6 +608,74 @@ class _$PlatformFailureCopyWithImpl<$Res>
 /// with the given fields replaced by the non-null parameter values.
 @override @pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
   return _then(PlatformFailure(
+message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+/// @nodoc
+
+
+class AlarmActiveFailure implements Failure {
+  const AlarmActiveFailure({required this.message});
+  
+
+@override final  String message;
+
+/// Create a copy of Failure
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$AlarmActiveFailureCopyWith<AlarmActiveFailure> get copyWith => _$AlarmActiveFailureCopyWithImpl<AlarmActiveFailure>(this, _$identity);
+
+
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmActiveFailure&&(identical(other.message, message) || other.message == message));
+}
+
+
+@override
+int get hashCode {
+    return Object.hash(runtimeType,message);
+}
+
+@override
+String toString() {
+    return 'Failure.alarmActive(message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $AlarmActiveFailureCopyWith<$Res> implements $FailureCopyWith<$Res> {
+  factory $AlarmActiveFailureCopyWith(AlarmActiveFailure value, $Res Function(AlarmActiveFailure) _then) = _$AlarmActiveFailureCopyWithImpl;
+@override @useResult
+$Res call({
+ String message
+});
+
+
+
+
+}
+/// @nodoc
+class _$AlarmActiveFailureCopyWithImpl<$Res>
+    implements $AlarmActiveFailureCopyWith<$Res> {
+  _$AlarmActiveFailureCopyWithImpl(this._self, this._then);
+
+  final AlarmActiveFailure _self;
+  final $Res Function(AlarmActiveFailure) _then;
+
+/// Create a copy of Failure
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? message = null,}) {
+  return _then(AlarmActiveFailure(
 message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String,
   ));

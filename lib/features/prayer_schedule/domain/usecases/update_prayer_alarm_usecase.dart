@@ -40,7 +40,7 @@ class UpdatePrayerAlarmUseCase {
     );
     if (active != null && active.locks(alarm.prayer)) {
       return const Left(
-        Failure.lockWindow(
+        Failure.alarmActive(
           message: 'This alarm cannot be changed while it rings or is snoozed.',
         ),
       );

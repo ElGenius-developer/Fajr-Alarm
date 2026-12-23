@@ -59,7 +59,7 @@ void main() {
 
       expect(
         result.swap().getOrElse((_) => throw StateError('saved')),
-        isA<LockWindowFailure>(),
+        isA<AlarmActiveFailure>(),
       );
     });
   }

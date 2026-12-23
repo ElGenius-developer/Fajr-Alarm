@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
@@ -50,6 +51,19 @@ abstract final class AppRoutes {
   static const String challenge = '/challenge';
   static const String settings = '/settings';
 }
+
+/// Lets code outside the widget tree (the home card's source) open a location.
+class AlarmNavigator {
+  void Function(String location)? go;
+}
+
+/// Location of the full challenge for an occurrence that is already active.
+String challengeLocation(ActiveOccurrence active) =>
+    '${AppRoutes.challenge}?dryRun=${active.isDryRun}'
+    '&startedAt=${DateTime.now().millisecondsSinceEpoch}'
+    '&prayer=${active.prayer.name}'
+    '&strictness=${active.strictness.name}'
+    '&scheduledAt=${active.scheduledAt.millisecondsSinceEpoch}';
 
 /// Location that opens the ringing screen for [trigger]. Prayer, occurrence
 /// and strictness travel in the query so completion ends the right alarm.
@@ -154,7 +168,7 @@ GoRouter createAppRouter({
   OnboardingRepository? onboardingRepository,
   String initialLocation = AppRoutes.schedule,
 }) {
-  return GoRouter(
+  final GoRouter router = GoRouter(
     initialLocation: initialLocation,
     redirect: (BuildContext context, GoRouterState state) async {
       if (state.matchedLocation != AppRoutes.schedule) {
@@ -342,6 +356,10 @@ GoRouter createAppRouter({
       ),
     ],
   );
+  if (sl.isRegistered<AlarmNavigator>()) {
+    sl<AlarmNavigator>().go = router.go;
+  }
+  return router;
 }
 
 /// Stops ringing/pinning and ends the one alarm that rang, updates streak

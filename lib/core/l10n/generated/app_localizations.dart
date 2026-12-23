@@ -1900,6 +1900,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rings three times at most. Finishing the challenge ends it.'**
   String get alarmMediumHint;
+
+  /// No description provided for @homeAlarmActiveLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'This alarm cannot be changed while it rings or is snoozed.'**
+  String get homeAlarmActiveLocked;
 }
 
 class _AppLocalizationsDelegate
