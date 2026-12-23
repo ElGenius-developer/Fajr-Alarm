@@ -1,17 +1,25 @@
+import 'dart:developer' as developer;
+
 import 'package:fpdart/fpdart.dart';
 
 import '../../../../core/error/failures.dart';
 import '../entities/alarm_occurrence.dart';
 import '../repositories/alarm_occurrence_repository.dart';
 import '../repositories/settings_and_streak_repository.dart';
+import 'settle_missed_prayer_results_usecase.dart';
 
 /// Settles pending occurrences whose local calendar day has ended: the streak
 /// resets and each one counts as a not-completed alarm. Returns how many.
 class SettleMissedOccurrencesUseCase {
-  const SettleMissedOccurrencesUseCase(this._ledger, this._settings);
+  const SettleMissedOccurrencesUseCase(
+    this._ledger,
+    this._settings, [
+    this._settleOtherPrayers,
+  ]);
 
   final AlarmOccurrenceRepository _ledger;
   final SettingsAndStreakRepository _settings;
+  final SettleMissedPrayerResultsUseCase? _settleOtherPrayers;
 
   /// When [isAlarmActive] is true the alarm that is ringing or snoozed right
   /// now (the latest pending occurrence already due) is left alone.
@@ -19,6 +27,17 @@ class SettleMissedOccurrencesUseCase {
     required DateTime now,
     bool isAlarmActive = false,
   }) async {
+    final others = await _settleOtherPrayers?.call(
+      now: now,
+      isAlarmActive: isAlarmActive,
+    );
+    // A history failure must not stop the Fajr streak from being settled.
+    others?.mapLeft(
+      (failure) => developer.log(
+        'Prayer history not settled: ${failure.message}',
+        name: 'prayer_history',
+      ),
+    );
     final all = await _ledger.getAll();
     return all.fold(Left.new, (entries) async {
       final due =

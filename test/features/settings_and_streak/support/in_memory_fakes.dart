@@ -1,8 +1,10 @@
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/alarm_occurrence.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/entities/prayer_result.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/streak_stats.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/user_settings.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_occurrence_repository.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/prayer_result_repository.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/settings_and_streak_repository.dart';
 import 'package:fpdart/fpdart.dart';
 
@@ -25,6 +27,43 @@ class InMemoryAlarmOccurrenceRepository implements AlarmOccurrenceRepository {
     entries.remove(key);
     return const Right(unit);
   }
+}
+
+class InMemoryPrayerResultRepository implements PrayerResultRepository {
+  final Map<String, PrayerResult> entries = {};
+  Failure? failure;
+
+  List<PrayerResult> get all => entries.values.toList();
+
+  void add(PrayerResult result) => entries[result.key] = result;
+
+  @override
+  Future<Either<Failure, List<PrayerResult>>> getAll() async => _answer(all);
+
+  @override
+  Future<Either<Failure, Unit>> update(
+    String key,
+    PrayerResult Function(PrayerResult? current) change,
+  ) async {
+    if (failure == null) entries[key] = change(entries[key]);
+    return _answer(unit);
+  }
+
+  @override
+  Future<Either<Failure, Unit>> removeWhere(
+    bool Function(PrayerResult result) test,
+  ) async {
+    if (failure == null) entries.removeWhere((_, result) => test(result));
+    return _answer(unit);
+  }
+
+  @override
+  Stream<void> get changes => const Stream<void>.empty();
+
+  Either<Failure, T> _answer<T>(T value) => switch (failure) {
+    null => Right(value),
+    final error => Left(error),
+  };
 }
 
 class InMemorySettingsAndStreakRepository

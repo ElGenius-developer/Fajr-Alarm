@@ -335,6 +335,30 @@ abstract class AppLocalizations {
   /// **'Streak Frozen (Vacation)'**
   String get settingsStreakFrozenBadge;
 
+  /// No description provided for @otherPrayersStatsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Other prayers'**
+  String get otherPrayersStatsTitle;
+
+  /// No description provided for @otherPrayersStatsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No results for other prayers in the last 30 days.'**
+  String get otherPrayersStatsEmpty;
+
+  /// No description provided for @otherPrayersStatsError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the other prayers\' statistics.'**
+  String get otherPrayersStatsError;
+
+  /// No description provided for @otherPrayersStatsLine.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayer, select, dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{Prayer}}: completed {completed} of {total}'**
+  String otherPrayersStatsLine(String prayer, String completed, String total);
+
   /// No description provided for @settingsCompletionRate.
   ///
   /// In en, this message translates to:

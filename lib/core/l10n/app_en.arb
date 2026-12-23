@@ -54,6 +54,23 @@
     }
   },
   "settingsStreakFrozenBadge": "Streak Frozen (Vacation)",
+  "otherPrayersStatsTitle": "Other prayers",
+  "otherPrayersStatsEmpty": "No results for other prayers in the last 30 days.",
+  "otherPrayersStatsError": "Could not load the other prayers' statistics.",
+  "otherPrayersStatsLine": "{prayer, select, dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{Prayer}}: completed {completed} of {total}",
+  "@otherPrayersStatsLine": {
+    "placeholders": {
+      "prayer": {
+        "type": "String"
+      },
+      "completed": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
   "settingsCompletionRate": "Completion Rate",
   "settingsAvgTimeToWake": "Avg. Time-to-Wake",
   "settingsMinutesValue": "{minutes} min",

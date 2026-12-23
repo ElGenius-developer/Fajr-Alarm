@@ -83,6 +83,15 @@ import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_a
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/trigger_dry_run_alarm_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/update_settings_usecase.dart';
 import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/settings_cubit.dart';
+import 'package:fajr_alarm/features/settings_and_streak/data/datasources/prayer_result_local_data_source.dart';
+import 'package:fajr_alarm/features/settings_and_streak/data/repositories/prayer_result_repository_impl.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/alarm_outcome_recorder.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/repositories/prayer_result_repository.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/get_other_prayer_summaries_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_alarm_outcome_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_scheduled_prayer_results_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/settle_missed_prayer_results_usecase.dart';
+import 'package:fajr_alarm/features/settings_and_streak/presentation/cubit/other_prayers_stats_cubit.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:get_it/get_it.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
@@ -122,6 +131,7 @@ Future<void> initDependencies({String? hivePath}) async {
   }
   registerSettingsAdapters(Hive);
   registerAlarmOccurrenceAdapter(Hive);
+  registerPrayerResultAdapter(Hive);
   if (!Hive.isAdapterRegistered(PrayerAlarmHiveTypeIds.scheduleDay)) {
     Hive.registerAdapter<PrayerScheduleDayHiveModel>(
       const PrayerScheduleDayHiveAdapter(),
@@ -160,6 +170,10 @@ Future<void> initDependencies({String? hivePath}) async {
       Hive.isBoxOpen(AlarmOccurrenceHive.boxName)
       ? Hive.box<AlarmOccurrence>(AlarmOccurrenceHive.boxName)
       : await Hive.openBox<AlarmOccurrence>(AlarmOccurrenceHive.boxName);
+  final Box<PrayerResultRecord> prayerResultBox =
+      Hive.isBoxOpen(PrayerResultHive.boxName)
+      ? Hive.box<PrayerResultRecord>(PrayerResultHive.boxName)
+      : await Hive.openBox<PrayerResultRecord>(PrayerResultHive.boxName);
   const String onboardingBoxName = 'onboarding_state_box';
   final Box<OnboardingStateModel> onboardingBox =
       Hive.isBoxOpen(onboardingBoxName)
@@ -198,6 +212,7 @@ Future<void> initDependencies({String? hivePath}) async {
           inner: sl(),
           recordScheduled: sl(),
           now: DateTime.now,
+          recordOtherPrayers: sl(),
         ),
         calculate30DaySchedule: sl(),
         isSetupComplete: () async {
@@ -304,7 +319,27 @@ Future<void> initDependencies({String? hivePath}) async {
       () => RecordScheduledOccurrencesUseCase(sl(), sl()),
     )
     ..registerLazySingleton<SettleMissedOccurrencesUseCase>(
-      () => SettleMissedOccurrencesUseCase(sl(), sl()),
+      () => SettleMissedOccurrencesUseCase(sl(), sl(), sl()),
+    )
+    ..registerLazySingleton<PrayerResultRepository>(
+      () => PrayerResultRepositoryImpl(
+        HivePrayerResultLocalDataSource(box: prayerResultBox),
+      ),
+    )
+    ..registerLazySingleton<AlarmOutcomeRecorder>(
+      () => RecordAlarmOutcomeUseCase(results: sl(), now: DateTime.now),
+    )
+    ..registerLazySingleton<RecordScheduledPrayerResultsUseCase>(
+      () => RecordScheduledPrayerResultsUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<SettleMissedPrayerResultsUseCase>(
+      () => SettleMissedPrayerResultsUseCase(sl(), sl()),
+    )
+    ..registerLazySingleton<GetOtherPrayerSummariesUseCase>(
+      () => GetOtherPrayerSummariesUseCase(results: sl(), now: DateTime.now),
+    )
+    ..registerFactory<OtherPrayersStatsCubit>(
+      () => OtherPrayersStatsCubit(sl()),
     )
     ..registerLazySingleton<RecordAlarmCompletionUseCase>(
       () => RecordAlarmCompletionUseCase(sl(), sl()),
