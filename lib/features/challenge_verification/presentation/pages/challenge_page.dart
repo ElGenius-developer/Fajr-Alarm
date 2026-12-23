@@ -11,8 +11,10 @@ import 'package:fajr_alarm/features/challenge_verification/domain/entities/chall
 import 'package:fajr_alarm/features/challenge_verification/domain/entities/verification_timeouts.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_cubit.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/cubit/challenge_state.dart';
+import 'package:fajr_alarm/features/challenge_verification/presentation/widgets/challenge_banner.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/widgets/standing_math_view.dart';
 import 'package:fajr_alarm/features/challenge_verification/presentation/widgets/tilt_status_indicator.dart';
+import 'package:fajr_alarm/features/challenge_verification/presentation/widgets/viewfinder_brackets_painter.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -249,19 +251,19 @@ class _ChallengePageState extends State<ChallengePage> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   if (state.status == ChallengeStatus.fallbackTriggered)
-                    _BannerMessage(
+                    ChallengeBanner(
                       message: state.isCameraAvailable
                           ? l10n.challengeOfflineFallbackNotice
                           : l10n.challengeCameraUnavailable,
                       accentColor: FajrDesignTokens.of(context).dawnAccent,
                     ),
                   if (state.status == ChallengeStatus.rejected)
-                    _BannerMessage(
+                    ChallengeBanner(
                       message: _resolveRejectionMessage(l10n, state),
                       accentColor: FajrDesignTokens.of(context).clayError,
                     ),
                   if (state.status == ChallengeStatus.verified)
-                    _BannerMessage(
+                    ChallengeBanner(
                       message: l10n.challengeVerifiedSuccess,
                       accentColor: FajrDesignTokens.of(context).emeraldSignal,
                     ),
@@ -332,50 +334,6 @@ class _ChallengePageState extends State<ChallengePage> {
       ChallengeMode.bathroomBarcode => l10n.challengeBarcodeMismatch,
       ChallengeMode.standingMath => l10n.challengeMathWrong,
     };
-  }
-}
-
-class _BannerMessage extends StatelessWidget {
-  const _BannerMessage({required this.message, required this.accentColor});
-
-  final String message;
-  final Color accentColor;
-
-  @override
-  Widget build(BuildContext context) {
-    final tokens = FajrDesignTokens.of(context);
-    return Container(
-      margin: const EdgeInsetsDirectional.only(bottom: 12),
-      padding: const EdgeInsetsDirectional.symmetric(
-        horizontal: 14,
-        vertical: 12,
-      ),
-      decoration: BoxDecoration(
-        color: tokens.surfaceElevated,
-        borderRadius: BorderRadius.circular(tokens.radiusControl),
-        border: Border.all(color: accentColor.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        children: <Widget>[
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(
-              color: accentColor,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              message,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: tokens.textPrimary),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 }
 
@@ -463,7 +421,7 @@ class _PhotoVisionView extends StatelessWidget {
                           : const Center(child: CircularProgressIndicator())),
                   IgnorePointer(
                     child: CustomPaint(
-                      painter: _ViewfinderBracketsPainter(
+                      painter: ViewfinderBracketsPainter(
                         bracketColor: tokens.dawnAccent.withValues(alpha: 0.72),
                       ),
                     ),
@@ -502,50 +460,6 @@ class _PhotoVisionView extends StatelessWidget {
       ],
     );
   }
-}
-
-class _ViewfinderBracketsPainter extends CustomPainter {
-  const _ViewfinderBracketsPainter({required this.bracketColor});
-
-  final Color bracketColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = bracketColor
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2
-      ..strokeCap = StrokeCap.round;
-    const inset = 18.0;
-    const len = 22.0;
-
-    final left = inset;
-    final top = inset;
-    final right = size.width - inset;
-    final bottom = size.height - inset;
-    if (right <= left || bottom <= top) return;
-
-    canvas.drawPath(
-      Path()
-        ..moveTo(left, top + len)
-        ..lineTo(left, top)
-        ..lineTo(left + len, top)
-        ..moveTo(right - len, top)
-        ..lineTo(right, top)
-        ..lineTo(right, top + len)
-        ..moveTo(left, bottom - len)
-        ..lineTo(left, bottom)
-        ..lineTo(left + len, bottom)
-        ..moveTo(right - len, bottom)
-        ..lineTo(right, bottom)
-        ..lineTo(right, bottom - len),
-      paint,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_ViewfinderBracketsPainter oldDelegate) =>
-      bracketColor != oldDelegate.bracketColor;
 }
 
 class _BathroomBarcodeView extends StatefulWidget {

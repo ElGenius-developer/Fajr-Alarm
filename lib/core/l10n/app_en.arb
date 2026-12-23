@@ -369,5 +369,36 @@
       }
     }
   },
-  "challengeSwitchToMath": "No prayer rug? Finish with the math challenge"
+  "challengeSwitchToMath": "No prayer rug? Finish with the math challenge",
+  "lightCheckTitle": "Light check",
+  "lightCheckInstruction": "Point the camera at a lit place: the room, bathroom or hallway. The light must fill the whole picture.",
+  "lightCheckMeasuring": "Measuring the light…",
+  "lightCheckPassed": "Light check passed.",
+  "lightCheckFailed": "Not enough light, or it is only in one spot. Light up the place and try again.",
+  "lightCheckCameraUnavailable": "The camera could not be started. Try again or do the full challenge.",
+  "lightCheckPermissionDenied": "Camera access is off. Allow it in the device settings or do the full challenge.",
+  "lightCheckFullChallenge": "Full challenge",
+  "lightCheckPreviewLabel": "Camera preview",
+  "lightCheckMedianValue": "Median brightness: {value} (minimum {minimum})",
+  "@lightCheckMedianValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "minimum": {
+        "type": "String"
+      }
+    }
+  },
+  "lightCheckLitShareValue": "Lit areas: {value}% (minimum {minimum}%)",
+  "@lightCheckLitShareValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      },
+      "minimum": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -779,4 +779,45 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get challengeSwitchToMath => 'لا توجد سجادة؟ أكمل بتحدي الحساب';
+
+  @override
+  String get lightCheckTitle => 'فحص الإضاءة';
+
+  @override
+  String get lightCheckInstruction =>
+      'وجّه الكاميرا نحو مكان مضاء: الغرفة أو الحمام أو الممر. يلزم أن تعمّ الإضاءة الصورة كلها.';
+
+  @override
+  String get lightCheckMeasuring => 'جارٍ قياس الإضاءة…';
+
+  @override
+  String get lightCheckPassed => 'نجح فحص الإضاءة.';
+
+  @override
+  String get lightCheckFailed =>
+      'الإضاءة غير كافية أو متركزة في بقعة واحدة. أنِر المكان ثم أعد المحاولة.';
+
+  @override
+  String get lightCheckCameraUnavailable =>
+      'تعذّر تشغيل الكاميرا. أعد المحاولة أو انتقل إلى التحدي الكامل.';
+
+  @override
+  String get lightCheckPermissionDenied =>
+      'لم يُسمح باستخدام الكاميرا. فعّل الإذن من إعدادات الجهاز أو انتقل إلى التحدي الكامل.';
+
+  @override
+  String get lightCheckFullChallenge => 'التحدي الكامل';
+
+  @override
+  String get lightCheckPreviewLabel => 'معاينة الكاميرا';
+
+  @override
+  String lightCheckMedianValue(String value, String minimum) {
+    return 'وسيط الإضاءة: $value (الحد الأدنى $minimum)';
+  }
+
+  @override
+  String lightCheckLitShareValue(String value, String minimum) {
+    return 'الخانات المضاءة: $value٪ (الحد الأدنى $minimum٪)';
+  }
 }

@@ -1468,6 +1468,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No prayer rug? Finish with the math challenge'**
   String get challengeSwitchToMath;
+
+  /// No description provided for @lightCheckTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Light check'**
+  String get lightCheckTitle;
+
+  /// No description provided for @lightCheckInstruction.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at a lit place: the room, bathroom or hallway. The light must fill the whole picture.'**
+  String get lightCheckInstruction;
+
+  /// No description provided for @lightCheckMeasuring.
+  ///
+  /// In en, this message translates to:
+  /// **'Measuring the light…'**
+  String get lightCheckMeasuring;
+
+  /// No description provided for @lightCheckPassed.
+  ///
+  /// In en, this message translates to:
+  /// **'Light check passed.'**
+  String get lightCheckPassed;
+
+  /// No description provided for @lightCheckFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough light, or it is only in one spot. Light up the place and try again.'**
+  String get lightCheckFailed;
+
+  /// No description provided for @lightCheckCameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'The camera could not be started. Try again or do the full challenge.'**
+  String get lightCheckCameraUnavailable;
+
+  /// No description provided for @lightCheckPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off. Allow it in the device settings or do the full challenge.'**
+  String get lightCheckPermissionDenied;
+
+  /// No description provided for @lightCheckFullChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Full challenge'**
+  String get lightCheckFullChallenge;
+
+  /// No description provided for @lightCheckPreviewLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera preview'**
+  String get lightCheckPreviewLabel;
+
+  /// No description provided for @lightCheckMedianValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Median brightness: {value} (minimum {minimum})'**
+  String lightCheckMedianValue(String value, String minimum);
+
+  /// No description provided for @lightCheckLitShareValue.
+  ///
+  /// In en, this message translates to:
+  /// **'Lit areas: {value}% (minimum {minimum}%)'**
+  String lightCheckLitShareValue(String value, String minimum);
 }
 
 class _AppLocalizationsDelegate
