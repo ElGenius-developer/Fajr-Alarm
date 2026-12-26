@@ -16,15 +16,15 @@ An open-source, serverless, **Local-First / BYOK** Flutter alarm app for the pra
 
 ### Core Screens (Home, Relentless Alarm, Proof-of-Action & Settings)
 
-| Home Screen (AR Dark) | Home Screen (EN Light) | Alarm Ringing (AR Dark) | Settings & Streak (AR Dark) |
+| Home Screen (AR Dark) | Home Screen (EN Light) | Alarm Settings (AR Dark) | Alarm Ringing (AR Dark) |
 | :---: | :---: | :---: | :---: |
-| ![Prayer Schedule Dark AR](docs/screenshots/05-prayer-schedule-dark-ar.png) | ![Prayer Schedule Light EN](docs/screenshots/06-prayer-schedule-light-en.png) | ![Alarm Ringing Dark AR](docs/screenshots/07-alarm-ringing-dark-ar.png) | ![Settings and Streak Dark AR](docs/screenshots/11-settings-and-streak-dark-ar.png) |
+| ![Home Dark AR](docs/screenshots/05-home-dark-ar.png) | ![Home Light EN](docs/screenshots/06-home-light-en.png) | ![Alarm Settings Dark AR](docs/screenshots/13-alarm-settings-dark-ar.png) | ![Alarm Ringing Dark AR](docs/screenshots/07-alarm-ringing-dark-ar.png) |
 
-### Proof-of-Action Verification & Fallbacks
+### Challenges & Statistics
 
-| Rug POV Camera (AR Dark) | Rug POV Camera (EN Light) | Standing Math Fallback | Settings & Streak (EN Light) |
-| :---: | :---: | :---: | :---: |
-| ![Challenge Camera Dark AR](docs/screenshots/08-challenge-camera-dark-ar.png) | ![Challenge Camera Light EN](docs/screenshots/09-challenge-camera-light-en.png) | ![Challenge Standing Fallback Dark AR](docs/screenshots/10-challenge-fallback-standing-dark-ar.png) | ![Settings and Streak Light EN](docs/screenshots/12-settings-and-streak-light-en.png) |
+| Rug Photo (AR Dark) | Rug Photo (EN Light) | Standing Math (AR Dark) | Settings & Streak (AR Dark) | Settings & Streak (EN Light) |
+| :---: | :---: | :---: | :---: | :---: |
+| ![Challenge Camera Dark AR](docs/screenshots/08-challenge-camera-dark-ar.png) | ![Challenge Camera Light EN](docs/screenshots/09-challenge-camera-light-en.png) | ![Standing Math Dark AR](docs/screenshots/10-challenge-math-dark-ar.png) | ![Settings and Streak Dark AR](docs/screenshots/11-settings-and-streak-dark-ar.png) | ![Settings and Streak Light EN](docs/screenshots/12-settings-and-streak-light-en.png) |
 
 ---
 
@@ -105,7 +105,7 @@ flowchart TB
 ### Limits to Know
 
 - Alarms are scheduled 7 days ahead. The schedule renews when you open the app or complete an alarm, so open it at least once a week.
-- On iPhone, iOS 26 or later is required. The system decides how long each ring lasts.
+- On iPhone, iOS 26 or later is required. The system decides how long each ring lasts. Two overlapping alarms merge once the app is open; while it is closed they can ring one after the other.
 - The photo challenge needs your own Gemini API key and an internet connection. On Google's free tier, photos you send may be used to improve Google products and may be reviewed by people. The app asks for your consent before saving the key.
 
 ---

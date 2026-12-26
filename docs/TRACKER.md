@@ -66,6 +66,49 @@ git history on `main`.
   merged PR #12 into `main`, and installed and launched a Release build over
   Wi-Fi on a physical `iPhone 16 Pro Max` (`iOS 27.2.1`).
 
+- [x] **SRS v1.1 spec (`91353ed`, PR #41, 2026-12-19)**
+  Locked prayer alarms, strictness levels, math challenge, merged alarms,
+  statistics, Light Check, and the home and alarm settings screens from planning
+  map #28.
+
+- [x] **Streak reset on a missed Fajr (`76a470a`, PR #53, issue #43, 2026-12-19)**
+  Scheduled Fajr alarms are kept in a ledger and unanswered days reset the streak.
+- [x] **Photo verification time limits (`4a9773a`, PR #54, issue #42, 2026-12-19)**
+  20 s overall limit, manual switch after 8 s, photo bytes wiped on every path.
+
+- [x] **One alarm per prayer model (`b1c6b0f`, PR #55, issue #45, 2026-12-19)**
+  Six prayer alarms, five-prayer offline schedule, and the v1.0 Fajr migration.
+
+- [x] **Standing Math Challenge (`a412b3b`, PR #56, issue #44, 2026-12-19)**
+  Three math problems on an in-app number pad replace the Adhkar typing challenge.
+
+- [x] **Offline light check engine (PR #57, first part of issue #49, 2026-12-23)**
+  Camera brightness check with its own cubit and view; not wired to snooze yet.
+
+- [x] **Seven-day scheduling of every prayer alarm (PR #58, issue #46, 2026-12-23)**
+  Planner, `syncAlarms` channel, per-alarm ending, reboot and update restore.
+
+- [x] **30-day history of the other prayers (PR #59, first part of issue #51, 2026-12-23)**
+  Results storage, missed settlement, and the summary card; card not placed yet.
+
+- [x] **Home screen and alarm settings sheet (issue #48, 2026-12-23)**
+  Six alarms on one screen, per-alarm sheet, statistics card in settings.
+
+- [x] **Strictness levels (PR #61, issues #47 and #51, 2026-12-23)**
+  Strict, medium, and light rules on Android and iOS; outcomes recorded.
+
+- [x] **Early challenge during a snooze (PR #62, issue #49, 2026-12-23)**
+  Light check from the home card and ringing screen; completion method stored.
+
+- [x] **Snoozed strict alarm on iOS (PR #63, 2026-12-26)**
+  The home card opens the light check for a snoozed Fajr on iPhone too.
+
+- [x] **Merged alarms (PR #64, issue #50, 2026-12-26)**
+  Alarms that fall due together ring once and end with one challenge.
+
+- [x] **v1.1 release texts and screenshots (issue #52, 2026-12-26)**
+  README, store texts, changelog, and new screenshots; version 1.1.0+2.
+
 ---
 
 ## Active and upcoming tasks

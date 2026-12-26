@@ -1,5 +1,6 @@
 Version 1.1:
 - Alarms for Dhuhr, Asr, Maghrib, Isha and Jumu'ah, each with its own time, strictness and challenge
+- Fix: the alarm screen now appears on Android 13 and later
 - Standing math challenge replaces the typing challenge
 - Light check to end an alarm during snooze
 - Overlapping alarms merge into one
