@@ -82,7 +82,7 @@ flowchart TB
   |---|---|---|---|
   | **Ends with** | The challenge or emergency override | The challenge, or the end of the third ring | A stop button |
   | **Snooze (5 min)** | Once | Twice | No limit |
-  | **If ignored** | Rings every minute until the challenge is done | At most 3 rings, then recorded as missed | Falls silent after 5 minutes (Android) |
+  | **If ignored** | Rings every minute until the challenge is done (iPhone: for the first 15 minutes) | At most 3 rings, then recorded as missed | Falls silent after 5 minutes (Android) |
   | **Volume enforcement and screen pinning (Android)** | Yes | No | No |
 
 - **Challenge per Alarm:** Strict and medium alarms use the rug photo, the barcode or math. Fajr uses the photo (default) or the barcode. Light alarms have no challenge.
