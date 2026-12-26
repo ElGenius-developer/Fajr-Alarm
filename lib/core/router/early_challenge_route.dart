@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
+import 'package:fajr_alarm/core/router/alarm_merger.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
 import 'package:fajr_alarm/core/router/light_check_alarm_inbox.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
@@ -62,7 +64,7 @@ class EarlyChallenge extends StatefulWidget {
 }
 
 class _EarlyChallengeState extends State<EarlyChallenge> {
-  late final AlarmTrigger _alarm = alarmOfLocation(widget.location);
+  late AlarmTrigger _alarm = alarmOfLocation(widget.location);
   late final LightCheckCubit _cubit = sl<LightCheckCubit>();
   late GoRouter _router;
   final List<AlarmTrigger> _held = <AlarmTrigger>[];
@@ -78,6 +80,10 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
     if (sl.isRegistered<LightCheckAlarmInbox>()) {
       sl<LightCheckAlarmInbox>().open(_alarm, _keep);
     }
+    final DueOccurrence? checking = _alarm.occurrence;
+    if (checking != null && !_alarm.isDryRun) {
+      unawaited(alarmMerger?.claimLead(checking));
+    }
     _watchForRinging();
   }
 
@@ -90,12 +96,54 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
   void _keep(AlarmTrigger trigger) {
     _held.add(trigger);
     if (isSameAlarm(trigger, _alarm)) {
-      _cubit.alarmStartedRinging();
+      unawaited(_heardOwnAlarm());
     } else if (_ended) {
       // Nothing left to do here, so another alarm need not wait for "Done".
       unawaited(_leaveEnded());
+    } else if (!_passed && !_alarm.covers(trigger)) {
+      unawaited(_takeIn(trigger));
     }
   }
+
+  /// Native code also sends the trigger when members change, which is not a
+  /// ring.
+  Future<void> _heardOwnAlarm() async {
+    final DueOccurrence? checking = _alarm.occurrence;
+    final bool isSnoozed =
+        checking != null &&
+        !_alarm.isDryRun &&
+        (await alarmMerger?.alarms.isSnoozed(checking) ?? false);
+    if (mounted && !isSnoozed) _cubit.alarmStartedRinging();
+  }
+
+  /// An alarm arriving during the check merges into it, unless it outranks it.
+  Future<void> _takeIn(AlarmTrigger trigger) async {
+    final AlarmMerger? merger = alarmMerger;
+    final DueOccurrence? checking = _alarm.occurrence;
+    if (merger == null || checking == null) return;
+    if (trigger.isDryRun || _alarm.isDryRun) return;
+    await merger.inOrder(() async {
+      if (!mounted || _passed) return;
+      final AlarmTrigger group = await merger.merge(
+        trigger,
+        openChallenge: checking,
+      );
+      if (group.covers(trigger) && isSameAlarm(group, _alarm)) {
+        _alarm = _alarm.withMerged(group.merged);
+      }
+    });
+  }
+
+  /// [widget.location] for [path], naming every alarm merged by now.
+  String _locationAt(String path) => widget.location
+      .replace(
+        path: path,
+        queryParameters: <String, String>{
+          ...widget.location.queryParameters,
+          ...Uri.parse('?${mergedQuery(_alarm.merged)}').queryParameters,
+        },
+      )
+      .toString();
 
   void _watchForRinging() {
     final AlarmRingingBloc? screen = widget.ringingScreen;
@@ -135,23 +183,27 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
     final int? startedAtMs = int.tryParse(
       widget.location.queryParameters['startedAt'] ?? '',
     );
-    await finalizeChallengeCompletion(
-      isDryRun: _alarm.isDryRun,
-      startedAt: startedAtMs == null
-          ? null
-          : DateTime.fromMillisecondsSinceEpoch(startedAtMs),
-      prayer: _alarm.prayer,
-      scheduledAt: _alarm.scheduledAt,
-      strictness: _alarm.strictness,
-      method: CompletionMethod.light,
-    );
-    if (!mounted) return;
-    // A dry run stays, so its measured values can be read.
-    if (_alarm.isDryRun) {
-      setState(() => _ended = true);
-    } else {
-      await _leaveEnded();
-    }
+    // In order, so an alarm still being merged is part of what ends.
+    await inAlarmOrder(() async {
+      _alarm = await finalizeChallengeCompletion(
+        isDryRun: _alarm.isDryRun,
+        startedAt: startedAtMs == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(startedAtMs),
+        prayer: _alarm.prayer,
+        scheduledAt: _alarm.scheduledAt,
+        strictness: _alarm.strictness,
+        merged: _alarm.merged,
+        method: CompletionMethod.light,
+      );
+      if (!mounted) return;
+      // A dry run stays, so its measured values can be read.
+      if (_alarm.isDryRun) {
+        setState(() => _ended = true);
+      } else {
+        await _leaveEnded();
+      }
+    });
   }
 
   Future<void> _leaveEnded() =>
@@ -160,7 +212,7 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
   Future<void> _openFullChallenge() => _handOver(() async {
     // The photo challenge opens the camera, so it must be free first.
     await _cubit.close();
-    return widget.location.replace(path: AppRoutes.challenge).toString();
+    return _locationAt(AppRoutes.challenge);
   });
 
   /// Leaves for [destination]. Rings of this occurrence are dropped, since it
@@ -178,14 +230,14 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
     _router.go(location);
     // Whatever arrived while the destination was being worked out.
     for (final AlarmTrigger trigger in _takeOtherAlarms()) {
-      showOrDeferAlarm(_router, trigger);
+      unawaited(showOrDeferAlarm(_router, trigger));
     }
   }
 
   List<AlarmTrigger> _takeOtherAlarms() {
     final List<AlarmTrigger> others = <AlarmTrigger>[
       for (final AlarmTrigger trigger in _held)
-        if (!isSameAlarm(trigger, _alarm)) trigger,
+        if (!_alarm.covers(trigger)) trigger,
     ];
     _held.clear();
     return others;
@@ -209,7 +261,7 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
       final List<AlarmTrigger> held = List<AlarmTrigger>.of(_held);
       scheduleMicrotask(() {
         for (final AlarmTrigger trigger in held) {
-          showOrDeferAlarm(router, trigger);
+          unawaited(showOrDeferAlarm(router, trigger));
         }
       });
     }

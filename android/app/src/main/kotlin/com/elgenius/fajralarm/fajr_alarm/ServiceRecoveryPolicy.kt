@@ -8,8 +8,12 @@ data class ServiceRecovery(val ringing: Occurrence, val waiting: List<Occurrence
  * back to a real Fajr alarm, so it is never silent.
  */
 object ServiceRecoveryPolicy {
-    fun recover(started: List<Occurrence>, nowEpochMillis: Long): ServiceRecovery {
-        val newestFirst = started.filter { Strictness.isStrict(it.strictness) }
+    fun recover(
+        started: List<Occurrence>,
+        nowEpochMillis: Long,
+        members: Set<OccurrenceKey> = emptySet(),
+    ): ServiceRecovery {
+        val newestFirst = started.filter { Strictness.isStrict(it.strictness) && it.key !in members }
             .sortedByDescending { it.scheduledAtEpochMillis }
         val ringing = newestFirst.firstOrNull()
             ?: Occurrence(AlarmDefaults.PRAYER, nowEpochMillis, AlarmDefaults.STRICTNESS)

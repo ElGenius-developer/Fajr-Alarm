@@ -25,28 +25,32 @@ object BootRestorePolicy {
     const val OVERDUE_RING_DELAY_MS = 1_000L
 
     /**
-     * Started strict occurrences nobody ended. A snoozed one is left to its own snooze alarm, and
-     * medium and light ones to their sessions.
+     * Started strict occurrences nobody ended. A snoozed one is left to its own snooze alarm,
+     * medium and light ones to their sessions, and a merged member rings only through its lead.
      */
     fun resumable(
         started: List<Occurrence>,
         snoozes: List<SnoozeRecord>,
         nowEpochMillis: Long,
         sounding: OccurrenceKey? = null,
+        members: Set<OccurrenceKey> = emptySet(),
     ): List<Occurrence> {
         val snoozed = snoozes.filter { it.isSessionActive(nowEpochMillis) }.map { it.occurrenceKey }.toSet()
-        return started.filter { !it.isDryRun && Strictness.isStrict(it.strictness) && it.key !in snoozed && it.key != sounding }
+        val excluded = snoozed + members + listOfNotNull(sounding)
+        return started.filter { !it.isDryRun && Strictness.isStrict(it.strictness) && it.key !in excluded }
     }
 
     fun decide(
         stored: List<Occurrence>,
         nowEpochMillis: Long,
         ringing: List<Occurrence> = emptyList(),
+        /** A merged lead is as recent as its newest member. */
+        latestAt: (Occurrence) -> Long = { it.scheduledAtEpochMillis },
     ): RestoreDecision {
         val (future, overdue) = stored.partition { it.scheduledAtEpochMillis > nowEpochMillis }
         val ringNow = (overdue + ringing)
-            .filter { !it.isDryRun && nowEpochMillis - it.scheduledAtEpochMillis < STALE_GRACE_MS }
-            .maxByOrNull { it.scheduledAtEpochMillis }
+            .filter { !it.isDryRun && nowEpochMillis - latestAt(it) < STALE_GRACE_MS }
+            .maxByOrNull(latestAt)
 
         val register = future
             .sortedBy { it.scheduledAtEpochMillis }

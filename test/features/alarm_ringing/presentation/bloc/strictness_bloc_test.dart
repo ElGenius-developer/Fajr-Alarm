@@ -1,6 +1,7 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:fajr_alarm/core/time/monotonic_clock.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/complete_alarm_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/emergency_override_usecase.dart';
@@ -13,6 +14,7 @@ import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strict
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/recording_platform.dart';
 import '../../support/session_fakes.dart';
 
 /// Any native call other than the ones listed throws, so a medium or light
@@ -24,8 +26,8 @@ void main() {
   late FakeRingSessions sessions;
   late FakeActiveAlarms activeAlarms;
 
-  AlarmRingingBloc build() {
-    final platform = SilentPlatform();
+  AlarmRingingBloc build([AlarmPlatformRepository? ringing]) {
+    final platform = ringing ?? SilentPlatform();
     return AlarmRingingBloc(
       clock: SystemMonotonicClock(),
       platformRepository: platform,
@@ -101,5 +103,31 @@ void main() {
       expect(sessions.calls, ['stop asr']);
       expect(bloc.state.isDismissed, isTrue);
     },
+  );
+
+  late RecordingPlatform platform;
+
+  blocTest<AlarmRingingBloc, AlarmRingingState>(
+    'ending a merged strict alarm from its screen ends every member',
+    setUp: () => platform = RecordingPlatform(),
+    build: () => build(platform),
+    act: (bloc) async {
+      bloc.add(
+        AlarmRingingEvent.alarmTriggered(
+          prayer: Prayer.asr,
+          scheduledAt: at,
+          merged: [
+            DueOccurrence(
+              prayer: Prayer.dhuhr,
+              scheduledAt: at,
+              strictness: AlarmStrictness.light,
+            ),
+          ],
+        ),
+      );
+      await Future<void>.delayed(Duration.zero);
+      bloc.add(const AlarmRingingEvent.challengeSucceeded());
+    },
+    verify: (_) => expect(platform.ended, [Prayer.dhuhr, Prayer.asr]),
   );
 }

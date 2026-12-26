@@ -101,7 +101,7 @@
   "alarmStatusSnoozed": "Snoozed — 5 Minutes",
   "alarmStatusRingingRelentless": "Relentless Ringing — Wake Up!",
   "alarmStatusChallengeActive": "Challenge in Progress",
-  "alarmStatusCompleted": "Fajr Alarm Completed",
+  "alarmStatusCompleted": "Challenge completed",
   "alarmStatusVacationFrozen": "Vacation Mode Active",
   "alarmSnoozeButton": "Snooze (5 min)",
   "alarmStartChallengeButton": "Start Proof-of-Action Challenge",
@@ -615,6 +615,22 @@
   "@alarmPrayerRinging": {
     "placeholders": {
       "prayer": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmMergedTitle": "{prayers} alarm",
+  "@alarmMergedTitle": {
+    "placeholders": {
+      "prayers": {
+        "type": "String"
+      }
+    }
+  },
+  "alarmMergedRinging": "Time for {prayers}",
+  "@alarmMergedRinging": {
+    "placeholders": {
+      "prayers": {
         "type": "String"
       }
     }

@@ -70,4 +70,38 @@ class PendingTriggerQueueTest {
 
         assertEquals(null, queue.poll())
     }
+
+    private fun frontTrigger(isDryRun: Boolean = false) =
+        TriggerPayload(isDryRun, false, "asr", 100L, "strict")
+
+    @Test
+    fun aTriggerTheAppInFrontTakesIsNotKeptForLater() {
+        val queue = PendingTriggerQueue()
+        queue.appInFront = TriggerReceiver { _, onDelivered -> onDelivered() }
+
+        queue.offer(frontTrigger())
+
+        assertEquals(0, queue.size())
+    }
+
+    @Test
+    fun aTriggerTheAppDidNotTakeStaysQueued() {
+        val queue = PendingTriggerQueue()
+        queue.appInFront = TriggerReceiver { _, _ -> }
+
+        queue.offer(frontTrigger())
+
+        assertEquals(frontTrigger(), queue.poll())
+    }
+
+    @Test
+    fun aTestArmIsNotPushedToTheAppInFront() {
+        val queue = PendingTriggerQueue()
+        val pushed = mutableListOf<TriggerPayload>()
+        queue.appInFront = TriggerReceiver { payload, _ -> pushed += payload }
+
+        queue.offer(frontTrigger(isDryRun = true))
+
+        assertEquals(emptyList<TriggerPayload>(), pushed)
+    }
 }

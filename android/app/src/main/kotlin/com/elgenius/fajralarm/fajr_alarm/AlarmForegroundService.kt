@@ -17,14 +17,18 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 
 class AlarmForegroundService : Service() {
     private var mediaPlayer: MediaPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
     private var currentVolumeScale = CRESCENDO_START_SCALE
-    private var occurrence = Occurrence(AlarmDefaults.PRAYER, 0L, AlarmDefaults.STRICTNESS)
+    private var occurrence: Occurrence
+        get() = currentOccurrence()
+        set(value) = publish(value)
     private val silenceRunnable = Runnable { stopAlarmAndSelf() }
     private val isStrict: Boolean
         get() = Strictness.isStrict(occurrence.strictness)
@@ -32,6 +36,7 @@ class AlarmForegroundService : Service() {
     private val volumeEnforcerRunnable = object : Runnable {
         override fun run() {
             if (!isRinging) return
+            releaseHoldIfChallengeEnded()
             if (!isMuted) {
                 if (isStrict) enforceMaxAlarmStreamVolume(applicationContext)
                 if (currentVolumeScale < 1.0f) {
@@ -52,15 +57,22 @@ class AlarmForegroundService : Service() {
                 return START_NOT_STICKY
             }
             ACTION_MUTE -> {
-                isMuted = true
-                mediaPlayer?.setVolume(0f, 0f)
+                isMutedByApp = true
+                applyVolume()
                 return START_STICKY
             }
             ACTION_UNMUTE -> {
-                isMuted = false
-                if (isStrict) enforceMaxAlarmStreamVolume(applicationContext)
-                mediaPlayer?.setVolume(currentVolumeScale, currentVolumeScale)
+                isMutedByApp = false
+                applyVolume()
                 return START_STICKY
+            }
+            ACTION_REFRESH -> {
+                if (!isRinging) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                enterForeground()
+                return if (isStrict) START_STICKY else START_NOT_STICKY
             }
             else -> {
                 if (intent == null) {
@@ -87,13 +99,16 @@ class AlarmForegroundService : Service() {
         super.onDestroy()
     }
 
-    private fun startAlarmForeground() {
+    private fun startAlarmForeground(fromApp: Boolean = false, keepsAppMute: Boolean = false) {
         isRinging = true
-        currentPrayer = occurrence.prayer
-        currentScheduledAt = occurrence.scheduledAtEpochMillis
-        currentStrictness = occurrence.strictness
-        currentIsDryRun = occurrence.isDryRun
-        isMuted = false
+        isMutedByApp = keepsAppMute
+        heldBehind = if (fromApp) {
+            null
+        } else {
+            bookkeeping(null) {
+                MergedAlarms.blockingChallenge(applicationContext, occurrence, System.currentTimeMillis())
+            }
+        }
         currentVolumeScale = CRESCENDO_START_SCALE
 
         acquireWakeLock()
@@ -128,43 +143,81 @@ class AlarmForegroundService : Service() {
     // is queued for Dart, so one that is silenced along with another still gets shown.
     private fun startOrQueue(intent: Intent) {
         val requested = intent.toOccurrence(System.currentTimeMillis())
-        if (!intent.getBooleanExtra(AlarmExtras.FROM_APP, false)) queue(requested)
-        // A strict alarm keeps ringing; a medium or light one gives way to the newer alarm.
-        if (isRinging && isStrict) {
+        val fromApp = intent.getBooleanExtra(AlarmExtras.FROM_APP, false)
+        if (!fromApp) PendingTriggers.queue.offer(payload(requested))
+        // A strict alarm keeps ringing unless the requested one absorbed it; a medium or light
+        // one gives way to the newer alarm.
+        if (isRinging && isStrict && !isAbsorbedBy(requested)) {
+            if (fromApp) unmute()
             enterForeground()
         } else {
+            val keepsAppMute = !fromApp && isRinging && isMutedByApp &&
+                bookkeeping(false) {
+                    MergedAlarms.keepsAppMute(applicationContext, occurrence.key, requested.key)
+                }
             occurrence = requested
-            startAlarmForeground()
+            startAlarmForeground(fromApp, keepsAppMute)
         }
+    }
+
+    private fun isAbsorbedBy(lead: Occurrence): Boolean =
+        bookkeeping(false) { MergedAlarms.isMember(applicationContext, occurrence.key, lead.key) }
+
+    private fun unmute() {
+        heldBehind = null
+        isMutedByApp = false
+        applyVolume()
+    }
+
+    private fun applyVolume() {
+        if (!isMuted && isStrict) enforceMaxAlarmStreamVolume(applicationContext)
+        val volume = if (isMuted) 0f else currentVolumeScale
+        mediaPlayer?.setVolume(volume, volume)
+    }
+
+    // A strict alarm waits without a sound only while the challenge hold is renewed, so it can
+    // never stay silent after the app dies.
+    private fun releaseHoldIfChallengeEnded() {
+        if (!isHeld) return
+        val now = System.currentTimeMillis()
+        // Looked up afresh: a role swap moves the open challenge to another occurrence.
+        heldBehind = bookkeeping(null) { MergedAlarms.blockingChallenge(applicationContext, occurrence, now) }
+        if (isHeld) return
+        acquireWakeLock()
+        applyVolume()
+        // An abandoned challenge leaves its alarm due, so it now merges with this one.
+        bookkeeping(Unit) {
+            val decision = MergedAlarms.onFired(applicationContext, occurrence, now)
+            if (decision is MergeDecision.Ring) {
+                val intent = Intent(this, AlarmForegroundService::class.java)
+                    .setAction(ACTION_START)
+                    .putOccurrence(decision.lead)
+                ContextCompat.startForegroundService(this, intent)
+            }
+        }
+    }
+
+    /** Reading or writing the merge records must never silence or crash a ringing alarm. */
+    private fun <T> bookkeeping(fallback: T, block: () -> T): T = try {
+        block()
+    } catch (error: RuntimeException) {
+        Log.e("AlarmForegroundService", "Could not read the merged alarms", error)
+        fallback
     }
 
     private fun recoverAfterRestart() {
         val recovery = ServiceRecoveryPolicy.recover(
             AlarmStorage.started(applicationContext),
             System.currentTimeMillis(),
+            AlarmStorage.merges(applicationContext).map { it.member.key }.toSet(),
         )
-        (listOf(recovery.ringing) + recovery.waiting).forEach(::queue)
+        (listOf(recovery.ringing) + recovery.waiting).forEach { PendingTriggers.queue.enqueue(payload(it)) }
         occurrence = recovery.ringing
         startAlarmForeground()
     }
 
-    private fun queue(requested: Occurrence) {
-        PendingTriggers.queue.enqueue(
-            TriggerPayload(
-                isDryRun = requested.isDryRun,
-                snoozeUsed = AlarmStorage.isSnoozeUsed(
-                    applicationContext,
-                    System.currentTimeMillis(),
-                    requested.prayer,
-                    requested.scheduledAtEpochMillis,
-                    requested.isDryRun,
-                ),
-                prayer = requested.prayer,
-                scheduledAtEpochMillis = requested.scheduledAtEpochMillis,
-                strictness = requested.strictness,
-            ),
-        )
-    }
+    private fun payload(requested: Occurrence) =
+        PendingTriggers.payload(applicationContext, requested, System.currentTimeMillis())
 
     private fun stopAlarmAndSelf() {
         cleanup()
@@ -174,7 +227,8 @@ class AlarmForegroundService : Service() {
 
     private fun cleanup() {
         isRinging = false
-        isMuted = false
+        isMutedByApp = false
+        heldBehind = null
         handler.removeCallbacks(volumeEnforcerRunnable)
         handler.removeCallbacks(silenceRunnable)
         try {
@@ -205,8 +259,6 @@ class AlarmForegroundService : Service() {
         val alarmUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
 
-        if (isStrict) enforceMaxAlarmStreamVolume(applicationContext)
-
         mediaPlayer = MediaPlayer().apply {
             setAudioAttributes(
                 AudioAttributes.Builder()
@@ -216,10 +268,10 @@ class AlarmForegroundService : Service() {
             )
             setDataSource(applicationContext, alarmUri)
             isLooping = true
-            setVolume(currentVolumeScale, currentVolumeScale)
             prepare()
-            start()
         }
+        applyVolume()
+        mediaPlayer?.start()
     }
 
     private fun createNotificationChannel() {
@@ -247,7 +299,7 @@ class AlarmForegroundService : Service() {
 
         val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle(getString(titleResFor(occurrence.prayer)))
+            .setContentTitle(notificationTitle())
             .setContentText(getString(R.string.alarm_text))
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -258,6 +310,13 @@ class AlarmForegroundService : Service() {
             .setContentIntent(fullScreenPendingIntent)
         if (!isStrict) addSessionActions(builder)
         return builder.build()
+    }
+
+    private fun notificationTitle(): String {
+        val prayers = bookkeeping(listOf(occurrence.prayer)) {
+            MergedAlarms.groupPrayers(applicationContext, occurrence)
+        }
+        return AlarmTitles.of(this, occurrence.prayer, prayers)
     }
 
     private fun addSessionActions(builder: NotificationCompat.Builder) {
@@ -280,6 +339,7 @@ class AlarmForegroundService : Service() {
         const val ACTION_STOP = "com.elgenius.fajralarm.action.STOP_ALARM"
         const val ACTION_MUTE = "com.elgenius.fajralarm.action.MUTE_ALARM"
         const val ACTION_UNMUTE = "com.elgenius.fajralarm.action.UNMUTE_ALARM"
+        const val ACTION_REFRESH = "com.elgenius.fajralarm.action.REFRESH_ALARM"
         const val EXTRA_ALARM_RINGING = "extra_alarm_ringing"
 
         private const val CHANNEL_ID = "fajr_alarm_ringing_channel"
@@ -322,19 +382,42 @@ class AlarmForegroundService : Service() {
         fun currentOccurrence() =
             Occurrence(currentPrayer, currentScheduledAt, currentStrictness, currentIsDryRun)
 
-        private fun titleResFor(prayer: String): Int = when (prayer) {
-            "fajr" -> R.string.alarm_title_fajr
-            "dhuhr" -> R.string.alarm_title_dhuhr
-            "asr" -> R.string.alarm_title_asr
-            "maghrib" -> R.string.alarm_title_maghrib
-            "isha" -> R.string.alarm_title_isha
-            "jumuah" -> R.string.alarm_title_jumuah
-            else -> R.string.app_name
+        private fun publish(occurrence: Occurrence) {
+            currentPrayer = occurrence.prayer
+            currentScheduledAt = occurrence.scheduledAtEpochMillis
+            currentStrictness = occurrence.strictness
+            currentIsDryRun = occurrence.isDryRun
+        }
+
+        /**
+         * Renames the ringing alarm after a role swap: its sound, mute and hold go on as they were.
+         * The name changes at once, so a command for the new lead that follows finds it ringing.
+         */
+        fun handOver(context: Context, lead: Occurrence) {
+            publish(lead)
+            refresh(context)
+        }
+
+        /** Rebuilds the notification after the group of the ringing alarm changed. */
+        fun refresh(context: Context) {
+            if (!isRinging) return
+            context.startService(
+                Intent(context, AlarmForegroundService::class.java).setAction(ACTION_REFRESH),
+            )
         }
 
         @Volatile
-        var isMuted: Boolean = false
-            private set
+        private var isMutedByApp: Boolean = false
+
+        /** The open challenge the ringing alarm waits behind without a sound. */
+        @Volatile
+        private var heldBehind: OccurrenceKey? = null
+
+        val isHeld: Boolean
+            get() = heldBehind != null
+
+        val isMuted: Boolean
+            get() = isMutedByApp || isHeld
 
         fun enforceMaxAlarmStreamVolume(context: Context) {
             val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager

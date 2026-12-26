@@ -39,11 +39,13 @@ class AlarmPlatformPlugin(
                 result.success(null)
             }
             "startRinging" -> handleStartRinging(call, result)
+            "absorbAlarm" -> handleAbsorb(call, result)
             "snoozeAlarm" -> handleSessionCommand(call, result, RingSessionPolicy::snooze)
             "stopRing" -> handleSessionCommand(call, result) { session, _ -> RingSessionPolicy.stop(session) }
             "holdForChallenge" -> handleSessionCommand(call, result, RingSessionPolicy::hold)
             "leaveChallenge" -> handleSessionCommand(call, result, RingSessionPolicy::leave)
             "getActiveAlarm" -> result.success(activeAlarm(call.argument<String>("prayer")))
+            "getActiveAlarms" -> result.success(activeAlarms())
             "takeFinishedAlarms" -> result.success(
                 RingSessions.takeFinished(appContext, System.currentTimeMillis()).map {
                     mapOf(
@@ -55,7 +57,7 @@ class AlarmPlatformPlugin(
                 },
             )
             "stopRinging" -> {
-                stopAlarmService()
+                if (appMayStopRinging()) stopAlarmService()
                 result.success(null)
             }
             "muteRingingAudio" -> {
@@ -181,8 +183,57 @@ class AlarmPlatformPlugin(
             AlarmForegroundService.currentIsDryRun == isDryRun
         ) {
             stopAlarmService()
+        } else {
+            AlarmForegroundService.refresh(appContext)
         }
         result.success(null)
+    }
+
+    // While held, the app is ending the challenge in front of the waiting alarm.
+    private fun appMayStopRinging(): Boolean = !AlarmForegroundService.isHeld && !(
+        AlarmForegroundService.isRinging && MergePolicy.outlivesStop(
+            AlarmForegroundService.currentOccurrence(),
+            AlarmStorage.merges(appContext),
+            AlarmStorage.snoozes(appContext),
+            System.currentTimeMillis(),
+        )
+    )
+
+    private fun handleAbsorb(call: MethodCall, result: MethodChannel.Result) {
+        val member = call.arguments<Map<String, Any?>>()?.let { parseOccurrence(it) }
+        val leadPrayer = call.argument<String>("leadPrayer")
+        val leadScheduledAt = call.argument<Number>("leadScheduledAtEpochMillis")?.toLong()
+        if (member == null || leadPrayer == null || leadScheduledAt == null) {
+            result.error("INVALID_ARGS", "the occurrence and its lead are required", null)
+            return
+        }
+        val lead = OccurrenceKey(leadPrayer, leadScheduledAt, false)
+        val absorbed = try {
+            MergedAlarms.absorb(appContext, member, lead, System.currentTimeMillis())
+        } catch (se: SecurityException) {
+            result.error("PERMISSION_DENIED", se.message, null)
+            return
+        }
+        if (absorbed != null) soundLeadInsteadOf(member, absorbed)
+        result.success(null)
+    }
+
+    private fun soundLeadInsteadOf(member: Occurrence, absorbed: Absorbed) {
+        val isSounding = AlarmForegroundService.isRinging &&
+            AlarmForegroundService.currentOccurrence().key == member.key
+        val successor = absorbed.successor
+        val ring = absorbed.ring
+        when {
+            isSounding && successor != null -> AlarmForegroundService.handOver(appContext, successor)
+            ring != null -> ContextCompat.startForegroundService(
+                activity,
+                Intent(activity, AlarmForegroundService::class.java)
+                    .setAction(AlarmForegroundService.ACTION_START)
+                    .putOccurrence(ring),
+            )
+            isSounding -> AlarmForegroundService.silence(appContext, member)
+            else -> AlarmForegroundService.refresh(appContext)
+        }
     }
 
     private fun handleSessionCommand(
@@ -220,6 +271,16 @@ class AlarmPlatformPlugin(
         snoozes = AlarmStorage.snoozes(appContext),
         nowEpochMillis = System.currentTimeMillis(),
         prayer = prayer,
+        entries = AlarmStorage.merges(appContext),
+    )
+
+    private fun activeAlarms(): List<Map<String, Any>> = ActiveAlarmPolicy.all(
+        ringing = if (AlarmForegroundService.isRinging) AlarmForegroundService.currentOccurrence() else null,
+        sessions = AlarmStorage.sessions(appContext),
+        snoozes = AlarmStorage.snoozes(appContext),
+        started = AlarmStorage.started(appContext),
+        entries = AlarmStorage.merges(appContext),
+        nowEpochMillis = System.currentTimeMillis(),
     )
 
     private fun handleStartRinging(call: MethodCall, result: MethodChannel.Result) {

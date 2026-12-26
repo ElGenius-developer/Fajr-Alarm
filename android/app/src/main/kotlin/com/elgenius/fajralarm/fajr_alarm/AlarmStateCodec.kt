@@ -84,6 +84,21 @@ object AlarmStateCodec {
         )
     }
 
+    fun encodeMerges(entries: List<MergeEntry>): String = JSONArray(
+        entries.map {
+            occurrenceToJson(it.member)
+                .put("leadPrayer", it.lead.prayer)
+                .put("leadScheduledAt", it.lead.scheduledAtEpochMillis)
+        },
+    ).toString()
+
+    fun decodeMerges(raw: String?): List<MergeEntry> = decode(raw) {
+        MergeEntry(
+            lead = OccurrenceKey(it.getString("leadPrayer"), it.getLong("leadScheduledAt"), false),
+            member = occurrenceFromJson(it),
+        )
+    }
+
     fun encodeFinished(records: List<FinishedRecord>): String = JSONArray().also { array ->
         records.forEach {
             array.put(
@@ -103,15 +118,7 @@ object AlarmStateCodec {
     fun encodeOccurrences(items: List<Occurrence>): String =
         JSONArray(items.map(::occurrenceToJson)).toString()
 
-    fun decodeOccurrences(raw: String?): List<Occurrence> =
-        decode(raw) { json ->
-            Occurrence(
-                prayer = json.getString("prayer"),
-                scheduledAtEpochMillis = json.getLong("scheduledAt"),
-                strictness = json.optString("strictness", AlarmDefaults.STRICTNESS),
-                isDryRun = json.optBoolean("isDryRun", false),
-            )
-        }
+    fun decodeOccurrences(raw: String?): List<Occurrence> = decode(raw, ::occurrenceFromJson)
 
     fun encodeSnoozes(items: List<SnoozeRecord>): String =
         JSONArray(items.map(::snoozeToJson)).toString()
@@ -149,6 +156,13 @@ object AlarmStateCodec {
         .put("scheduledAt", item.scheduledAtEpochMillis)
         .put("strictness", item.strictness)
         .put("isDryRun", item.isDryRun)
+
+    private fun occurrenceFromJson(json: JSONObject) = Occurrence(
+        prayer = json.getString("prayer"),
+        scheduledAtEpochMillis = json.getLong("scheduledAt"),
+        strictness = json.optString("strictness", AlarmDefaults.STRICTNESS),
+        isDryRun = json.optBoolean("isDryRun", false),
+    )
 
     private fun snoozeToJson(item: SnoozeRecord) = JSONObject()
         .put("prayer", item.prayer)

@@ -1,5 +1,6 @@
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/ring_session_active_alarm_source.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/active_alarm.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
@@ -78,6 +79,26 @@ void main() {
       expect(enough, [true, true, false, false]);
     },
   );
+
+  test('the card of a merged alarm names every prayer in order', () async {
+    activeAlarms.active = ActiveOccurrence(
+      prayer: Prayer.asr,
+      scheduledAt: DateTime(2026, 5, 6, 15, 20),
+      strictness: AlarmStrictness.medium,
+      state: ActiveAlarmState.ringing,
+      merged: [
+        DueOccurrence(
+          prayer: Prayer.dhuhr,
+          scheduledAt: DateTime(2026, 5, 6, 15, 10),
+          strictness: AlarmStrictness.light,
+        ),
+      ],
+    );
+
+    final alarm = (await card())!;
+
+    expect(alarm.prayers, [Prayer.dhuhr, Prayer.asr]);
+  });
 
   test('there is no card when nothing is active', () async {
     expect(await card(), isNull);

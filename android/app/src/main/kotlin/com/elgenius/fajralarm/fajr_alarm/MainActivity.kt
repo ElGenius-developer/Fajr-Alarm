@@ -26,6 +26,7 @@ class MainActivity : FlutterActivity() {
     private var pendingPermissionResult: MethodChannel.Result? = null
     private var alarmPlatformChannel: MethodChannel? = null
     private var barcodeDecoderPlugin: BarcodeDecoderPlugin? = null
+    private val triggerReceiver = TriggerReceiver(::forward)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +37,31 @@ class MainActivity : FlutterActivity() {
         if (savedInstanceState == null && !launchedByAlarm) {
             requestNotificationPermissionIfMissing()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        PendingTriggers.queue.appInFront = triggerReceiver
+    }
+
+    override fun onPause() {
+        if (PendingTriggers.queue.appInFront === triggerReceiver) PendingTriggers.queue.appInFront = null
+        super.onPause()
+    }
+
+    // A trigger Dart takes leaves the queue; one it does not take is read from there later.
+    private fun forward(payload: TriggerPayload, onDelivered: () -> Unit) {
+        alarmPlatformChannel?.invokeMethod(
+            "onAlarmTriggered",
+            payload.toMap(),
+            object : MethodChannel.Result {
+                override fun success(result: Any?) = onDelivered()
+
+                override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) = Unit
+
+                override fun notImplemented() = Unit
+            },
+        )
     }
 
     // After a first denial Android still shows the dialog next time, so only a
@@ -127,6 +153,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        alarmPlatformChannel = null
         barcodeDecoderPlugin?.dispose()
         barcodeDecoderPlugin = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -172,33 +199,19 @@ class MainActivity : FlutterActivity() {
         intent.removeExtra(AlarmExtras.PRAYER)
         intent.removeExtra(AlarmExtras.SCHEDULED_AT)
         intent.removeExtra(AlarmExtras.STRICTNESS)
-        val payload = payloadFor(occurrence, now)
-        val channel = alarmPlatformChannel
-        if (forwardImmediately && channel != null) {
-            channel.invokeMethod("onAlarmTriggered", payload.toMap())
-        } else {
-            PendingTriggers.queue.enqueue(payload)
-        }
+        val payload = PendingTriggers.payload(applicationContext, occurrence, now)
+        PendingTriggers.queue.enqueue(payload)
+        if (forwardImmediately) forward(payload) { PendingTriggers.queue.remove(payload.key) }
     }
 
     private fun ringingPayload(): TriggerPayload? {
         if (!AlarmForegroundService.isRinging) return null
-        return payloadFor(AlarmForegroundService.currentOccurrence(), System.currentTimeMillis())
-    }
-
-    private fun payloadFor(occurrence: Occurrence, nowEpochMillis: Long) = TriggerPayload(
-        isDryRun = occurrence.isDryRun,
-        snoozeUsed = AlarmStorage.isSnoozeUsed(
+        return PendingTriggers.payload(
             applicationContext,
-            nowEpochMillis,
-            occurrence.prayer,
-            occurrence.scheduledAtEpochMillis,
-            occurrence.isDryRun,
-        ),
-        prayer = occurrence.prayer,
-        scheduledAtEpochMillis = occurrence.scheduledAtEpochMillis,
-        strictness = occurrence.strictness,
-    )
+            AlarmForegroundService.currentOccurrence(),
+            System.currentTimeMillis(),
+        )
+    }
 
     private fun isVolumeHardwareKey(keyCode: Int): Boolean {
         return keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||

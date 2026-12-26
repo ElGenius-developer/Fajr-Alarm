@@ -19,6 +19,7 @@ object AlarmStorage {
     private const val KEY_STARTED = "started_occurrences_v2"
     private const val KEY_SESSIONS = "ring_sessions_v1"
     private const val KEY_FINISHED = "finished_occurrences_v1"
+    private const val KEY_MERGES = "merged_alarms_v1"
 
     private const val LEGACY_SCHEDULED_AT = "scheduled_at_epoch_millis"
     private const val LEGACY_IS_DRY_RUN = "is_dry_run"
@@ -90,6 +91,17 @@ object AlarmStorage {
         }
     }
 
+    fun merges(context: Context): List<MergeEntry> = synchronized(lock) {
+        AlarmStateCodec.decodeMerges(prefs(context).getString(KEY_MERGES, null))
+    }
+
+    fun updateMerges(context: Context, transform: (List<MergeEntry>) -> List<MergeEntry>) {
+        synchronized(lock) {
+            val updated = transform(merges(context))
+            prefs(context).edit().putString(KEY_MERGES, AlarmStateCodec.encodeMerges(updated)).apply()
+        }
+    }
+
     fun isSnoozeUsed(
         context: Context,
         nowEpochMillis: Long,
@@ -136,6 +148,7 @@ object AlarmStorage {
                 .remove(KEY_STARTED)
                 .remove(KEY_SESSIONS)
                 .remove(KEY_FINISHED)
+                .remove(KEY_MERGES)
                 .apply()
             clearLegacy(context)
         }

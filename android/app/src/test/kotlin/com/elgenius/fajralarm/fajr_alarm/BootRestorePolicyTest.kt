@@ -116,4 +116,24 @@ class BootRestorePolicyTest {
 
         assertTrue(BootRestorePolicy.resumable(listOf(ringing), emptyList(), now, ringing.key).isEmpty())
     }
+
+    @Test
+    fun aLeadOlderThanTheGraceRingsAgainWhenItsMemberIsRecent() {
+        val lead = alarm("asr", now - 2 * BootRestorePolicy.STALE_GRACE_MS)
+        val entries = listOf(MergeEntry(lead.key, Occurrence("maghrib", now - minute, "light")))
+
+        val decision = BootRestorePolicy.decide(emptyList(), now, listOf(lead)) { MergePolicy.latestAt(entries, it) }
+
+        assertEquals(listOf(lead), decision.register.map { it.occurrence })
+    }
+
+    @Test
+    fun aMemberDoesNotRingByItselfAfterAReboot() {
+        val lead = alarm("asr", now - 5 * minute)
+        val member = alarm("dhuhr", now - 6 * minute)
+
+        val resumable = BootRestorePolicy.resumable(listOf(member, lead), emptyList(), now, members = setOf(member.key))
+
+        assertEquals(listOf(lead), resumable)
+    }
 }

@@ -1,3 +1,4 @@
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -20,6 +21,7 @@ sealed class AlarmRingingEvent with _$AlarmRingingEvent {
     @Default(false) bool isDryRun,
     @Default(false) bool snoozeUsed,
     @Default(3) int remainingEmergencyOverrides,
+    @Default(<DueOccurrence>[]) List<DueOccurrence> merged,
   }) = AlarmTriggered;
 
   const factory AlarmRingingEvent.snoozeRequested() = SnoozeRequested;

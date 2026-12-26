@@ -11,6 +11,8 @@ struct AlarmRegistry {
   var generation: () -> Int
   var isLimitError: (Error) -> Bool
   var now: () -> Date
+  /// Merged into another alarm: it must not get rings of its own again.
+  var isAbsorbed: (AlarmOccurrenceKey) -> Bool = { _ in false }
 }
 
 struct AlarmSyncResult {
@@ -45,6 +47,31 @@ enum AlarmSyncExecutor {
     return true
   }
 
+  /// All or nothing. A time already past is only remembered: AlarmKit refuses it.
+  static func registerAll(
+    _ records: [FajrAlarmRecord],
+    _ registry: AlarmRegistry,
+    stillWanted: () -> Bool
+  ) async -> Bool {
+    var added: [UUID] = []
+    do {
+      for record in records {
+        if record.fireAt <= registry.now() {
+          registry.append(record)
+        } else if try await !register(record, registry, stillWanted: stillWanted) {
+          break
+        }
+        added.append(record.id)
+      }
+    } catch {
+      NSLog("Merged alarm rings could not be added: \(error.localizedDescription)")
+    }
+    if added.count == records.count && stillWanted() { return true }
+    registry.cancel(added)
+    registry.remove(Set(added))
+    return false
+  }
+
   /// Adds first, nearest first, and removes afterwards. When adding fails the
   /// unwanted alarms still go; at AlarmKit's limit the replaced ones go too and
   /// the add is retried once.
@@ -58,12 +85,12 @@ enum AlarmSyncExecutor {
     while true {
       result.added = 0
       do {
-        for alarm in plan.toAdd {
+        for alarm in plan.toAdd where !registry.isAbsorbed(alarm.occurrence) {
           for record in missingRecords(of: alarm, in: registry.load())
           where record.fireAt > registry.now() {
             // AlarmKit rejects past dates with a generic error, hence the filter.
             let registered = try await register(record, registry) {
-              registry.generation() == generation
+              registry.generation() == generation && !registry.isAbsorbed(alarm.occurrence)
             }
             // A full reset wins over a sync in flight.
             if !registered && registry.generation() != generation { return result }

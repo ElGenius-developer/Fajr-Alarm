@@ -154,6 +154,24 @@ void main() {
     );
   });
 
+  testWidgets('a close alarm warns without blocking the change', (
+    tester,
+  ) async {
+    store(Prayer.asr, const AlarmTiming.fixed(hour: 14, minute: 0));
+    store(Prayer.maghrib, const AlarmTiming.fixed(hour: 14, minute: 10));
+    await tester.pumpHome(harness);
+    await tester.openSheet('asr');
+
+    await tester.tapInSheet(find.byKey(_strictnessRow));
+    await tester.tapInSheet(find.byKey(const Key('sheet_strictness_medium')));
+    await tester.closeSheet();
+
+    expect(
+      harness.alarms.alarms[Prayer.asr]!.strictness,
+      AlarmStrictness.medium,
+    );
+  });
+
   testWidgets('leaving the screen with an unsaved step still saves it', (
     tester,
   ) async {

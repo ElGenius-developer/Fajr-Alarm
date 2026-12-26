@@ -25,6 +25,20 @@ object RingSessions {
             step.session != null
         }
 
+    /** A lead brought forward by a merge counts its rings from one again. */
+    fun restart(context: Context, occurrence: Occurrence, nowEpochMillis: Long) {
+        synchronized(AlarmStorage.lock) {
+            AlarmStorage.updateSessions(context) { current -> current.filter { it.key != occurrence.key } }
+            onAlarm(context, occurrence, isFollowUp = false, nowEpochMillis = nowEpochMillis)
+        }
+    }
+
+    fun keep(context: Context, session: RingSession, nowEpochMillis: Long) {
+        synchronized(AlarmStorage.lock) {
+            store(context, session.key, SessionStep(session), nowEpochMillis)
+        }
+    }
+
     /**
      * Runs one command on a session. False when there is no session (finished, or a strict
      * alarm), so the caller must leave the ringing alone.
@@ -93,6 +107,11 @@ object RingSessions {
         }
 
     fun sweepUnanswered(context: Context, nowEpochMillis: Long) {
+        finishUnanswered(context, nowEpochMillis)
+        MergedAlarms.expire(context, nowEpochMillis)
+    }
+
+    private fun finishUnanswered(context: Context, nowEpochMillis: Long) {
         val unanswered = ActiveAlarmPolicy.unanswered(AlarmStorage.started(context), nowEpochMillis)
         if (unanswered.isEmpty()) return
         val keys = unanswered.map { it.key }.toSet()
@@ -102,6 +121,7 @@ object RingSessions {
                 FinishedRecord(it.prayer, it.scheduledAtEpochMillis, RingSessionPolicy.MISSED, nowEpochMillis)
             }
         }
+        keys.forEach { MergedAlarms.finishWithLead(context, it, RingSessionPolicy.MISSED, nowEpochMillis) }
     }
 
     private fun store(context: Context, key: OccurrenceKey, step: SessionStep, nowEpochMillis: Long) {
@@ -121,6 +141,7 @@ object RingSessions {
             AlarmStorage.updateFinished(context) {
                 it + FinishedRecord(key.prayer, key.scheduledAtEpochMillis, outcome, nowEpochMillis)
             }
+            MergedAlarms.finishWithLead(context, key, outcome, nowEpochMillis)
         }
     }
 }

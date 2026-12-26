@@ -25,12 +25,26 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 
     private fun ring(context: Context, occurrence: Occurrence, isFollowUp: Boolean, now: Long) {
+        var sounding = occurrence
         try {
             if (!isFollowUp) AlarmScheduler.markStarted(context, occurrence, now)
-            val isSession = !occurrence.isDryRun && !Strictness.isStrict(occurrence.strictness)
-            if (isSession && !RingSessions.onAlarm(context, occurrence, isFollowUp, now)) {
-                AlarmForegroundService.silence(context, occurrence)
-                return
+            // A follow-up is not a new alarm, and test arms are never merged.
+            val decision = if (isFollowUp || occurrence.isDryRun) {
+                MergeDecision.Alone
+            } else {
+                MergedAlarms.onFired(context, occurrence, now)
+            }
+            when (decision) {
+                is MergeDecision.Silent -> {
+                    // No sound, but an app in front still has to show the member that joined.
+                    PendingTriggers.queue.offer(PendingTriggers.payload(context, decision.lead, now))
+                    return
+                }
+                is MergeDecision.Ring -> sounding = decision.lead
+                is MergeDecision.Alone -> if (!recordRing(context, occurrence, isFollowUp, now)) {
+                    AlarmForegroundService.silence(context, occurrence)
+                    return
+                }
             }
         } catch (error: RuntimeException) {
             // The alarm must still ring if its bookkeeping fails.
@@ -38,9 +52,15 @@ class AlarmReceiver : BroadcastReceiver() {
         }
         val serviceIntent = Intent(context, AlarmForegroundService::class.java).apply {
             action = AlarmForegroundService.ACTION_START
-            putOccurrence(occurrence)
+            putOccurrence(sounding)
         }
         ContextCompat.startForegroundService(context, serviceIntent)
+    }
+
+    /** False when a medium or light occurrence must stay quiet now. */
+    private fun recordRing(context: Context, occurrence: Occurrence, isFollowUp: Boolean, now: Long): Boolean {
+        val isSession = !occurrence.isDryRun && !Strictness.isStrict(occurrence.strictness)
+        return !isSession || RingSessions.onAlarm(context, occurrence, isFollowUp, now)
     }
 
     companion object {

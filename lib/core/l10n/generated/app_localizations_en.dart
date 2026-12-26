@@ -209,7 +209,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get alarmStatusChallengeActive => 'Challenge in Progress';
 
   @override
-  String get alarmStatusCompleted => 'Fajr Alarm Completed';
+  String get alarmStatusCompleted => 'Challenge completed';
 
   @override
   String get alarmStatusVacationFrozen => 'Vacation Mode Active';
@@ -1095,6 +1095,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'other': '',
     });
     return 'Time for $_temp0 prayer';
+  }
+
+  @override
+  String alarmMergedTitle(String prayers) {
+    return '$prayers alarm';
+  }
+
+  @override
+  String alarmMergedRinging(String prayers) {
+    return 'Time for $prayers';
   }
 
   @override

@@ -51,4 +51,33 @@ class ActiveAlarmPolicyTest {
 
         assertEquals("fajr", active?.get("prayer"))
     }
+
+    @Test
+    fun aMemberIsReportedAsItselfWithItsLeadsState() {
+        val lead = SnoozeRecord("maghrib", start + 1, "strict", false, start + 300_000, start)
+        val entries = listOf(MergeEntry(lead.occurrenceKey, medium))
+
+        val active = ActiveAlarmPolicy.active(null, emptyList(), listOf(lead), start + 1_000, "asr", entries)
+
+        assertEquals("asr", active?.get("prayer"))
+        assertEquals(start, active?.get("scheduledAtEpochMillis"))
+        assertEquals("snoozed", active?.get("state"))
+        assertEquals(true, active?.get("snoozeUsed"))
+    }
+
+    @Test
+    fun everyDueAlarmIsListedOldestFirstWithItsMembers() {
+        val strict = Occurrence("maghrib", start + 2_000, "strict")
+        val session = RingSessionPolicy.ring(null, medium, start)
+        val light = Occurrence("dhuhr", start - 1_000, "light")
+        val entries = listOf(MergeEntry(strict.key, light))
+
+        val all = ActiveAlarmPolicy.all(strict, listOf(session), emptyList(), emptyList(), entries, start + 3_000)
+
+        assertEquals(listOf("asr", "maghrib"), all.map { it["prayer"] })
+        assertEquals(
+            listOf(mapOf("prayer" to "dhuhr", "scheduledAtEpochMillis" to start - 1_000, "strictness" to "light")),
+            all.last()["merged"],
+        )
+    }
 }

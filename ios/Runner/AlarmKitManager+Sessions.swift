@@ -11,6 +11,12 @@ enum RingSessionStore {
   private static let finishedKey = "fajr_alarm_finished_occurrences"
 
   private static let snoozesKey = "fajr_alarm_strict_snoozes"
+  private static let mergesKey = "fajr_alarm_merged_members"
+
+  static var merges: MergeGroups {
+    get { MergeGroups(stored: UserDefaults.standard.dictionary(forKey: mergesKey) ?? [:]) }
+    set { UserDefaults.standard.set(newValue.stored, forKey: mergesKey) }
+  }
 
   static var snoozes: [String: RingSessionPolicy.Snooze] {
     (UserDefaults.standard.dictionary(forKey: snoozesKey) as? [String: [Double]] ?? [:])
@@ -103,14 +109,24 @@ extension AlarmKitManager {
   }
 
   func activeAlarm(prayer: String?) -> [String: Any]? {
-    var alerting: Set<UUID> = []
+    RingSessionPolicy.active(
+      AlarmRecordStore.loadRecords(), prayer: prayer, holds: RingSessionStore.holds,
+      snoozes: RingSessionStore.snoozes, merges: RingSessionStore.merges,
+      alerting: currentAlertingIds(), now: Date())
+  }
+
+  func activeAlarms() -> [[String: Any]] {
+    RingSessionPolicy.due(
+      AlarmRecordStore.loadRecords(), holds: RingSessionStore.holds,
+      snoozes: RingSessionStore.snoozes, merges: RingSessionStore.merges,
+      alerting: currentAlertingIds(), now: Date())
+  }
+
+  private func currentAlertingIds() -> Set<UUID> {
     #if canImport(AlarmKit)
-    if #available(iOS 26.0, *) { alerting = Self.alertingIds() ?? [] }
+    if #available(iOS 26.0, *) { return Self.alertingIds() ?? [] }
     #endif
-    return RingSessionPolicy.active(
-      AlarmRecordStore.loadRecords().filter { prayer == nil || $0.prayer == prayer },
-      holds: RingSessionStore.holds, snoozes: RingSessionStore.snoozes, alerting: alerting,
-      now: Date())
+    return []
   }
 
   /// The cascade is left as it is; only the fact of the snooze is kept.
@@ -149,7 +165,12 @@ extension AlarmKitManager {
     await rearmRunner.run {
       let now = Date()
       let records = FajrCascadePolicy.records(AlarmRecordStore.loadRecords(), in: key)
-      guard let first = records.first, !RingSessionPolicy.isStrict(first.strictness) else { return }
+      guard
+        !RingSessionStore.merges.memberKeys.contains(key),
+        let first = records.first, !RingSessionPolicy.isStrict(first.strictness)
+      else {
+        return
+      }
       let move: RingSessionPolicy.Move
       switch command {
       case .snooze:
@@ -233,23 +254,44 @@ extension AlarmKitManager {
   @MainActor
   static func sweepExpired(now: Date) {
     // Without knowing what is alerting, expiring could cut a live ring off.
-    guard let alerting = alertingIds() else { return }
-    let expired = RingSessionPolicy.expired(
-      AlarmRecordStore.loadRecords(), holds: RingSessionStore.holds, alerting: alerting, now: now)
-    for key in expired {
-      finish(key, outcome: FinishedAlarmRecord.missed, at: now)
+    if let alerting = alertingIds() {
+      let members = RingSessionStore.merges.memberKeys
+      let expired = RingSessionPolicy.expired(
+        AlarmRecordStore.loadRecords().filter { !members.contains($0.occurrence) },
+        holds: RingSessionStore.holds, alerting: alerting, now: now)
+      for key in expired {
+        finish(key, outcome: FinishedAlarmRecord.missed, at: now)
+      }
     }
+    record(RingSessionStore.merges.expiring(now: now), at: now)
   }
 
   @MainActor
   private static func finish(_ key: AlarmOccurrenceKey, outcome: String, at: Date) {
+    let members = RingSessionStore.merges.finishing(key, outcome: outcome)
+    drop(key)
+    RingSessionStore.addFinished(key, outcome: outcome, at: at)
+    record(members, at: at)
+  }
+
+  @MainActor
+  private static func record(_ finished: FinishedMembers, at: Date) {
+    RingSessionStore.merges = finished.merges
+    for item in finished.members {
+      drop(item.member.occurrence)
+      RingSessionStore.addFinished(item.member.occurrence, outcome: item.outcome, at: at)
+    }
+  }
+
+  /// Cancels every ring of one occurrence and forgets it.
+  @MainActor
+  static func drop(_ key: AlarmOccurrenceKey) {
     let records = FajrCascadePolicy.records(AlarmRecordStore.loadRecords(), in: key)
     AlarmKitScheduler.cancel(ids: records.map(\.id))
     AlarmRecordStore.remove(ids: Set(records.map(\.id)))
     AlarmRecordStore.bumpGeneration(of: [key])
     RingSessionStore.setHold(nil, for: key)
     RingSessionStore.setSnooze(nil, for: key)
-    RingSessionStore.addFinished(key, outcome: outcome, at: at)
     PendingTriggerQueue.shared.remove { $0.occurrence == key }
   }
 }
