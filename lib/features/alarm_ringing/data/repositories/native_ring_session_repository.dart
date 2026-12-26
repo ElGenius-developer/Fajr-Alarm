@@ -3,8 +3,10 @@ import 'dart:async';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/models/active_alarm_payload.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/finished_alarm.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/merged_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
@@ -17,7 +19,8 @@ class NativeRingSessionRepository
     implements
         RingSessionRepository,
         ActiveAlarmRepository,
-        PrayerActiveAlarmRepository {
+        PrayerActiveAlarmRepository,
+        MergedAlarmRepository {
   NativeRingSessionRepository({
     MethodChannel? channel,
     this.pollInterval = const Duration(seconds: 5),
@@ -50,6 +53,36 @@ class NativeRingSessionRepository
         .invokeMapMethod<Object?, Object?>('getActiveAlarm', arguments);
     return map == null ? null : parseActiveAlarm(map);
   });
+
+  @override
+  Future<Either<Failure, List<ActiveOccurrence>>> readDue() => _guard(() async {
+    final List<Object?> raw =
+        await _channel.invokeListMethod<Object?>('getActiveAlarms') ??
+        const <Object?>[];
+    return <ActiveOccurrence>[
+      for (final Object? entry in raw)
+        if (entry is Map<Object?, Object?>) ?parseActiveAlarm(entry),
+    ];
+  });
+
+  @override
+  Future<Either<Failure, Unit>> absorb({
+    required DueOccurrence member,
+    required DueOccurrence lead,
+  }) async {
+    final result = await _guard(() async {
+      await _channel.invokeMethod<void>('absorbAlarm', <String, Object?>{
+        'prayer': member.prayer.name,
+        'scheduledAtEpochMillis': member.scheduledAt.millisecondsSinceEpoch,
+        'strictness': member.strictness.name,
+        'leadPrayer': lead.prayer.name,
+        'leadScheduledAtEpochMillis': lead.scheduledAt.millisecondsSinceEpoch,
+      });
+      return unit;
+    });
+    await _refresh();
+    return result;
+  }
 
   @override
   Stream<ActiveOccurrence?> watch() async* {
@@ -139,6 +172,11 @@ class NativeRingSessionRepository
     } on MissingPluginException catch (error) {
       return Left(
         Failure.platform(message: error.message ?? 'No alarm channel'),
+      );
+    } catch (_) {
+      // A malformed answer must not stop the alarm from being shown.
+      return const Left(
+        Failure.unexpected(message: 'Unexpected alarm platform failure'),
       );
     }
   }

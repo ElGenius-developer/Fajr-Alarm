@@ -57,7 +57,7 @@
   "alarmStatusSnoozed": "غفوة — 5 دقائق",
   "alarmStatusRingingRelentless": "رنين متواصل — استيقظ الآن!",
   "alarmStatusChallengeActive": "التحدي قيد التنفيذ",
-  "alarmStatusCompleted": "تم إتمام تحدي الفجر",
+  "alarmStatusCompleted": "تم إتمام التحدي",
   "alarmStatusVacationFrozen": "وضع الإجازة مفعّل",
   "alarmSnoozeButton": "غفوة (5 دقائق)",
   "alarmStartChallengeButton": "بدء تحدي إثبات الفعل",
@@ -431,6 +431,8 @@
       }
     }
   },
+  "alarmMergedTitle": "منبه {prayers}",
+  "alarmMergedRinging": "حان وقت {prayers}",
   "alarmStopButton": "إيقاف",
   "alarmMediumHint": "ثلاث رنّات على الأكثر، ويُنهيها إتمام التحدي.",
   "homeAlarmActiveLocked": "لا يمكن تعديل هذا المنبه أو إيقافه وهو يرنّ أو في غفوة."

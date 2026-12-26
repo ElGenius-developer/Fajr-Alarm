@@ -28,7 +28,9 @@ object AlarmScheduler {
             val outcome = AlarmSyncExecutor.run(
                 desired = desired,
                 stored = AlarmStorage.scheduled(context),
-                started = AlarmStorage.started(context).map { it.key }.toSet(),
+                started = (AlarmStorage.started(context) + AlarmStorage.merges(context).map { it.member })
+                    .map { it.key }
+                    .toSet(),
                 nowEpochMillis = nowEpochMillis,
                 registrar = registrar,
             ) { updated -> AlarmStorage.updateScheduled(context) { updated } }
@@ -90,21 +92,54 @@ object AlarmScheduler {
         nowEpochMillis: Long,
     ) {
         synchronized(AlarmStorage.lock) {
-            val snoozes = AlarmStorage.snoozes(context).filter { it.prayer == prayer && it.isDryRun == isDryRun }
-            snoozes.forEach { cancelSnooze(context, it) }
-            AlarmStorage.updateSnoozes(context) { current -> current.filter { it !in snoozes } }
+            dropSnoozes(context) { it.prayer == prayer && it.isDryRun == isDryRun }
 
             AlarmStorage.updateStarted(context, nowEpochMillis) { current ->
                 current.filter { !(it.prayer == prayer && it.isDryRun == isDryRun) }
             }
             PendingTriggers.queue.removeEnded(prayer, isDryRun)
-            if (!isDryRun) RingSessions.end(context, prayer)
+            if (!isDryRun) {
+                RingSessions.end(context, prayer)
+                AlarmStorage.updateMerges(context) { MergePolicy.end(it, prayer) }
+            }
             if (scheduledAtEpochMillis != null) {
                 val key = OccurrenceKey(prayer, scheduledAtEpochMillis, isDryRun)
                 AlarmStorage.scheduled(context).filter { it.key == key }.forEach { cancelTrigger(context, it) }
                 AlarmStorage.updateScheduled(context) { current -> current.filter { it.key != key } }
             }
         }
+    }
+
+    /** A merged member rings only through its lead: everything armed for it goes. */
+    fun cancelRings(context: Context, occurrence: Occurrence, nowEpochMillis: Long) {
+        synchronized(AlarmStorage.lock) {
+            val key = occurrence.key
+            cancelFollowUp(context, occurrence)
+            AlarmStorage.updateSessions(context) { current -> current.filter { it.key != key } }
+            dropSnoozes(context) { it.occurrenceKey == key }
+            AlarmStorage.updateStarted(context, nowEpochMillis) { current -> current.filter { it.key != key } }
+            cancelTrigger(context, occurrence)
+            AlarmStorage.updateScheduled(context) { current -> current.filter { it.key != key } }
+            PendingTriggers.queue.remove(key)
+        }
+    }
+
+    /** Cancels a snooze still ahead of a lead that rings now; the one snooze stays used. */
+    fun spendSnooze(context: Context, key: OccurrenceKey, nowEpochMillis: Long) {
+        synchronized(AlarmStorage.lock) {
+            val pending = AlarmStorage.snoozes(context)
+                .filter { it.occurrenceKey == key && it.dueAtEpochMillis > nowEpochMillis }
+            pending.forEach { cancelSnooze(context, it) }
+            AlarmStorage.updateSnoozes(context) { current ->
+                current.map { if (it in pending) it.copy(dueAtEpochMillis = nowEpochMillis) else it }
+            }
+        }
+    }
+
+    private fun dropSnoozes(context: Context, matches: (SnoozeRecord) -> Boolean) {
+        val dropped = AlarmStorage.snoozes(context).filter(matches)
+        dropped.forEach { cancelSnooze(context, it) }
+        AlarmStorage.updateSnoozes(context) { current -> current.filter { it !in dropped } }
     }
 
     fun cancelAll(context: Context) {
@@ -125,17 +160,21 @@ object AlarmScheduler {
             val sounding = AlarmForegroundService.currentOccurrence().key
                 .takeIf { AlarmForegroundService.isRinging }
 
+            val merges = AlarmStorage.merges(context)
             val ringing = if (fromBoot) {
                 BootRestorePolicy.resumable(
                     AlarmStorage.started(context),
                     AlarmStorage.snoozes(context),
                     nowEpochMillis,
                     sounding,
+                    merges.map { it.member.key }.toSet(),
                 )
             } else {
                 emptyList()
             }
-            val decision = BootRestorePolicy.decide(AlarmStorage.scheduled(context), nowEpochMillis, ringing)
+            val decision = BootRestorePolicy.decide(AlarmStorage.scheduled(context), nowEpochMillis, ringing) {
+                MergePolicy.latestAt(merges, it)
+            }
             decision.register.forEach { registration ->
                 guarded("restore ${registration.occurrence.key}") {
                     registerTrigger(context, registration.occurrence, registration.triggerAtEpochMillis)

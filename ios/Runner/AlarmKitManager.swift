@@ -250,6 +250,12 @@ final class AlarmKitManager {
     case "getActiveAlarm":
       result(activeAlarm(prayer: (call.arguments as? [String: Any])?["prayer"] as? String))
 
+    case "getActiveAlarms":
+      result(activeAlarms())
+
+    case "absorbAlarm":
+      handleAbsorbAlarm(call.arguments, result: result)
+
     case "takeFinishedAlarms":
       MainActor.assumeIsolated { result(takeFinishedAlarms()) }
 

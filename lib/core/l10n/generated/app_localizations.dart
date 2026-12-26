@@ -440,7 +440,7 @@ abstract class AppLocalizations {
   /// No description provided for @alarmStatusCompleted.
   ///
   /// In en, this message translates to:
-  /// **'Fajr Alarm Completed'**
+  /// **'Challenge completed'**
   String get alarmStatusCompleted;
 
   /// No description provided for @alarmStatusVacationFrozen.
@@ -1894,6 +1894,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Time for {prayer, select, fajr{Fajr} dhuhr{Dhuhr} asr{Asr} maghrib{Maghrib} isha{Isha} jumuah{Jumuah} other{}} prayer'**
   String alarmPrayerRinging(String prayer);
+
+  /// No description provided for @alarmMergedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{prayers} alarm'**
+  String alarmMergedTitle(String prayers);
+
+  /// No description provided for @alarmMergedRinging.
+  ///
+  /// In en, this message translates to:
+  /// **'Time for {prayers}'**
+  String alarmMergedRinging(String prayers);
 
   /// No description provided for @alarmStopButton.
   ///

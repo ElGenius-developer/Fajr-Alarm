@@ -65,3 +65,9 @@
 ## Strictness levels (#47)
 - Medium and light ring natively (ring count, next ring, missed/stopped live in native storage); Dart never calls `startRinging` or pins the screen for them. Strict is unchanged.
 - History (#51) implements `AlarmOutcomeRecorder`; home card (#48) and Light Check (#49) read `ActiveAlarmRepository`.
+
+## Merged alarms (#50)
+- Native storage owns the group (lead plus members); Dart reads it with `getActiveAlarms` and merges with `absorbAlarm`. Lead: Fajr, else strictest, else latest; the rule lives in `merge_rules.dart` and Android `MergePolicy.kt` and must stay the same in both.
+- Android merges natively when an alarm fires, even with the app closed. iOS merges only once the app opens (FR-9.5).
+- Dart must end every member itself (`endAlarmGroup`): `endActiveAlarm` on a lead forgets its members without recording an outcome.
+- On Android a strict alarm waiting behind an open medium challenge is muted only while the challenge hold is renewed (90 s), so it cannot stay silent if the app dies.

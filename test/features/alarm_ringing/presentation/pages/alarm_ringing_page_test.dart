@@ -3,6 +3,9 @@ import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_state_entity.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_event.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_state.dart';
@@ -99,6 +102,56 @@ void main() {
         expect(find.text('بدء تحدي إثبات الفعل'), findsOneWidget);
       },
     );
+
+    for (final (locale, title, headline) in [
+      ('en', 'Dhuhr and Asr alarm', 'Time for Dhuhr and Asr'),
+      ('ar', 'منبه الظهر والعصر', 'حان وقت الظهر والعصر'),
+    ]) {
+      testWidgets('names every prayer of a merged alarm ($locale)', (
+        tester,
+      ) async {
+        when(() => mockBloc.state).thenReturn(
+          AlarmRingingState(
+            entity: AlarmStateEntity(
+              status: AlarmStatus.ringingInitial,
+              prayer: Prayer.asr,
+              scheduledAt: DateTime(2026, 5, 6, 15, 20),
+              merged: [
+                DueOccurrence(
+                  prayer: Prayer.dhuhr,
+                  scheduledAt: DateTime(2026, 5, 6, 15, 10),
+                  strictness: AlarmStrictness.light,
+                ),
+              ],
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(buildTestWidget(locale: Locale(locale)));
+
+        expect(find.text(title), findsOneWidget);
+        expect(find.text(headline), findsOneWidget);
+      });
+    }
+
+    testWidgets('a strict alarm of another prayer does not name Fajr', (
+      tester,
+    ) async {
+      when(() => mockBloc.state).thenReturn(
+        const AlarmRingingState(
+          entity: AlarmStateEntity(
+            status: AlarmStatus.ringingInitial,
+            prayer: Prayer.dhuhr,
+          ),
+        ),
+      );
+
+      await tester.pumpWidget(buildTestWidget());
+
+      expect(find.text('Dhuhr alarm'), findsOneWidget);
+      expect(find.text('Time for Dhuhr prayer'), findsOneWidget);
+      expect(find.textContaining('Fajr'), findsNothing);
+    });
 
     testWidgets('shows snooze countdown in snoozed5Min', (tester) async {
       when(() => mockBloc.state).thenReturn(

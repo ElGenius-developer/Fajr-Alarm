@@ -389,7 +389,7 @@ private struct LimitReached: Error {}
 private struct ScheduleBroke: Error {}
 
 /// Stands in for AlarmKit and the record store.
-private final class FakeRegistry {
+final class FakeRegistry {
   var records: [FajrAlarmRecord] = []
   var alarms: Set<UUID> = []
   var capacity = Int.max
@@ -516,6 +516,32 @@ final class AlarmSyncExecutorTests: XCTestCase {
 
     XCTAssertEqual(fake.records.count, cascadeSize)
     XCTAssertEqual(Set(fake.records.map(\.fireAt)).count, cascadeSize)
+  }
+
+  func testAReSyncNeverRegistersAnAbsorbedOccurrenceAgain() async {
+    let fake = FakeRegistry()
+    let dhuhr = fake.want("dhuhr", hoursAhead: 5)
+    var registry = fake.registry
+    registry.isAbsorbed = { $0 == dhuhr.occurrence }
+
+    let outcome = await AlarmSyncExecutor.sync(
+      [dhuhr, fake.want("asr", hoursAhead: 8)], registry)
+
+    XCTAssertEqual(fake.prayers(), ["asr"])
+    XCTAssertEqual(outcome.added, 1)
+  }
+
+  func testAnOccurrenceAbsorbedWhileItIsBeingAddedKeepsNoRing() async {
+    let fake = FakeRegistry()
+    var absorbed = false
+    fake.onSchedule = { absorbed = true }
+    var registry = fake.registry
+    registry.isAbsorbed = { _ in absorbed }
+
+    _ = await AlarmSyncExecutor.sync([fake.want("fajr", hoursAhead: 5)], registry)
+
+    XCTAssertTrue(fake.alarms.isEmpty)
+    XCTAssertTrue(fake.records.isEmpty)
   }
 
   func testCancellingTheDryRunAlsoEndsOneThatStarted() {

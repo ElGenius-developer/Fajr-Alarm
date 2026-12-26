@@ -9,6 +9,8 @@ struct FajrAlarmRecord: Equatable {
   let isDryRun: Bool
   let prayer: String
   let strictness: String
+  /// False for a ring used before a medium merge restarted its count of three.
+  var countsTowardLimit: Bool
 
   init(
     id: UUID,
@@ -16,7 +18,8 @@ struct FajrAlarmRecord: Equatable {
     cascadeStart: Date,
     isDryRun: Bool,
     prayer: String = PrayerNames.defaultPrayer,
-    strictness: String = PrayerNames.defaultStrictness
+    strictness: String = PrayerNames.defaultStrictness,
+    countsTowardLimit: Bool = true
   ) {
     self.id = id
     self.fireAt = fireAt
@@ -24,6 +27,7 @@ struct FajrAlarmRecord: Equatable {
     self.isDryRun = isDryRun
     self.prayer = prayer
     self.strictness = strictness
+    self.countsTowardLimit = countsTowardLimit
   }
 
   /// Records saved by v1.0 have no prayer/strictness keys: they are Fajr/strict.
@@ -42,7 +46,8 @@ struct FajrAlarmRecord: Equatable {
       cascadeStart: Date(timeIntervalSince1970: cascadeStart),
       isDryRun: dictionary["isDryRun"] as? Bool ?? false,
       prayer: dictionary["prayer"] as? String ?? PrayerNames.defaultPrayer,
-      strictness: dictionary["strictness"] as? String ?? PrayerNames.defaultStrictness
+      strictness: dictionary["strictness"] as? String ?? PrayerNames.defaultStrictness,
+      countsTowardLimit: dictionary["countsTowardLimit"] as? Bool ?? true
     )
   }
 
@@ -54,6 +59,7 @@ struct FajrAlarmRecord: Equatable {
       "isDryRun": isDryRun,
       "prayer": prayer,
       "strictness": strictness,
+      "countsTowardLimit": countsTowardLimit,
     ]
   }
 

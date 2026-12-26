@@ -11,6 +11,9 @@ data class SnoozeRecord(
     val occurrenceKey: OccurrenceKey
         get() = OccurrenceKey(prayer, occurrenceAtEpochMillis, isDryRun)
 
+    val occurrence: Occurrence
+        get() = Occurrence(prayer, occurrenceAtEpochMillis, strictness, isDryRun)
+
     fun isSessionActive(nowEpochMillis: Long): Boolean =
         nowEpochMillis - firstSnoozedAtEpochMillis < SNOOZE_SESSION_MS
 

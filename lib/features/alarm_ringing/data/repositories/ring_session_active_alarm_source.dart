@@ -1,6 +1,7 @@
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/active_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/rules/merge_rules.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/active_alarm.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/repositories/active_alarm_source.dart';
 
@@ -24,7 +25,7 @@ class RingSessionActiveAlarmSource implements ActiveAlarmSource {
     final bool isSnoozed = active.state == ActiveAlarmState.snoozed;
     final bool hasChallenge = active.strictness.hasChallenge;
     return ActiveAlarm(
-      prayers: [active.prayer],
+      prayers: prayersInGroup(active.prayer, active.scheduledAt, active.merged),
       phase: isSnoozed ? ActiveAlarmPhase.snoozed : ActiveAlarmPhase.ringing,
       strictness: active.strictness,
       countdownEndsAt: isSnoozed ? active.nextRingAt : null,

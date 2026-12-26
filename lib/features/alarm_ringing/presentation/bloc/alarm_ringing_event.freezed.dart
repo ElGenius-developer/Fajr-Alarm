@@ -156,11 +156,11 @@ return vacationEnded(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)?  alarmTriggered,TResult Function()?  snoozeRequested,TResult Function()?  stopRequested,TResult Function()?  snoozeTicked,TResult Function()?  relentlessTicked,TResult Function()?  challengeStarted,TResult Function()?  challengeRejected,TResult Function()?  challengeSucceeded,TResult Function()?  emergencyHoldStarted,TResult Function()?  emergencyHoldTicked,TResult Function()?  emergencyHoldReleased,TResult Function()?  vacationFrozen,TResult Function()?  vacationEnded,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>({TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides,  List<DueOccurrence> merged)?  alarmTriggered,TResult Function()?  snoozeRequested,TResult Function()?  stopRequested,TResult Function()?  snoozeTicked,TResult Function()?  relentlessTicked,TResult Function()?  challengeStarted,TResult Function()?  challengeRejected,TResult Function()?  challengeSucceeded,TResult Function()?  emergencyHoldStarted,TResult Function()?  emergencyHoldTicked,TResult Function()?  emergencyHoldReleased,TResult Function()?  vacationFrozen,TResult Function()?  vacationEnded,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PreFajrLockEntered() when preFajrLockEntered != null:
 return preFajrLockEntered(_that.scheduledAt,_that.isDryRun,_that.remainingEmergencyOverrides);case AlarmTriggered() when alarmTriggered != null:
-return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides);case SnoozeRequested() when snoozeRequested != null:
+return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides,_that.merged);case SnoozeRequested() when snoozeRequested != null:
 return snoozeRequested();case StopRequested() when stopRequested != null:
 return stopRequested();case SnoozeTicked() when snoozeTicked != null:
 return snoozeTicked();case RelentlessTicked() when relentlessTicked != null:
@@ -190,11 +190,11 @@ return vacationEnded();case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)  preFajrLockEntered,required TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)  alarmTriggered,required TResult Function()  snoozeRequested,required TResult Function()  stopRequested,required TResult Function()  snoozeTicked,required TResult Function()  relentlessTicked,required TResult Function()  challengeStarted,required TResult Function()  challengeRejected,required TResult Function()  challengeSucceeded,required TResult Function()  emergencyHoldStarted,required TResult Function()  emergencyHoldTicked,required TResult Function()  emergencyHoldReleased,required TResult Function()  vacationFrozen,required TResult Function()  vacationEnded,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>({required TResult Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)  preFajrLockEntered,required TResult Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides,  List<DueOccurrence> merged)  alarmTriggered,required TResult Function()  snoozeRequested,required TResult Function()  stopRequested,required TResult Function()  snoozeTicked,required TResult Function()  relentlessTicked,required TResult Function()  challengeStarted,required TResult Function()  challengeRejected,required TResult Function()  challengeSucceeded,required TResult Function()  emergencyHoldStarted,required TResult Function()  emergencyHoldTicked,required TResult Function()  emergencyHoldReleased,required TResult Function()  vacationFrozen,required TResult Function()  vacationEnded,}) {final _that = this;
 switch (_that) {
 case PreFajrLockEntered():
 return preFajrLockEntered(_that.scheduledAt,_that.isDryRun,_that.remainingEmergencyOverrides);case AlarmTriggered():
-return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides);case SnoozeRequested():
+return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides,_that.merged);case SnoozeRequested():
 return snoozeRequested();case StopRequested():
 return stopRequested();case SnoozeTicked():
 return snoozeTicked();case RelentlessTicked():
@@ -220,11 +220,11 @@ return vacationEnded();}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult? Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides)?  alarmTriggered,TResult? Function()?  snoozeRequested,TResult? Function()?  stopRequested,TResult? Function()?  snoozeTicked,TResult? Function()?  relentlessTicked,TResult? Function()?  challengeStarted,TResult? Function()?  challengeRejected,TResult? Function()?  challengeSucceeded,TResult? Function()?  emergencyHoldStarted,TResult? Function()?  emergencyHoldTicked,TResult? Function()?  emergencyHoldReleased,TResult? Function()?  vacationFrozen,TResult? Function()?  vacationEnded,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>({TResult? Function( DateTime scheduledAt,  bool isDryRun,  int remainingEmergencyOverrides)?  preFajrLockEntered,TResult? Function( DateTime? scheduledAt,  Prayer prayer,  AlarmStrictness strictness,  bool isDryRun,  bool snoozeUsed,  int remainingEmergencyOverrides,  List<DueOccurrence> merged)?  alarmTriggered,TResult? Function()?  snoozeRequested,TResult? Function()?  stopRequested,TResult? Function()?  snoozeTicked,TResult? Function()?  relentlessTicked,TResult? Function()?  challengeStarted,TResult? Function()?  challengeRejected,TResult? Function()?  challengeSucceeded,TResult? Function()?  emergencyHoldStarted,TResult? Function()?  emergencyHoldTicked,TResult? Function()?  emergencyHoldReleased,TResult? Function()?  vacationFrozen,TResult? Function()?  vacationEnded,}) {final _that = this;
 switch (_that) {
 case PreFajrLockEntered() when preFajrLockEntered != null:
 return preFajrLockEntered(_that.scheduledAt,_that.isDryRun,_that.remainingEmergencyOverrides);case AlarmTriggered() when alarmTriggered != null:
-return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides);case SnoozeRequested() when snoozeRequested != null:
+return alarmTriggered(_that.scheduledAt,_that.prayer,_that.strictness,_that.isDryRun,_that.snoozeUsed,_that.remainingEmergencyOverrides,_that.merged);case SnoozeRequested() when snoozeRequested != null:
 return snoozeRequested();case StopRequested() when stopRequested != null:
 return stopRequested();case SnoozeTicked() when snoozeTicked != null:
 return snoozeTicked();case RelentlessTicked() when relentlessTicked != null:
@@ -320,7 +320,7 @@ as int,
 
 
 class AlarmTriggered implements AlarmRingingEvent {
-  const AlarmTriggered({this.scheduledAt, this.prayer = Prayer.fajr, this.strictness = AlarmStrictness.strict, this.isDryRun = false, this.snoozeUsed = false, this.remainingEmergencyOverrides = 3});
+  const AlarmTriggered({this.scheduledAt, this.prayer = Prayer.fajr, this.strictness = AlarmStrictness.strict, this.isDryRun = false, this.snoozeUsed = false, this.remainingEmergencyOverrides = 3,  List<DueOccurrence> merged = const <DueOccurrence>[]}): _merged = merged;
   
 
  final  DateTime? scheduledAt;
@@ -329,6 +329,13 @@ class AlarmTriggered implements AlarmRingingEvent {
 @JsonKey() final  bool isDryRun;
 @JsonKey() final  bool snoozeUsed;
 @JsonKey() final  int remainingEmergencyOverrides;
+ final  List<DueOccurrence> _merged;
+@JsonKey() List<DueOccurrence> get merged {
+  if (_merged is EqualUnmodifiableListView) return _merged;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_merged);
+}
+
 
 /// Create a copy of AlarmRingingEvent
 /// with the given fields replaced by the non-null parameter values.
@@ -340,18 +347,18 @@ $AlarmTriggeredCopyWith<AlarmTriggered> get copyWith => _$AlarmTriggeredCopyWith
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmTriggered&&(identical(other.scheduledAt, scheduledAt) || other.scheduledAt == scheduledAt)&&(identical(other.prayer, prayer) || other.prayer == prayer)&&(identical(other.strictness, strictness) || other.strictness == strictness)&&(identical(other.isDryRun, isDryRun) || other.isDryRun == isDryRun)&&(identical(other.snoozeUsed, snoozeUsed) || other.snoozeUsed == snoozeUsed)&&(identical(other.remainingEmergencyOverrides, remainingEmergencyOverrides) || other.remainingEmergencyOverrides == remainingEmergencyOverrides));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is AlarmTriggered&&(identical(other.scheduledAt, scheduledAt) || other.scheduledAt == scheduledAt)&&(identical(other.prayer, prayer) || other.prayer == prayer)&&(identical(other.strictness, strictness) || other.strictness == strictness)&&(identical(other.isDryRun, isDryRun) || other.isDryRun == isDryRun)&&(identical(other.snoozeUsed, snoozeUsed) || other.snoozeUsed == snoozeUsed)&&(identical(other.remainingEmergencyOverrides, remainingEmergencyOverrides) || other.remainingEmergencyOverrides == remainingEmergencyOverrides)&&const DeepCollectionEquality().equals(other.merged, _merged));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,scheduledAt,prayer,strictness,isDryRun,snoozeUsed,remainingEmergencyOverrides);
+    return Object.hash(runtimeType,scheduledAt,prayer,strictness,isDryRun,snoozeUsed,remainingEmergencyOverrides,const DeepCollectionEquality().hash(_merged));
 }
 
 @override
 String toString() {
-    return 'AlarmRingingEvent.alarmTriggered(scheduledAt: $scheduledAt, prayer: $prayer, strictness: $strictness, isDryRun: $isDryRun, snoozeUsed: $snoozeUsed, remainingEmergencyOverrides: $remainingEmergencyOverrides)';
+    return 'AlarmRingingEvent.alarmTriggered(scheduledAt: $scheduledAt, prayer: $prayer, strictness: $strictness, isDryRun: $isDryRun, snoozeUsed: $snoozeUsed, remainingEmergencyOverrides: $remainingEmergencyOverrides, merged: $merged)';
 }
 
 
@@ -362,7 +369,7 @@ abstract mixin class $AlarmTriggeredCopyWith<$Res> implements $AlarmRingingEvent
   factory $AlarmTriggeredCopyWith(AlarmTriggered value, $Res Function(AlarmTriggered) _then) = _$AlarmTriggeredCopyWithImpl;
 @useResult
 $Res call({
- DateTime? scheduledAt, Prayer prayer, AlarmStrictness strictness, bool isDryRun, bool snoozeUsed, int remainingEmergencyOverrides
+ DateTime? scheduledAt, Prayer prayer, AlarmStrictness strictness, bool isDryRun, bool snoozeUsed, int remainingEmergencyOverrides, List<DueOccurrence> merged
 });
 
 
@@ -379,7 +386,7 @@ class _$AlarmTriggeredCopyWithImpl<$Res>
 
 /// Create a copy of AlarmRingingEvent
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') $Res call({Object? scheduledAt = freezed,Object? prayer = null,Object? strictness = null,Object? isDryRun = null,Object? snoozeUsed = null,Object? remainingEmergencyOverrides = null,}) {
+@pragma('vm:prefer-inline') $Res call({Object? scheduledAt = freezed,Object? prayer = null,Object? strictness = null,Object? isDryRun = null,Object? snoozeUsed = null,Object? remainingEmergencyOverrides = null,Object? merged = null,}) {
   return _then(AlarmTriggered(
 scheduledAt: freezed == scheduledAt ? _self.scheduledAt : scheduledAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,prayer: null == prayer ? _self.prayer : prayer // ignore: cast_nullable_to_non_nullable
@@ -387,7 +394,8 @@ as Prayer,strictness: null == strictness ? _self.strictness : strictness // igno
 as AlarmStrictness,isDryRun: null == isDryRun ? _self.isDryRun : isDryRun // ignore: cast_nullable_to_non_nullable
 as bool,snoozeUsed: null == snoozeUsed ? _self.snoozeUsed : snoozeUsed // ignore: cast_nullable_to_non_nullable
 as bool,remainingEmergencyOverrides: null == remainingEmergencyOverrides ? _self.remainingEmergencyOverrides : remainingEmergencyOverrides // ignore: cast_nullable_to_non_nullable
-as int,
+as int,merged: null == merged ? _self._merged : merged // ignore: cast_nullable_to_non_nullable
+as List<DueOccurrence>,
   ));
 }
 

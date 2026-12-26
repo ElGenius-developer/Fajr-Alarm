@@ -42,4 +42,14 @@ class ServiceRecoveryPolicyTest {
 
         assertTrue(ServiceRecoveryPolicy.recover(listOf(morning, latest), now).waiting.isEmpty())
     }
+
+    @Test
+    fun aMemberIsNotRecoveredInPlaceOfItsLead() {
+        val lead = Occurrence("fajr", 1_000L, "strict")
+        val member = Occurrence("dhuhr", 2_000L, "strict")
+
+        val recovery = ServiceRecoveryPolicy.recover(listOf(lead, member), 3_000L, setOf(member.key))
+
+        assertEquals(ServiceRecovery(lead, emptyList()), recovery)
+    }
 }

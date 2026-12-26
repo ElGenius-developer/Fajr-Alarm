@@ -82,13 +82,13 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
     if (!mounted) {
       return false;
     }
-    return result.fold((_) => false, (AlarmTrigger? trigger) {
-      if (trigger == null) {
-        return false;
-      }
-      _openAlarmRinging(trigger);
-      return !trigger.isDryRun;
-    });
+    final AlarmTrigger? trigger = result.fold((_) => null, (t) => t);
+    // Alarms that rang while the app was closed merge now (FR-9.5).
+    if (trigger == null) {
+      return showDueAlarms(_router);
+    }
+    await showOrDeferAlarm(_router, trigger);
+    return !trigger.isDryRun;
   }
 
   Future<void> _settleMissedOccurrences({
@@ -117,7 +117,7 @@ class _FajrAlarmAppState extends State<FajrAlarmApp>
 
   void _openAlarmRinging(AlarmTrigger trigger) {
     if (mounted) {
-      showOrDeferAlarm(_router, trigger);
+      unawaited(showOrDeferAlarm(_router, trigger));
     }
   }
 

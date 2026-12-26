@@ -130,6 +130,7 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
           snoozeUsed: event.snoozeUsed,
           remainingEmergencyOverrides: event.remainingEmergencyOverrides,
           relentlessCycleCount: 0,
+          merged: event.merged,
         ),
         snoozeRemainingSeconds: 0,
         emergencyHoldElapsedSeconds: 0,
@@ -175,6 +176,7 @@ class AlarmRingingBloc extends Bloc<AlarmRingingEvent, AlarmRingingState> {
           isDryRun: event.isDryRun,
           snoozeUsed: false,
           relentlessCycleCount: 0,
+          merged: event.merged,
         ),
         canSnooze:
             active == null || active.prayer != event.prayer || active.canSnooze,

@@ -97,7 +97,15 @@ extension AlarmKitManager {
     let rawMillis = (args?["scheduledAtEpochMillis"] as? NSNumber)?.int64Value
     let millis = rawMillis.flatMap { $0 > 0 ? $0 : nil }
     let isDryRun = args?["isDryRun"] as? Bool ?? false
-    stopForegroundAudio()
+    let endsMemberOnly =
+      !isDryRun
+      && millis.map {
+        RingSessionStore.merges.lead(of: AlarmOccurrenceKey(prayer: prayer, epochMillis: $0)) != nil
+      } == true
+    // The lead may still be ringing when one of its members ends.
+    if !endsMemberOnly {
+      stopForegroundAudio()
+    }
     #if canImport(AlarmKit)
     if #available(iOS 26.0, *) {
       endOccurrences(prayer: prayer, cascadeStartMillis: millis, isDryRun: isDryRun)
@@ -190,7 +198,8 @@ extension AlarmKitManager {
       cancel: AlarmKitScheduler.cancel(ids:),
       generation: { AlarmRecordStore.globalGeneration },
       isLimitError: AlarmKitScheduler.isMaximumLimitReached,
-      now: Date.init
+      now: Date.init,
+      isAbsorbed: { RingSessionStore.merges.memberKeys.contains($0) }
     )
   }
 
@@ -294,6 +303,10 @@ extension AlarmKitManager {
     }
     AlarmRecordStore.bumpGeneration(of: ended)
     for key in ended { RingSessionStore.setSnooze(nil, for: key) }
+    if !isDryRun {
+      RingSessionStore.merges = RingSessionStore.merges.ending(
+        ended, everyMemberOf: cascadeStartMillis == nil ? prayer : nil)
+    }
 
     PendingTriggerQueue.shared.remove { trigger in
       trigger.prayer == prayer && trigger.isDryRun == isDryRun
@@ -308,6 +321,7 @@ extension AlarmKitManager {
     let stored = AlarmRecordStore.loadRecords()
     AlarmRecordStore.clearRecords()
     RingSessionStore.clearSnoozes()
+    RingSessionStore.merges = MergeGroups()
     AlarmKitScheduler.cancel(ids: stored.map(\.id))
     AlarmKitScheduler.cancelLegacyCascade()
     AlarmKitScheduler.cancel(ids: ((try? AlarmManager.shared.alarms) ?? []).map(\.id))
@@ -330,7 +344,8 @@ extension AlarmKitManager {
         prayer: occurrence.prayer,
         cascadeStart: occurrence.cascadeStart,
         now: now
-      )
+      ),
+      !RingSessionStore.merges.memberKeys.contains(record.occurrence)
     else {
       return
     }
@@ -351,7 +366,8 @@ extension AlarmKitManager {
 
 extension AlarmKitManager {
   @MainActor
-  static func enqueueTrigger(for occurrence: AlarmOccurrenceRef) {
+  static func enqueueTrigger(for ringing: AlarmOccurrenceRef) {
+    let occurrence = leadOccurrence(of: ringing)
     let now = Date()
     let records = AlarmRecordStore.loadRecords()
     let record: FajrAlarmRecord?
@@ -376,5 +392,18 @@ extension AlarmKitManager {
         snoozeUsed: false
       )
     )
+  }
+
+  /// A merged member's alarm opens its lead's challenge.
+  private static func leadOccurrence(of occurrence: AlarmOccurrenceRef) -> AlarmOccurrenceRef {
+    guard
+      let start = occurrence.cascadeStart,
+      let lead = RingSessionStore.merges.lead(
+        of: AlarmOccurrenceKey(prayer: occurrence.prayer, cascadeStart: start))
+    else {
+      return occurrence
+    }
+    return AlarmOccurrenceRef(
+      prayer: lead.prayer, cascadeStartEpoch: Double(lead.epochMillis) / 1000)
   }
 }

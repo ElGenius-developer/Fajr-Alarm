@@ -7,6 +7,14 @@
     <string name="alarm_title_maghrib">Maghrib prayer</string>
     <string name="alarm_title_isha">Isha prayer</string>
     <string name="alarm_title_jumuah">Jumuah prayer</string>
+    <string name="alarm_title_merged">Merged alarm: %1$s</string>
+    <string name="alarm_prayer_separator">", "</string>
+    <string name="prayer_fajr">Fajr</string>
+    <string name="prayer_dhuhr">Dhuhr</string>
+    <string name="prayer_asr">Asr</string>
+    <string name="prayer_maghrib">Maghrib</string>
+    <string name="prayer_isha">Isha</string>
+    <string name="prayer_jumuah">Jumuah</string>
     <string name="alarm_text">Stand on your prayer rug to verify and stop the alarm</string>
     <string name="alarm_action_stop">Stop</string>
     <string name="alarm_action_snooze">Snooze</string>

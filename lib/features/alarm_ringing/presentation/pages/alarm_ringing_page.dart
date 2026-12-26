@@ -4,10 +4,13 @@ import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/rules/merge_rules.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_event.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_state.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/widgets/emergency_override_button.dart';
+import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
+import 'package:fajr_alarm/features/prayer_schedule/presentation/widgets/alarm_text.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -39,11 +42,15 @@ class AlarmRingingPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: BlocBuilder<AlarmRingingBloc, AlarmRingingState>(
-          builder: (context, state) => Text(
-            state.entity.strictness.isStrict
-                ? l10n.alarmRingingTitle
-                : l10n.alarmPrayerTitle(state.entity.prayer.name),
-          ),
+          builder: (context, state) {
+            final String? names = _mergedNames(context, state);
+            if (names != null) return Text(l10n.alarmMergedTitle(names));
+            return Text(
+              state.entity.prayer == Prayer.fajr
+                  ? l10n.alarmRingingTitle
+                  : l10n.alarmPrayerTitle(state.entity.prayer.name),
+            );
+          },
         ),
         automaticallyImplyLeading: false,
       ),
@@ -63,6 +70,7 @@ class AlarmRingingPage extends StatelessWidget {
           builder: (context, state) {
             final status = state.entity.status;
             final strictness = state.entity.strictness;
+            final names = _mergedNames(context, state);
             final isRingingOrSnoozed =
                 status == AlarmStatus.ringingInitial ||
                 status == AlarmStatus.snoozed5Min ||
@@ -170,12 +178,16 @@ class AlarmRingingPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 20),
                             Text(
-                              !strictness.isStrict &&
-                                      status == AlarmStatus.ringingInitial
-                                  ? l10n.alarmPrayerRinging(
-                                      state.entity.prayer.name,
-                                    )
-                                  : _statusHeadline(status, l10n),
+                              switch (status) {
+                                AlarmStatus.ringingInitial when names != null =>
+                                  l10n.alarmMergedRinging(names),
+                                AlarmStatus.ringingInitial
+                                    when state.entity.prayer != Prayer.fajr =>
+                                  l10n.alarmPrayerRinging(
+                                    state.entity.prayer.name,
+                                  ),
+                                _ => _statusHeadline(status, l10n),
+                              },
                               textAlign: TextAlign.center,
                               style: theme.textTheme.headlineMedium?.copyWith(
                                 color: tokens.textPrimary,
@@ -306,6 +318,15 @@ class AlarmRingingPage extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// The prayers of a merged alarm; null when nothing is merged.
+  String? _mergedNames(BuildContext context, AlarmRingingState state) {
+    final entity = state.entity;
+    if (entity.merged.isEmpty) return null;
+    return AlarmText.of(
+      context,
+    ).prayers(prayersInGroup(entity.prayer, entity.scheduledAt, entity.merged));
   }
 
   IconData _statusIcon(AlarmStatus status) {

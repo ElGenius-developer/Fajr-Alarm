@@ -7,8 +7,13 @@ class DeferredAlarmTriggers {
   final List<AlarmTrigger> _waiting = <AlarmTrigger>[];
 
   void add(AlarmTrigger trigger) {
-    if (!_waiting.any((AlarmTrigger t) => isSameAlarm(t, trigger))) {
+    final int index = _waiting.indexWhere(
+      (AlarmTrigger t) => isSameAlarm(t, trigger),
+    );
+    if (index < 0) {
       _waiting.add(trigger);
+    } else if (trigger.merged.length > _waiting[index].merged.length) {
+      _waiting[index] = trigger;
     }
   }
 
@@ -21,12 +26,3 @@ class DeferredAlarmTriggers {
 
   AlarmTrigger? takeNext() => _waiting.isEmpty ? null : _waiting.removeAt(0);
 }
-
-/// Whether both triggers are rings of one occurrence. An unknown time matches
-/// any time of the same prayer.
-bool isSameAlarm(AlarmTrigger a, AlarmTrigger b) =>
-    a.prayer == b.prayer &&
-    a.isDryRun == b.isDryRun &&
-    (a.scheduledAt == null ||
-        b.scheduledAt == null ||
-        a.scheduledAt == b.scheduledAt);

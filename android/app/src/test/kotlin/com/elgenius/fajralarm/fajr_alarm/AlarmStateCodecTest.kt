@@ -107,4 +107,16 @@ class AlarmStateCodecTest {
 
         assertEquals(null, LegacyMigration.triggerAt(firedAt, now, legacyPending = true))
     }
+
+    @Test
+    fun mergedAlarmsSurviveARoundTrip() {
+        val entries = listOf(MergeEntry(OccurrenceKey("asr", 200L, false), Occurrence("dhuhr", 100L, "light")))
+
+        assertEquals(entries, AlarmStateCodec.decodeMerges(AlarmStateCodec.encodeMerges(entries)))
+    }
+
+    @Test
+    fun dataStoredBeforeMergingHasNoMergedAlarms() {
+        assertTrue(AlarmStateCodec.decodeMerges(null).isEmpty())
+    }
 }

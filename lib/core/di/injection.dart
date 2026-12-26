@@ -2,6 +2,9 @@ import 'dart:math';
 
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/prayer_active_alarm_repository.dart';
 import 'package:fajr_alarm/core/router/early_challenge_route.dart';
+import 'package:fajr_alarm/core/router/alarm_merger.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/merged_alarm_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/resolve_merged_alarm_usecase.dart';
 import 'package:fajr_alarm/core/router/light_check_alarm_inbox.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
 import 'package:fajr_alarm/features/alarm_ringing/data/repositories/ring_session_active_alarm_source.dart';
@@ -455,6 +458,13 @@ Future<void> initDependencies({String? hivePath}) async {
     ..registerLazySingleton<PrayerActiveAlarmRepository>(
       () => sl<NativeRingSessionRepository>(),
     )
+    ..registerLazySingleton<MergedAlarmRepository>(
+      () => sl<NativeRingSessionRepository>(),
+    )
+    ..registerLazySingleton<ResolveMergedAlarmUseCase>(
+      () => ResolveMergedAlarmUseCase(sl()),
+    )
+    ..registerLazySingleton<AlarmMerger>(() => AlarmMerger(sl()))
     ..registerLazySingleton<SettleFinishedAlarmsUseCase>(
       () => SettleFinishedAlarmsUseCase(
         sl(),
