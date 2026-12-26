@@ -301,6 +301,7 @@ class AlarmRingingPage extends StatelessWidget {
                                     );
                                   },
                                   onHoldRelease: () {
+                                    if (!context.mounted) return;
                                     context.read<AlarmRingingBloc>().add(
                                       const AlarmRingingEvent.emergencyHoldReleased(),
                                     );

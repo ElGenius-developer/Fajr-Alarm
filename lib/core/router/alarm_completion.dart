@@ -254,6 +254,7 @@ Future<void> _recordOutcomes(
 }
 
 Future<void> _wrapUp(AlarmTrigger group, DateTime now) async {
+  if (!group.isDryRun) alarmMerger?.lastEnded = group;
   _stopWaiting(group);
   if (sl.isRegistered<RescheduleTomorrowFajrUseCase>()) {
     await sl<RescheduleTomorrowFajrUseCase>()(completedAt: now);

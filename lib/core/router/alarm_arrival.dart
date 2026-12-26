@@ -59,6 +59,7 @@ Future<void> _mergeAndShow(
   AlarmTrigger trigger,
 ) async {
   if (_offerToLightCheck(trigger)) return;
+  if (await merger.hasEnded(trigger)) return;
   final Uri before = _location(router);
   final AlarmTrigger? onScreen = _isAlarmScreen(before)
       ? alarmOfLocation(before)

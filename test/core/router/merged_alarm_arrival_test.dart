@@ -496,6 +496,36 @@ void main() {
       await app.drain(tester);
     });
 
+    testWidgets('a ring handled after the success does not reopen it', (
+      tester,
+    ) async {
+      await app.pump(tester);
+      final asr = app.fire(app.due(Prayer.asr, app.noon));
+      await app.ring(tester, asr);
+      await app.openChallenge(tester);
+      await app.passChallenge(tester);
+
+      await app.ring(tester, asr);
+
+      expect(app.path, AppRoutes.schedule);
+      await app.drain(tester);
+    });
+
+    testWidgets('an ended alarm native code still holds as due rings', (
+      tester,
+    ) async {
+      await app.pump(tester);
+      final asr = app.due(Prayer.asr, app.noon);
+      await app.ring(tester, app.fire(asr));
+      await app.openChallenge(tester);
+      await app.passChallenge(tester);
+
+      await app.ring(tester, app.fire(asr));
+
+      expect(app.path, AppRoutes.alarmRinging);
+      await app.drain(tester);
+    });
+
     testWidgets('two alarms kept behind a test alarm ring once', (
       tester,
     ) async {

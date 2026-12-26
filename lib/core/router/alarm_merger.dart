@@ -13,6 +13,9 @@ class AlarmMerger {
   /// How long a stuck platform call may hold the alarms behind it.
   final Duration patience;
 
+  /// The real alarm that ended last, with its members.
+  AlarmTrigger? lastEnded;
+
   Future<void>? _last;
 
   /// Runs [task] after every task added before it.
@@ -25,6 +28,17 @@ class AlarmMerger {
         .then<void>((_) {}, onError: (_) {})
         .timeout(patience, onTimeout: () {});
     return result;
+  }
+
+  /// Whether [trigger] rang just before its alarm ended and was handled after.
+  /// Anything uncertain counts as not ended, so it rings.
+  Future<bool> hasEnded(AlarmTrigger trigger) async {
+    final AlarmTrigger? ended = lastEnded;
+    if (ended?.scheduledAt == null || trigger.scheduledAt == null) return false;
+    return ended!.covers(trigger) &&
+        !await alarms
+            .mayBeDue(trigger)
+            .timeout(patience, onTimeout: () => true);
   }
 
   /// Call when a screen opens for [open]. Not from inside [inOrder].
