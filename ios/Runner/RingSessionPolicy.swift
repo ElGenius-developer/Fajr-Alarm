@@ -77,7 +77,10 @@ enum RingSessionPolicy {
   /// challenge is open and for a medium snooze, so no ring is ever dropped.
   static func postpone(_ records: [FajrAlarmRecord], now: Date) -> Move {
     let ahead = records.filter { $0.fireAt > now }
-    let remaining = max(0, min(ahead.count, mediumMaxRings - ringsUsed(records, now: now)))
+    let left = mediumMaxRings - ringsUsed(records, now: now)
+    // After a merge restarted the count, more may be owed than is registered.
+    let restarted = records.contains { !$0.countsTowardLimit }
+    let remaining = max(0, restarted ? left : min(ahead.count, left))
     return Move(
       cancel: records.map(\.id),
       add: (0..<remaining).map { now.addingTimeInterval(ringGap * Double($0 + 1)) })

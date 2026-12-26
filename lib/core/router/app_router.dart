@@ -9,6 +9,7 @@ import 'package:fajr_alarm/core/router/early_challenge_route.dart';
 import 'package:fajr_alarm/features/settings_and_streak/domain/entities/completion_method.dart';
 import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_bloc.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/bloc/alarm_ringing_event.dart';
@@ -43,6 +44,28 @@ export 'package:fajr_alarm/core/router/alarm_locations.dart';
 class AlarmNavigator {
   void Function(String location)? go;
   void Function(String location)? push;
+}
+
+/// Keeps the alarm of an open challenge the lead of its group, and a medium one
+/// silent.
+Widget _whileOpen(Uri location, Widget challenge) {
+  final AlarmTrigger alarm = alarmOfLocation(location);
+  final DueOccurrence? open = alarm.occurrence;
+  if (open == null) return challenge;
+  final AlarmMerger? merger = alarm.isDryRun ? null : alarmMerger;
+  final RingSessionRepository? sessions =
+      alarm.strictness == AlarmStrictness.medium &&
+          sl.isRegistered<RingSessionRepository>()
+      ? sl<RingSessionRepository>()
+      : null;
+  if (merger == null && sessions == null) return challenge;
+  return ChallengeSessionHold(
+    sessions: sessions,
+    claimLead: merger == null ? null : () => merger.claimLead(open),
+    prayer: open.prayer,
+    scheduledAt: open.scheduledAt,
+    child: challenge,
+  );
 }
 
 /// Builds a fresh [GoRouter] configured with an onboarding gate on `/`.
@@ -164,12 +187,12 @@ GoRouter createAppRouter({
                 '&startedAt=$startedAtMs&${occurrenceQuery(state.uri)}',
                 extra: bloc,
               ),
-              onEmergencyCompleted: () => inAlarmOrder(() async {
+              onEmergencyCompleted: (ringing) => inAlarmOrder(() async {
                 final AlarmTrigger ended = await finalizeEmergencyOverride(
                   isDryRun: isDryRun,
                   prayer: prayerOfLocation(state.uri),
                   scheduledAt: scheduledAtOfLocation(state.uri),
-                  merged: mergedOfLocation(state.uri),
+                  merged: ringing.merged,
                 );
                 final String next = await locationAfterAlarm(ended: ended);
                 if (context.mounted) {
@@ -227,18 +250,7 @@ GoRouter createAppRouter({
               ),
             ),
           );
-          final DateTime? scheduledAt = scheduledAtOfLocation(state.uri);
-          if (strictnessOfLocation(state.uri) != AlarmStrictness.medium ||
-              scheduledAt == null ||
-              !sl.isRegistered<RingSessionRepository>()) {
-            return challenge;
-          }
-          return ChallengeSessionHold(
-            sessions: sl<RingSessionRepository>(),
-            prayer: prayerOfLocation(state.uri),
-            scheduledAt: scheduledAt,
-            child: challenge,
-          );
+          return _whileOpen(state.uri, challenge);
         },
       ),
       GoRoute(

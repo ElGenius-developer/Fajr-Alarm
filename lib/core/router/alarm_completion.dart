@@ -10,6 +10,7 @@ import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/complete_alarm_usecase.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/resolve_merged_alarm_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/settle_finished_alarms_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/deferred_alarm_triggers.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
@@ -112,24 +113,46 @@ Future<String> locationAfterAlarm({AlarmTrigger? ended}) async {
   // Drops kept triggers whose alarm has finished since they arrived.
   await settleFinishedAlarms();
   final AlarmTrigger? next =
-      (sl.isRegistered<DeferredAlarmTriggers>()
-          ? sl<DeferredAlarmTriggers>().takeNext()
-          : null) ??
-      await _pendingNativeTrigger(ended);
+      await _nextWaiting(ended) ?? await _pendingNativeTrigger(ended);
   if (next == null) {
     return AppRoutes.schedule;
   }
   final AlarmTrigger group =
       await alarmMerger?.merge(next, ended: ended) ?? next;
-  return alarmRingingLocation(
-    group.covers(next) ? group : next,
-    remainingOverrides: remainingOverrides(),
-  );
+  final AlarmTrigger shown = group.covers(next) ? group : next;
+  _stopWaiting(shown);
+  return alarmRingingLocation(shown, remainingOverrides: remainingOverrides());
 }
 
 Future<void> settleFinishedAlarms() async {
   if (sl.isRegistered<SettleFinishedAlarmsUseCase>()) {
     await sl<SettleFinishedAlarmsUseCase>()();
+  }
+}
+
+/// The next kept alarm that has neither ended nor stopped being due.
+Future<AlarmTrigger?> _nextWaiting(AlarmTrigger? ended) async {
+  if (!sl.isRegistered<DeferredAlarmTriggers>()) return null;
+  final DeferredAlarmTriggers waiting = sl<DeferredAlarmTriggers>();
+  for (
+    AlarmTrigger? next = waiting.takeNext();
+    next != null;
+    next = waiting.takeNext()
+  ) {
+    if (ended?.covers(next) ?? false) continue;
+    if (next.isDryRun || (await alarmMerger?.alarms.mayBeDue(next) ?? true)) {
+      return next;
+    }
+  }
+  return null;
+}
+
+/// Nothing of [group] is shown again on its own.
+void _stopWaiting(AlarmTrigger group) {
+  if (group.isDryRun || !sl.isRegistered<DeferredAlarmTriggers>()) return;
+  final DueOccurrence? lead = group.occurrence;
+  for (final DueOccurrence o in <DueOccurrence>[?lead, ...group.merged]) {
+    sl<DeferredAlarmTriggers>().removeFinished(o.prayer, o.scheduledAt);
   }
 }
 
@@ -156,9 +179,14 @@ Future<AlarmTrigger?> _pendingNativeTrigger(AlarmTrigger? ended) async {
 /// takes alarms in without its location changing.
 Future<AlarmTrigger> _withHeldMembers(AlarmTrigger group, DateTime now) async {
   final DueOccurrence? lead = group.occurrence;
-  final List<DueOccurrence> held = lead == null || group.isDryRun
-      ? const <DueOccurrence>[]
-      : await alarmMerger?.alarms.membersOf(lead) ?? const <DueOccurrence>[];
+  final ResolveMergedAlarmUseCase? alarms = group.isDryRun
+      ? null
+      : alarmMerger?.alarms;
+  List<DueOccurrence> held = const <DueOccurrence>[];
+  if (lead != null && alarms != null) {
+    await alarms.claimLead(lead);
+    held = await alarms.membersOf(lead);
+  }
   return group.withMerged(
     _due(<DueOccurrence>[
       ...group.merged,
@@ -226,11 +254,7 @@ Future<void> _recordOutcomes(
 }
 
 Future<void> _wrapUp(AlarmTrigger group, DateTime now) async {
-  if (!group.isDryRun && sl.isRegistered<DeferredAlarmTriggers>()) {
-    for (final DueOccurrence m in group.merged) {
-      sl<DeferredAlarmTriggers>().removeFinished(m.prayer, m.scheduledAt);
-    }
-  }
+  _stopWaiting(group);
   if (sl.isRegistered<RescheduleTomorrowFajrUseCase>()) {
     await sl<RescheduleTomorrowFajrUseCase>()(completedAt: now);
   }

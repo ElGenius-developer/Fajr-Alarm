@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/theme/app_theme.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_state_entity.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_status.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/strictness_rules.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/rules/merge_rules.dart';
@@ -25,7 +26,9 @@ class AlarmRingingPage extends StatelessWidget {
   });
 
   final VoidCallback? onStartChallenge;
-  final VoidCallback? onEmergencyCompleted;
+
+  /// Receives what was ended, merged alarms included.
+  final ValueChanged<AlarmStateEntity>? onEmergencyCompleted;
 
   /// A medium or light ring was stopped or snoozed.
   final VoidCallback? onDismissed;
@@ -64,7 +67,7 @@ class AlarmRingingPage extends StatelessWidget {
             if (state.isDismissed) {
               onDismissed?.call();
             } else {
-              onEmergencyCompleted?.call();
+              onEmergencyCompleted?.call(state.entity);
             }
           },
           builder: (context, state) {

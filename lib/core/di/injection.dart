@@ -428,7 +428,7 @@ Future<void> initDependencies({String? hivePath}) async {
       () => StartRelentlessRingingUseCase(sl()),
     )
     ..registerLazySingleton<EmergencyOverrideUseCase>(
-      () => EmergencyOverrideUseCase(sl()),
+      () => EmergencyOverrideUseCase(sl(), group: sl()),
     )
     ..registerLazySingleton<CompleteAlarmUseCase>(
       () => CompleteAlarmUseCase(sl()),

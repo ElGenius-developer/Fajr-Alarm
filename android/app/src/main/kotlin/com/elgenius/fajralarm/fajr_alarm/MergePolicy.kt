@@ -148,16 +148,32 @@ object MergePolicy {
     }
 
     /** A member that becomes the lead has no rings of its own left, so it takes over the old lead's. */
-    fun handOver(previous: RingSession?, lead: Occurrence, nowEpochMillis: Long): RingSession = RingSession(
-        prayer = lead.prayer,
-        scheduledAtEpochMillis = lead.scheduledAtEpochMillis,
-        strictness = lead.strictness,
-        ringsUsed = previous?.ringsUsed ?: 0,
-        ringStartedAtEpochMillis = 0L,
-        followUpAtEpochMillis = previous?.takeIf { it.followUpRings && it.followUpAtEpochMillis > nowEpochMillis }
-            ?.followUpAtEpochMillis ?: (nowEpochMillis + RingSessionPolicy.RING_GAP_MS),
-        followUpRings = true,
-    )
+    fun handOver(previous: RingSession?, lead: Occurrence, nowEpochMillis: Long): RingSession {
+        if (previous != null && previous.followUpAtEpochMillis > nowEpochMillis) {
+            return previous.copy(
+                prayer = lead.prayer,
+                scheduledAtEpochMillis = lead.scheduledAtEpochMillis,
+                strictness = lead.strictness,
+            )
+        }
+        return RingSession(
+            prayer = lead.prayer,
+            scheduledAtEpochMillis = lead.scheduledAtEpochMillis,
+            strictness = lead.strictness,
+            ringsUsed = previous?.ringsUsed ?: 0,
+            ringStartedAtEpochMillis = 0L,
+            followUpAtEpochMillis = nowEpochMillis + RingSessionPolicy.RING_GAP_MS,
+            followUpRings = true,
+        )
+    }
+
+    /** An emergency hold follows the alarm to the lead that absorbed it, while a finger can be on it. */
+    fun keepsAppMute(
+        ringing: OccurrenceKey,
+        lead: OccurrenceKey,
+        entries: List<MergeEntry>,
+        appInFront: Boolean,
+    ): Boolean = appInFront && leadOf(entries, ringing) == lead
 
     private fun group(due: List<Occurrence>): MergeDecision {
         if (due.size < 2) return MergeDecision.Alone

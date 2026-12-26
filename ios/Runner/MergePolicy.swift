@@ -157,7 +157,26 @@ extension AlarmOccurrenceKey {
   }
 }
 
+/// How things stood when an occurrence was absorbed into a lead.
+struct MergeContext {
+  let isNewMember: Bool
+  /// The lead's challenge is open, so the merge stays quiet (FR-9.2).
+  var held = false
+  var alerting: Set<UUID> = []
+}
+
+struct LeadChange: Equatable {
+  var add: [FajrAlarmRecord] = []
+  /// Rings still ahead that would have made more than three.
+  var cancel: [UUID] = []
+  /// Used rings that stop counting towards the three.
+  var restarted: [FajrAlarmRecord] = []
+}
+
 enum MergePolicy {
+  /// Far enough ahead for AlarmKit to accept it, near enough to read as now.
+  private static let atOnceDelay: TimeInterval = 3
+
   enum Absorb: Equatable {
     /// The occurrence keeps ringing by itself.
     case ignore
@@ -199,42 +218,102 @@ enum MergePolicy {
       // The latest ones are kept, so the group still ends when the member would.
       times = Array(times.suffix(max(0, RingSessionPolicy.mediumMaxRings - ahead.count)))
     }
-    return times.map {
-      FajrAlarmRecord(
-        id: UUID(), fireAt: $0, cascadeStart: template.cascadeStart, isDryRun: false,
-        prayer: template.prayer, strictness: template.strictness)
+    return times.map { ring(at: $0, like: template) }
+  }
+
+  static func leadChange(
+    taking member: [FajrAlarmRecord],
+    lead: [FajrAlarmRecord],
+    _ context: MergeContext,
+    now: Date
+  ) -> LeadChange {
+    if let template = lead.first, template.strictness == "medium" {
+      if context.held {
+        let restarted = context.isNewMember ? restartingCount(lead, now: now) : []
+        return LeadChange(restarted: restarted.filter { !lead.contains($0) })
+      }
+      if context.isNewMember {
+        return toppedUp(lead, like: template, taking: member, alerting: context.alerting, now: now)
+      }
     }
+    return LeadChange(add: handedToLead(member, lead: lead, now: now))
+  }
+
+  /// Three rings from the merge (FR-9.1), a sounding one being the first. A
+  /// member cut off while sounding makes a quiet lead ring at once.
+  private static func toppedUp(
+    _ lead: [FajrAlarmRecord],
+    like template: FajrAlarmRecord,
+    taking member: [FajrAlarmRecord],
+    alerting: Set<UUID>,
+    now: Date
+  ) -> LeadChange {
+    let leadSounding = sounding(lead, alerting, now: now)
+    let cutOff = leadSounding.isEmpty && !sounding(member, alerting, now: now).isEmpty
+    let atOnce = cutOff ? [now.addingTimeInterval(atOnceDelay)] : []
+    let ahead = lead.filter { $0.fireAt > now }.sorted { $0.fireAt < $1.fireAt }
+    let taken = (leadSounding.isEmpty ? 0 : 1) + atOnce.count + ahead.count
+    let end = (ahead.map(\.fireAt) + atOnce).max() ?? now
+    var later = (0..<max(0, RingSessionPolicy.mediumMaxRings - taken)).map {
+      end.addingTimeInterval(RingSessionPolicy.ringGap * Double($0 + 1))
+    }
+    // The group never ends sooner than the member would have.
+    if let memberEnd = member.map(\.fireAt).max(), let last = later.last, memberEnd > last {
+      later[later.count - 1] = memberEnd
+    }
+    let restarted = restartingCount(lead, now: now, counting: Set(leadSounding.map(\.id)))
+    return LeadChange(
+      add: (atOnce + later).map { ring(at: $0, like: template) },
+      cancel: ahead.prefix(max(0, taken - RingSessionPolicy.mediumMaxRings)).map(\.id),
+      restarted: restarted.filter { !lead.contains($0) })
+  }
+
+  private static func sounding(
+    _ records: [FajrAlarmRecord], _ alerting: Set<UUID>, now: Date
+  ) -> [FajrAlarmRecord] {
+    records.filter { $0.fireAt <= now && alerting.contains($0.id) }
+  }
+
+  private static func ring(at fireAt: Date, like template: FajrAlarmRecord) -> FajrAlarmRecord {
+    FajrAlarmRecord(
+      id: UUID(), fireAt: fireAt, cascadeStart: template.cascadeStart, isDryRun: false,
+      prayer: template.prayer, strictness: template.strictness)
   }
 
   /// A medium merge counts its three rings again (FR-9.1).
-  static func restartingCount(_ records: [FajrAlarmRecord], now: Date) -> [FajrAlarmRecord] {
+  static func restartingCount(
+    _ records: [FajrAlarmRecord], now: Date, counting: Set<UUID> = []
+  ) -> [FajrAlarmRecord] {
     records.map { record in
       guard record.strictness == "medium", record.fireAt <= now else { return record }
       var restarted = record
-      restarted.countsTowardLimit = false
+      restarted.countsTowardLimit = counting.contains(record.id)
       return restarted
     }
   }
 
   /// The old lead's rings, used and owed, under the new lead's name. Handing
-  /// over silences a ring that is sounding, so one more is kept if none is left.
+  /// over cancels a sounding ring, so a medium or light lead rings it again at
+  /// once; a strict one is rung by the app and only needs a ring ahead.
   static func handOver(
     _ records: [FajrAlarmRecord],
     to lead: MergedMember,
     alerting: Set<UUID> = [],
+    held: Bool = false,
     now: Date
   ) -> [FajrAlarmRecord] {
-    var fireTimes = records.map(\.fireAt)
-    let sounding = records.contains { alerting.contains($0.id) }
-    if sounding && !fireTimes.contains(where: { $0 > now }) {
-      fireTimes.append(now.addingTimeInterval(RingSessionPolicy.ringGap))
-    }
-    let moved = fireTimes.map {
+    let cut = sounding(records, alerting, now: now).max { $0.fireAt < $1.fireAt }
+    let atOnce = cut != nil && !held && !RingSessionPolicy.isStrict(lead.strictness)
+    let owed = cut != nil && !records.contains { $0.fireAt > now }
+    func moved(_ fireAt: Date, counts: Bool = true) -> FajrAlarmRecord {
       FajrAlarmRecord(
-        id: UUID(), fireAt: $0, cascadeStart: lead.scheduledAt, isDryRun: false,
-        prayer: lead.prayer, strictness: lead.strictness)
+        id: UUID(), fireAt: fireAt, cascadeStart: lead.scheduledAt, isDryRun: false,
+        prayer: lead.prayer, strictness: lead.strictness, countsTowardLimit: counts)
     }
-    return restartingCount(moved, now: now)
+    let kept = records.filter { !atOnce || $0.id != cut?.id }
+      .map { moved($0.fireAt, counts: $0.countsTowardLimit) }
+    if atOnce { return [moved(now.addingTimeInterval(atOnceDelay))] + kept }
+    return owed ? kept + [moved(now.addingTimeInterval(RingSessionPolicy.ringGap))] : kept
   }
 }
 
@@ -246,7 +325,7 @@ enum MergeExecutor {
   static func absorb(
     _ member: AlarmOccurrenceKey,
     into lead: AlarmOccurrenceKey,
-    isNewMember: Bool,
+    _ context: MergeContext,
     _ registry: AlarmRegistry,
     stillWanted: () -> Bool,
     commit: () -> Void
@@ -257,18 +336,17 @@ enum MergeExecutor {
     let leadRecords = FajrCascadePolicy.records(records, in: lead)
     // With nothing known about the lead, cancelling the member could mean silence.
     guard !leadRecords.isEmpty || memberRecords.isEmpty else { return false }
-    let additions = MergePolicy.handedToLead(memberRecords, lead: leadRecords, now: now)
+    let change = MergePolicy.leadChange(
+      taking: memberRecords, lead: leadRecords, context, now: now)
     guard
-      await AlarmSyncExecutor.registerAll(additions, registry, stillWanted: stillWanted)
+      await AlarmSyncExecutor.registerAll(change.add, registry, stillWanted: stillWanted)
     else {
       return false
     }
-    if isNewMember {
-      let restarted = MergePolicy.restartingCount(leadRecords, now: now)
-        .filter { !leadRecords.contains($0) }
-      registry.remove(Set(restarted.map(\.id)))
-      restarted.forEach(registry.append)
-    }
+    registry.remove(Set(change.restarted.map(\.id)))
+    change.restarted.forEach(registry.append)
+    registry.cancel(change.cancel)
+    registry.remove(Set(change.cancel))
     commit()
     return true
   }

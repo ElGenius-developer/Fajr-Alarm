@@ -1,5 +1,6 @@
 import 'package:fajr_alarm/core/di/injection.dart';
 import 'package:fajr_alarm/core/router/app_router.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/entities/active_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/presentation/deferred_alarm_triggers.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/alarm_strictness.dart';
 import 'package:fajr_alarm/features/prayer_schedule/domain/entities/prayer.dart';
@@ -321,5 +322,211 @@ void main() {
       expect(app.platform.rung, contains(Prayer.dhuhr));
       expect(app.platform.ended, isEmpty);
     });
+  });
+
+  group('when native code made the open alarm a member by itself', () {
+    Future<void> openDhuhrChallenge(
+      WidgetTester tester, [
+      AlarmStrictness strictness = AlarmStrictness.strict,
+    ]) async {
+      await app.pump(tester);
+      await app.ring(
+        tester,
+        app.fire(app.due(Prayer.dhuhr, app.noon, strictness)),
+      );
+      await app.openChallenge(tester);
+    }
+
+    testWidgets('an equal newcomer still ends with the open challenge', (
+      tester,
+    ) async {
+      await openDhuhrChallenge(tester);
+      final Uri challenge = app.location;
+      final asr = app.due(Prayer.asr, app.later);
+      app.native.mergeByItself(asr);
+
+      await app.ring(tester, app.triggerOf(asr));
+
+      expect(app.location, challenge);
+      expect(app.native.due.single.prayer, Prayer.dhuhr);
+      expect(sl<DeferredAlarmTriggers>().takeNext(), isNull);
+
+      await app.passChallenge(tester);
+
+      expect(app.platform.ended, [Prayer.asr, Prayer.dhuhr]);
+      expect(app.path, AppRoutes.schedule);
+      await app.drain(tester);
+    });
+
+    testWidgets('completion ends it even when its trigger never came', (
+      tester,
+    ) async {
+      await openDhuhrChallenge(tester);
+      app.native.mergeByItself(app.due(Prayer.asr, app.later));
+
+      await app.passChallenge(tester);
+
+      expect(app.platform.ended, [Prayer.asr, Prayer.dhuhr]);
+      expect(app.outcomes.records.map((r) => r.$1), [Prayer.dhuhr, Prayer.asr]);
+      await app.drain(tester);
+    });
+
+    testWidgets('a lead that outranks the open one is left to ring', (
+      tester,
+    ) async {
+      await openDhuhrChallenge(tester);
+      final fajr = app.due(Prayer.fajr, app.later);
+      app.native.mergeByItself(fajr);
+      await app.ring(tester, app.triggerOf(fajr));
+
+      await app.passChallenge(tester);
+
+      expect(app.platform.ended, [Prayer.dhuhr]);
+      expect(app.location.queryParameters['prayer'], 'fajr');
+      expect(app.mergedOnScreen, isEmpty);
+      await app.drain(tester);
+    });
+
+    testWidgets('opening a medium challenge takes the lead before holding it', (
+      tester,
+    ) async {
+      await app.pump(tester);
+      await app.ring(
+        tester,
+        app.fire(app.due(Prayer.dhuhr, app.noon, AlarmStrictness.medium)),
+      );
+      app.native.mergeByItself(
+        app.due(Prayer.asr, app.later, AlarmStrictness.medium),
+      );
+
+      await app.openChallenge(tester);
+
+      expect(app.leadsAtHold.first, [Prayer.dhuhr]);
+      await app.drain(tester);
+    });
+
+    testWidgets('opening a light check takes the lead for the checked one', (
+      tester,
+    ) async {
+      await app.pump(tester);
+      await app.ring(tester, app.fire(app.due(Prayer.dhuhr, app.noon)));
+      await tester.tap(find.byIcon(Icons.snooze));
+      await app.settle(tester);
+      app.native.mergeByItself(app.due(Prayer.asr, app.later));
+
+      await app.openChallenge(tester);
+
+      expect(app.path, AppRoutes.lightCheck);
+      expect(app.native.due.single.prayer, Prayer.dhuhr);
+    });
+
+    testWidgets('a push about the snoozed alarm keeps the light check', (
+      tester,
+    ) async {
+      final dhuhr = app.due(Prayer.dhuhr, app.noon);
+      await app.pump(tester);
+      await app.ring(tester, app.fire(dhuhr));
+      await tester.tap(find.byIcon(Icons.snooze));
+      await app.settle(tester);
+      await app.openChallenge(tester);
+      app.native.due.clear();
+      app.native.add(dhuhr, state: ActiveAlarmState.snoozed);
+
+      await app.ring(tester, app.triggerOf(dhuhr));
+      app.camera.frames(flatGrid(10));
+      await app.settle(tester);
+
+      expect(find.byKey(const Key('light_check_retry_button')), findsOneWidget);
+    });
+  });
+
+  testWidgets('a push about the lead on screen adds what native merged', (
+    tester,
+  ) async {
+    await app.pump(tester);
+    final dhuhr = app.fire(app.due(Prayer.dhuhr, app.noon));
+    await app.ring(tester, dhuhr);
+    app.native.mergeByItself(
+      app.due(Prayer.asr, app.later, AlarmStrictness.light),
+    );
+
+    await app.ring(tester, dhuhr);
+
+    expect(app.mergedOnScreen, [Prayer.asr]);
+    expect(find.text('Dhuhr and Asr alarm'), findsOneWidget);
+  });
+
+  group('the emergency override of an alarm native code made a member', () {
+    testWidgets('ends and records the whole group for one unit', (
+      tester,
+    ) async {
+      await app.pump(tester);
+      await app.ring(tester, app.fire(app.due(Prayer.dhuhr, app.noon)));
+      app.native.mergeByItself(app.due(Prayer.asr, app.later));
+
+      await app.holdEmergencyButton(tester);
+
+      expect(app.platform.ended, [Prayer.asr, Prayer.dhuhr]);
+      expect(app.outcomes.records.map((r) => (r.$1, r.$3.name)), [
+        (Prayer.dhuhr, 'overridden'),
+        (Prayer.asr, 'overridden'),
+      ]);
+      expect(app.settings.settings.emergencyQuotaUsed, 1);
+      expect(app.path, AppRoutes.schedule);
+    });
+  });
+
+  group('after a group ends', () {
+    testWidgets('none of three alarms rings again', (tester) async {
+      await app.pump(tester);
+      await app.ring(
+        tester,
+        app.fire(app.due(Prayer.dhuhr, app.noon, AlarmStrictness.medium)),
+      );
+      await app.openChallenge(tester);
+      await app.ring(tester, app.fire(app.due(Prayer.asr, app.later)));
+      await app.ring(tester, app.fire(app.due(Prayer.maghrib, app.latest)));
+
+      await app.passChallenge(tester);
+      expect(app.location.queryParameters['prayer'], 'maghrib');
+      await app.openChallenge(tester);
+      await app.passChallenge(tester);
+
+      expect(app.path, AppRoutes.schedule);
+      await app.drain(tester);
+    });
+
+    testWidgets('two alarms kept behind a test alarm ring once', (
+      tester,
+    ) async {
+      await app.pump(tester);
+      await app.ring(
+        tester,
+        app.triggerOf(app.due(Prayer.fajr, app.noon), isDryRun: true),
+      );
+      await app.ring(tester, app.fire(app.due(Prayer.asr, app.later)));
+      await app.ring(tester, app.fire(app.due(Prayer.maghrib, app.latest)));
+
+      final first = await locationAfterAlarm();
+
+      expect(Uri.parse(first).queryParameters['prayer'], 'maghrib');
+      expect(sl<DeferredAlarmTriggers>().takeNext(), isNull);
+    });
+
+    for (final (name, readFails, expected) in [
+      ('a kept alarm that is no longer due stays closed', false, '/'),
+      ('a kept alarm rings when native cannot be read', true, '/alarm-ringing'),
+    ]) {
+      testWidgets(name, (tester) async {
+        sl<DeferredAlarmTriggers>().add(
+          app.triggerOf(app.due(Prayer.asr, app.noon)),
+        );
+        app.native.failsToRead = readFails;
+
+        final next = await locationAfterAlarm();
+
+        expect(Uri.parse(next).path, expected);
+      });
+    }
   });
 }

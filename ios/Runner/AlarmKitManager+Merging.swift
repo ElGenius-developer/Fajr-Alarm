@@ -42,9 +42,10 @@ extension AlarmKitManager {
     let now = Date()
     let records = AlarmRecordStore.loadRecords()
     let merges = RingSessionStore.merges
+    let alerting = alertingIds()
     let due = RingSessionPolicy.dueKeys(
       records, holds: RingSessionStore.holds, snoozes: RingSessionStore.snoozes, merges: merges,
-      alerting: alertingIds() ?? [], now: now)
+      alerting: alerting ?? [], now: now)
     switch MergePolicy.absorb(
       member, into: lead, records: records, merges: merges, due: due, now: now)
     {
@@ -52,8 +53,12 @@ extension AlarmKitManager {
       return
     case .cancelMember:
       let key = member.occurrence
+      // When AlarmKit cannot say, the member counts as sounding: ring too much.
+      let context = MergeContext(
+        isNewMember: merges.lead(of: key) != lead, held: isHeld(lead),
+        alerting: alerting ?? Set(FajrCascadePolicy.records(records, in: key).map(\.id)))
       _ = await MergeExecutor.absorb(
-        key, into: lead, isNewMember: merges.lead(of: key) != lead, registry,
+        key, into: lead, context, registry,
         stillWanted: unchanged([lead, key]), commit: { commit(member, into: lead) })
     case .handOver:
       let members = merges.members(of: member.occurrence)
@@ -74,7 +79,8 @@ extension AlarmKitManager {
   private static func handOver(_ old: MergedMember, to lead: MergedMember) async {
     let records = FajrCascadePolicy.records(AlarmRecordStore.loadRecords(), in: old.occurrence)
     let moved = MergePolicy.handOver(
-      records, to: lead, alerting: alertingIds() ?? Set(records.map(\.id)), now: Date())
+      records, to: lead, alerting: alertingIds() ?? Set(records.map(\.id)),
+      held: isHeld(old.occurrence), now: Date())
     let stillWanted = unchanged([old.occurrence, lead.occurrence])
     guard
       !moved.isEmpty,
@@ -95,6 +101,10 @@ extension AlarmKitManager {
     if wasPending, let record = moved.first {
       PendingTriggerQueue.shared.enqueue(RingSessionStore.trigger(for: record, now: Date()))
     }
+  }
+
+  private static func isHeld(_ key: AlarmOccurrenceKey) -> Bool {
+    (RingSessionStore.holds[key.storageKey] ?? .distantPast) > Date()
   }
 
   /// False once any of these occurrences ended, or everything was cancelled.

@@ -11,8 +11,8 @@ class ResolveMergedAlarmUseCase {
   final MergedAlarmRepository _alarms;
 
   /// The lead of the group [arriving] belongs to, with the members absorbed
-  /// into it. With an [openChallenge] that one stays the lead and whatever
-  /// outranks it is left alone. [ended] alarms take no part.
+  /// into it. With an [openChallenge] that one leads and whatever outranks it
+  /// is left alone. [ended] alarms take no part.
   ///
   /// Returns [arriving] itself when nothing can be merged safely, so it rings.
   Future<AlarmTrigger> call(
@@ -21,6 +21,7 @@ class ResolveMergedAlarmUseCase {
     AlarmTrigger? ended,
   }) async {
     if (arriving.isDryRun) return arriving;
+    if (openChallenge != null) await claimLead(openChallenge);
     final List<ActiveOccurrence>? all = await _readReal();
     if (all == null) return arriving;
     final List<ActiveOccurrence> leads = <ActiveOccurrence>[
@@ -77,6 +78,42 @@ class ResolveMergedAlarmUseCase {
     }
     return merged..sort((a, b) => a.scheduledAt.compareTo(b.scheduledAt));
   }
+
+  /// Makes [open], the alarm on screen, lead again when native code, which
+  /// cannot see every screen, made it a member of one that does not outrank it
+  /// (FR-9.2).
+  Future<void> claimLead(DueOccurrence open) async {
+    final ActiveOccurrence? holder = (await _readReal() ?? const [])
+        .where((a) => a.merged.any(open.isSameOccurrence))
+        .firstOrNull;
+    if (holder == null || outranks(holder.occurrence, open)) return;
+    // Absorbing a lead into its own member swaps their roles.
+    await _alarms.absorb(member: holder.occurrence, lead: open);
+  }
+
+  /// Every other alarm ringing as one with [own]: its members, or its lead and
+  /// that one's members when [own] is a member itself.
+  Future<List<DueOccurrence>> othersRingingWith(DueOccurrence own) async {
+    final ActiveOccurrence? holder = (await _readReal() ?? const [])
+        .where((a) => _groupOf(a).any(own.isSameOccurrence))
+        .firstOrNull;
+    return <DueOccurrence>[
+      if (holder != null)
+        for (final DueOccurrence o in _groupOf(holder))
+          if (!o.isSameOccurrence(own)) o,
+    ];
+  }
+
+  /// False only when native code can be read and no longer holds [trigger].
+  Future<bool> mayBeDue(AlarmTrigger trigger) async {
+    final List<ActiveOccurrence>? due = await _readReal();
+    return due == null ||
+        due.expand(_groupOf).any((o) => _isNamedBy(trigger, o));
+  }
+
+  Future<bool> isSnoozed(DueOccurrence occurrence) async =>
+      _find(await _readReal() ?? const [], occurrence)?.state ==
+      ActiveAlarmState.snoozed;
 
   /// The members native code holds under [lead].
   Future<List<DueOccurrence>> membersOf(DueOccurrence lead) async {

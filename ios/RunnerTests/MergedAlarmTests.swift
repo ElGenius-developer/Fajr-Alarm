@@ -6,6 +6,8 @@ private let start = Date(timeIntervalSince1970: 1_800_000_000)
 
 private func at(_ minutes: Double) -> Date { start.addingTimeInterval(minutes * 60) }
 
+private func atOnce(_ minutes: Double) -> Date { at(minutes).addingTimeInterval(3) }
+
 private func millis(_ minutes: Double) -> Int64 { Int64(at(minutes).timeIntervalSince1970 * 1000) }
 
 private func cascade(
@@ -276,13 +278,31 @@ final class HandOverTests: XCTestCase {
     XCTAssertTrue(Set(moved.map(\.id)).isDisjoint(with: old.map(\.id)))
   }
 
-  func testAHandOverDuringTheLastRingKeepsOneAhead() {
+  func testHandingOverASoundingRingRingsTheNewLeadAtOnce() {
+    let old = cascade("asr", 10, "medium")
+
+    let moved = MergePolicy.handOver(
+      old, to: member("dhuhr", 0, "medium"), alerting: [old[0].id], now: at(11))
+
+    XCTAssertEqual(moved.map(\.fireAt), [atOnce(11), at(15), at(20)])
+  }
+
+  func testHandingOverUnderAnOpenChallengeStaysQuiet() {
     let old = cascade("asr", 10, "light")
 
     let moved = MergePolicy.handOver(
-      old, to: member("dhuhr", 0, "light"), alerting: [old[0].id], now: at(11))
+      old, to: member("dhuhr", 0, "light"), alerting: [old[0].id], held: true, now: at(11))
 
     XCTAssertEqual(moved.map(\.fireAt), [at(10), at(16)])
+  }
+
+  func testSwappingRolesKeepsTheRingsAlreadyCounted() {
+    var old = cascade("asr", 10, "medium")
+    old[0].countsTowardLimit = false
+
+    let moved = MergePolicy.handOver(old, to: member("dhuhr", 0, "medium"), now: at(16))
+
+    XCTAssertEqual(moved.map(\.countsTowardLimit), [false, true, true])
   }
 
   func testAHandOverAfterTheLastRingAddsNone() {
@@ -326,23 +346,6 @@ final class HandedRingsTests: XCTestCase {
     XCTAssertEqual(handed(second, to: cascade("asr", 0, "light"), now: at(13)), [])
   }
 
-  func testAMediumLeadKeepsThreeRingsEndingNoEarlierThanTheMember() {
-    let lead = cascade("asr", 0, "medium")
-
-    XCTAssertEqual(handed(cascade("isha", 2), to: lead, now: at(3)), [at(17)])
-  }
-
-  func testAMediumMergeCountsItsThreeRingsFromTheMerge() {
-    let lead = cascade("asr", 0, "medium")
-    let added = MergePolicy.handedToLead(
-      cascade("maghrib", 8, "medium"), lead: lead, now: at(9))
-    let merged = MergePolicy.restartingCount(lead, now: at(9)) + added
-
-    let held = RingSessionPolicy.postpone(merged, now: at(9))
-
-    XCTAssertEqual(held.add, [at(14), at(19), at(24)])
-  }
-
   func testAStrictMergeKeepsTheUsedRings() {
     XCTAssertEqual(MergePolicy.restartingCount(fajr, now: at(13)), fajr)
   }
@@ -365,6 +368,94 @@ final class HandedRingsTests: XCTestCase {
   }
 }
 
+final class MediumMergeTests: XCTestCase {
+  private let lead = cascade("asr", 0, "medium")
+
+  private func change(
+    taking member: [FajrAlarmRecord], lead: [FajrAlarmRecord]? = nil, held: Bool = false,
+    alerting: Set<UUID> = [], now: Date
+  ) -> LeadChange {
+    MergePolicy.leadChange(
+      taking: member, lead: lead ?? self.lead,
+      MergeContext(isNewMember: true, held: held, alerting: alerting), now: now)
+  }
+
+  private func merged(_ change: LeadChange) -> [FajrAlarmRecord] {
+    let replaced = Set(change.restarted.map(\.id) + change.cancel)
+    return lead.filter { !replaced.contains($0.id) } + change.restarted + change.add
+  }
+
+  func testAnAlertingMemberMakesAQuietLeadRingAtOnce() {
+    let light = cascade("maghrib", 2, "light")
+
+    let result = change(taking: light, alerting: [light[0].id], now: at(2))
+
+    XCTAssertEqual(result.add.map(\.fireAt), [atOnce(2)])
+    XCTAssertEqual(Set(result.add.map(\.occurrence)), [key("asr", 0)])
+  }
+
+  func testALeadThatIsAlreadySoundingIsNotRungAgain() {
+    let light = cascade("maghrib", 0, "light")
+
+    let result = change(taking: light, alerting: [light[0].id, lead[0].id], now: at(0))
+
+    XCTAssertEqual(result.add, [])
+  }
+
+  func testALeadOnItsThirdRingGetsThreeMoreFromTheMerge() {
+    let result = change(taking: cascade("maghrib", 10, "light"), now: at(10.5))
+
+    XCTAssertEqual(result.add.map(\.fireAt), [at(15.5), at(20.5), at(25.5)])
+  }
+
+  func testTheGroupNeverEndsBeforeTheMemberWould() {
+    let result = change(taking: cascade("isha", 2), now: at(3))
+
+    XCTAssertEqual(result.add.map(\.fireAt), [at(17)])
+  }
+
+  func testTheRingAtOnceReplacesTheNearestOneRatherThanMakingFour() {
+    let full = [0, 7, 12, 17].map {
+      FajrAlarmRecord(
+        id: UUID(), fireAt: at($0), cascadeStart: at(0), isDryRun: false, prayer: "asr",
+        strictness: "medium")
+    }
+    let light = cascade("maghrib", 2, "light")
+
+    let result = change(taking: light, lead: full, alerting: [light[0].id], now: at(2))
+
+    XCTAssertEqual(result.add.map(\.fireAt), [atOnce(2)])
+    XCTAssertEqual(result.cancel, [full[1].id])
+  }
+
+  func testNothingIsRegisteredWhileTheLeadsChallengeIsOpen() {
+    let light = cascade("maghrib", 2, "light")
+
+    let result = change(taking: light, held: true, alerting: [light[0].id], now: at(2))
+
+    XCTAssertEqual(result.add, [])
+    XCTAssertEqual(result.cancel, [])
+  }
+
+  func testLeavingAChallengeThatAbsorbedAnAlarmRingsThreeTimesAgain() {
+    let result = change(taking: cascade("maghrib", 10, "light"), held: true, now: at(10.5))
+
+    let left = RingSessionPolicy.leaveChallenge(merged(result), now: at(12))
+
+    XCTAssertEqual(left.add, [at(17), at(22), at(27)])
+    XCTAssertNil(left.outcome)
+  }
+
+  func testAStrictLeadIsLeftForTheAppToRing() {
+    let light = cascade("maghrib", 2, "light")
+
+    let result = change(
+      taking: light, lead: cascade("fajr", 0), alerting: [light[0].id], now: at(2))
+
+    XCTAssertEqual(result, LeadChange())
+  }
+}
+
 @MainActor
 final class MergeExecutorTests: XCTestCase {
   private let lead = key("fajr", -13)
@@ -381,8 +472,28 @@ final class MergeExecutorTests: XCTestCase {
     _ fake: FakeRegistry, stillWanted: () -> Bool = { true }, commit: () -> Void
   ) async -> Bool {
     await MergeExecutor.absorb(
-      member, into: lead, isNewMember: true, fake.registry, stillWanted: stillWanted,
-      commit: commit)
+      member, into: lead, MergeContext(isNewMember: true), fake.registry,
+      stillWanted: stillWanted, commit: commit)
+  }
+
+  func testTheRingAtOnceIsRegisteredBeforeTheAlertingMemberIsCancelled() async {
+    let fake = FakeRegistry()
+    fake.records = cascade("asr", -2, "medium") + cascade("maghrib", 0, "light")
+    fake.alarms = Set(fake.records.map(\.id))
+    let alerting = Set([fake.records[3].id])
+    var rungAtCommit = false
+
+    _ = await MergeExecutor.absorb(
+      key("maghrib", 0), into: key("asr", -2),
+      MergeContext(isNewMember: true, alerting: alerting), fake.registry,
+      stillWanted: { true },
+      commit: {
+        rungAtCommit = fake.records.contains {
+          $0.fireAt == atOnce(0) && fake.alarms.contains($0.id)
+        }
+      })
+
+    XCTAssertTrue(rungAtCommit)
   }
 
   func testTheMemberIsCancelledOnlyAfterTheLeadHoldsItsRings() async {

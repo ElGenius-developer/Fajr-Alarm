@@ -2,8 +2,11 @@ package com.elgenius.fajralarm.fajr_alarm
 
 import android.content.Context
 
-/** [ring] is the lead that has to start sounding now, if any. */
-data class Absorbed(val ring: Occurrence?)
+/**
+ * [ring] is the lead that has to start sounding now, if any. [successor] took over from the member
+ * as lead, so whatever was sounding for the member goes on under its name.
+ */
+data class Absorbed(val ring: Occurrence?, val successor: Occurrence? = null)
 
 /** Applies [MergePolicy] to the stored alarms. */
 object MergedAlarms {
@@ -50,7 +53,8 @@ object MergedAlarms {
             if (MergePolicy.leadOf(entries, lead) == member.key) {
                 val oldLead = due.firstOrNull { it.key == member.key } ?: return null
                 val promoted = entries.first { it.member.key == lead }.member
-                return Absorbed(handOver(context, oldLead, promoted, nowEpochMillis))
+                val ring = handOver(context, oldLead, promoted, nowEpochMillis)
+                return Absorbed(ring, successor = promoted)
             }
             val target = due.firstOrNull { it.key == lead } ?: return null
             if (!isKnown(context, entries, member.key)) return null
@@ -76,11 +80,16 @@ object MergedAlarms {
     fun isMember(context: Context, member: OccurrenceKey, lead: OccurrenceKey): Boolean =
         MergePolicy.leadOf(AlarmStorage.merges(context), member) == lead
 
+    fun keepsAppMute(context: Context, ringing: OccurrenceKey, lead: OccurrenceKey): Boolean =
+        MergePolicy.keepsAppMute(
+            ringing,
+            lead,
+            AlarmStorage.merges(context),
+            appInFront = PendingTriggers.queue.appInFront != null,
+        )
+
     fun blockingChallenge(context: Context, occurrence: Occurrence, nowEpochMillis: Long): OccurrenceKey? =
         MergePolicy.blockingChallenge(occurrence, AlarmStorage.sessions(context), nowEpochMillis)?.key
-
-    fun isChallengeOpen(context: Context, key: OccurrenceKey, nowEpochMillis: Long): Boolean =
-        RingSessions.find(context, key)?.let { MergePolicy.isHoldFresh(it, nowEpochMillis) } == true
 
     fun groupPrayers(context: Context, lead: Occurrence): List<String> =
         MergePolicy.groupPrayers(AlarmStorage.merges(context), lead)

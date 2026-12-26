@@ -35,7 +35,11 @@ class AlarmReceiver : BroadcastReceiver() {
                 MergedAlarms.onFired(context, occurrence, now)
             }
             when (decision) {
-                is MergeDecision.Silent -> return
+                is MergeDecision.Silent -> {
+                    // No sound, but an app in front still has to show the member that joined.
+                    PendingTriggers.queue.offer(PendingTriggers.payload(context, decision.lead, now))
+                    return
+                }
                 is MergeDecision.Ring -> sounding = decision.lead
                 is MergeDecision.Alone -> if (!recordRing(context, occurrence, isFollowUp, now)) {
                     AlarmForegroundService.silence(context, occurrence)

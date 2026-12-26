@@ -80,6 +80,10 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
     if (sl.isRegistered<LightCheckAlarmInbox>()) {
       sl<LightCheckAlarmInbox>().open(_alarm, _keep);
     }
+    final DueOccurrence? checking = _alarm.occurrence;
+    if (checking != null && !_alarm.isDryRun) {
+      unawaited(alarmMerger?.claimLead(checking));
+    }
     _watchForRinging();
   }
 
@@ -92,13 +96,24 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
   void _keep(AlarmTrigger trigger) {
     _held.add(trigger);
     if (isSameAlarm(trigger, _alarm)) {
-      _cubit.alarmStartedRinging();
+      unawaited(_heardOwnAlarm());
     } else if (_ended) {
       // Nothing left to do here, so another alarm need not wait for "Done".
       unawaited(_leaveEnded());
     } else if (!_passed && !_alarm.covers(trigger)) {
       unawaited(_takeIn(trigger));
     }
+  }
+
+  /// Native code also sends the trigger when members change, which is not a
+  /// ring.
+  Future<void> _heardOwnAlarm() async {
+    final DueOccurrence? checking = _alarm.occurrence;
+    final bool isSnoozed =
+        checking != null &&
+        !_alarm.isDryRun &&
+        (await alarmMerger?.alarms.isSnoozed(checking) ?? false);
+    if (mounted && !isSnoozed) _cubit.alarmStartedRinging();
   }
 
   /// An alarm arriving during the check merges into it, unless it outranks it.

@@ -26,7 +26,9 @@ class AlarmForegroundService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private val handler = Handler(Looper.getMainLooper())
     private var currentVolumeScale = CRESCENDO_START_SCALE
-    private var occurrence = Occurrence(AlarmDefaults.PRAYER, 0L, AlarmDefaults.STRICTNESS)
+    private var occurrence: Occurrence
+        get() = currentOccurrence()
+        set(value) = publish(value)
     private val silenceRunnable = Runnable { stopAlarmAndSelf() }
     private val isStrict: Boolean
         get() = Strictness.isStrict(occurrence.strictness)
@@ -97,13 +99,9 @@ class AlarmForegroundService : Service() {
         super.onDestroy()
     }
 
-    private fun startAlarmForeground(fromApp: Boolean = false) {
+    private fun startAlarmForeground(fromApp: Boolean = false, keepsAppMute: Boolean = false) {
         isRinging = true
-        currentPrayer = occurrence.prayer
-        currentScheduledAt = occurrence.scheduledAtEpochMillis
-        currentStrictness = occurrence.strictness
-        currentIsDryRun = occurrence.isDryRun
-        isMutedByApp = false
+        isMutedByApp = keepsAppMute
         heldBehind = if (fromApp) {
             null
         } else {
@@ -146,15 +144,19 @@ class AlarmForegroundService : Service() {
     private fun startOrQueue(intent: Intent) {
         val requested = intent.toOccurrence(System.currentTimeMillis())
         val fromApp = intent.getBooleanExtra(AlarmExtras.FROM_APP, false)
-        if (!fromApp) queue(requested)
+        if (!fromApp) PendingTriggers.queue.offer(payload(requested))
         // A strict alarm keeps ringing unless the requested one absorbed it; a medium or light
         // one gives way to the newer alarm.
         if (isRinging && isStrict && !isAbsorbedBy(requested)) {
             if (fromApp) unmute()
             enterForeground()
         } else {
+            val keepsAppMute = !fromApp && isRinging && isMutedByApp &&
+                bookkeeping(false) {
+                    MergedAlarms.keepsAppMute(applicationContext, occurrence.key, requested.key)
+                }
             occurrence = requested
-            startAlarmForeground(fromApp)
+            startAlarmForeground(fromApp, keepsAppMute)
         }
     }
 
@@ -176,10 +178,11 @@ class AlarmForegroundService : Service() {
     // A strict alarm waits without a sound only while the challenge hold is renewed, so it can
     // never stay silent after the app dies.
     private fun releaseHoldIfChallengeEnded() {
-        val challenge = heldBehind ?: return
+        if (!isHeld) return
         val now = System.currentTimeMillis()
-        if (bookkeeping(false) { MergedAlarms.isChallengeOpen(applicationContext, challenge, now) }) return
-        heldBehind = null
+        // Looked up afresh: a role swap moves the open challenge to another occurrence.
+        heldBehind = bookkeeping(null) { MergedAlarms.blockingChallenge(applicationContext, occurrence, now) }
+        if (isHeld) return
         acquireWakeLock()
         applyVolume()
         // An abandoned challenge leaves its alarm due, so it now merges with this one.
@@ -208,28 +211,13 @@ class AlarmForegroundService : Service() {
             System.currentTimeMillis(),
             AlarmStorage.merges(applicationContext).map { it.member.key }.toSet(),
         )
-        (listOf(recovery.ringing) + recovery.waiting).forEach(::queue)
+        (listOf(recovery.ringing) + recovery.waiting).forEach { PendingTriggers.queue.enqueue(payload(it)) }
         occurrence = recovery.ringing
         startAlarmForeground()
     }
 
-    private fun queue(requested: Occurrence) {
-        PendingTriggers.queue.enqueue(
-            TriggerPayload(
-                isDryRun = requested.isDryRun,
-                snoozeUsed = AlarmStorage.isSnoozeUsed(
-                    applicationContext,
-                    System.currentTimeMillis(),
-                    requested.prayer,
-                    requested.scheduledAtEpochMillis,
-                    requested.isDryRun,
-                ),
-                prayer = requested.prayer,
-                scheduledAtEpochMillis = requested.scheduledAtEpochMillis,
-                strictness = requested.strictness,
-            ),
-        )
-    }
+    private fun payload(requested: Occurrence) =
+        PendingTriggers.payload(applicationContext, requested, System.currentTimeMillis())
 
     private fun stopAlarmAndSelf() {
         cleanup()
@@ -393,6 +381,22 @@ class AlarmForegroundService : Service() {
 
         fun currentOccurrence() =
             Occurrence(currentPrayer, currentScheduledAt, currentStrictness, currentIsDryRun)
+
+        private fun publish(occurrence: Occurrence) {
+            currentPrayer = occurrence.prayer
+            currentScheduledAt = occurrence.scheduledAtEpochMillis
+            currentStrictness = occurrence.strictness
+            currentIsDryRun = occurrence.isDryRun
+        }
+
+        /**
+         * Renames the ringing alarm after a role swap: its sound, mute and hold go on as they were.
+         * The name changes at once, so a command for the new lead that follows finds it ringing.
+         */
+        fun handOver(context: Context, lead: Occurrence) {
+            publish(lead)
+            refresh(context)
+        }
 
         /** Rebuilds the notification after the group of the ringing alarm changed. */
         fun refresh(context: Context) {

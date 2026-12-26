@@ -27,6 +27,10 @@ class AlarmMerger {
     return result;
   }
 
+  /// Call when a screen opens for [open]. Not from inside [inOrder].
+  Future<void> claimLead(DueOccurrence open) =>
+      inOrder(() => alarms.claimLead(open).timeout(patience, onTimeout: () {}));
+
   Future<AlarmTrigger> merge(
     AlarmTrigger arriving, {
     DueOccurrence? openChallenge,

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:fajr_alarm/core/di/injection.dart';
+import 'package:fajr_alarm/core/error/failures.dart';
 import 'package:fajr_alarm/core/l10n/app_localization_delegates.dart';
 import 'package:fajr_alarm/core/l10n/generated/app_localizations.dart';
 import 'package:fajr_alarm/core/router/alarm_merger.dart';
@@ -10,6 +11,7 @@ import 'package:fajr_alarm/core/time/monotonic_clock.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/alarm_trigger.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/entities/due_occurrence.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/alarm_platform_repository.dart';
+import 'package:fajr_alarm/features/alarm_ringing/domain/repositories/ring_session_repository.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/complete_alarm_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/emergency_override_usecase.dart';
 import 'package:fajr_alarm/features/alarm_ringing/domain/usecases/resolve_merged_alarm_usecase.dart';
@@ -40,6 +42,7 @@ import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/consume_
 import 'package:fajr_alarm/features/settings_and_streak/domain/usecases/record_alarm_completion_usecase.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:fpdart/fpdart.dart' hide State;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
@@ -50,6 +53,31 @@ import '../../features/alarm_ringing/support/session_fakes.dart';
 import '../../features/challenge_verification/support/light_fakes.dart';
 import '../../features/prayer_schedule/support/alarms_harness.dart';
 import '../../features/settings_and_streak/support/in_memory_fakes.dart';
+
+class _ManualClock implements MonotonicClock {
+  @override
+  Duration elapsed = Duration.zero;
+
+  @override
+  int get elapsedMilliseconds => elapsed.inMilliseconds;
+}
+
+/// Notes who native code says leads each time a medium alarm is held.
+class _HeldSessions extends FakeRingSessions {
+  _HeldSessions(this._native);
+
+  final FakeMergedAlarms _native;
+  final List<List<Prayer>> leadsAtHold = <List<Prayer>>[];
+
+  @override
+  Future<Either<Failure, Unit>> holdForChallenge({
+    required Prayer prayer,
+    required DateTime scheduledAt,
+  }) {
+    leadsAtHold.add(_native.due.map((a) => a.prayer).toList());
+    return super.holdForChallenge(prayer: prayer, scheduledAt: scheduledAt);
+  }
+}
 
 class _MockVerification extends Mock
     implements ChallengeVerificationRepository {}
@@ -87,7 +115,11 @@ class MergedAlarmHarness {
       InMemorySettingsAndStreakRepository();
   final RecordingOutcomes outcomes = RecordingOutcomes();
   final FakeLightCheckRepository camera = FakeLightCheckRepository();
+  final _ManualClock _clock = _ManualClock();
+  late final _HeldSessions _sessions = _HeldSessions(native);
   late GoRouter router;
+
+  List<List<Prayer>> get leadsAtHold => _sessions.leadsAtHold;
 
   Future<void> register() async {
     await sl.reset();
@@ -102,6 +134,7 @@ class MergedAlarmHarness {
       )
       ..registerSingleton<AlarmOutcomeRecorder>(outcomes)
       ..registerSingleton<AlarmNavigator>(AlarmNavigator())
+      ..registerSingleton<RingSessionRepository>(_sessions)
       ..registerSingleton<LightCheckAlarmInbox>(LightCheckAlarmInbox())
       ..registerSingleton<DeferredAlarmTriggers>(DeferredAlarmTriggers())
       ..registerSingleton<CompleteAlarmUseCase>(CompleteAlarmUseCase(platform))
@@ -122,13 +155,16 @@ class MergedAlarmHarness {
       ..registerFactory<ChallengeCubit>(() => _ScriptedChallenge(verification))
       ..registerFactory<AlarmRingingBloc>(
         () => AlarmRingingBloc(
-          clock: SystemMonotonicClock(),
+          clock: _clock,
           platformRepository: platform,
           snoozeAlarmUseCase: SnoozeAlarmUseCase(platform),
           startRelentlessRingingUseCase: StartRelentlessRingingUseCase(
             platform,
           ),
-          emergencyOverrideUseCase: EmergencyOverrideUseCase(platform),
+          emergencyOverrideUseCase: EmergencyOverrideUseCase(
+            platform,
+            group: ResolveMergedAlarmUseCase(native),
+          ),
           completeAlarmUseCase: sl<CompleteAlarmUseCase>(),
         ),
       );
@@ -202,6 +238,16 @@ class MergedAlarmHarness {
   Future<void> passChallenge(WidgetTester tester) async {
     final BuildContext context = tester.element(find.byType(ChallengePage));
     (context.read<ChallengeCubit>() as _ScriptedChallenge).succeed();
+    await settle(tester);
+  }
+
+  Future<void> holdEmergencyButton(WidgetTester tester) async {
+    await tester.startGesture(
+      tester.getCenter(find.text('Hold 60s for Emergency Override')),
+    );
+    await tester.pump();
+    _clock.elapsed += const Duration(seconds: 61);
+    await tester.pump(const Duration(seconds: 1));
     await settle(tester);
   }
 

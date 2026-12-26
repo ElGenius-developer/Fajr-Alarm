@@ -214,22 +214,25 @@ class AlarmPlatformPlugin(
             result.error("PERMISSION_DENIED", se.message, null)
             return
         }
-        if (absorbed != null) soundLeadInsteadOf(member, absorbed.ring)
+        if (absorbed != null) soundLeadInsteadOf(member, absorbed)
         result.success(null)
     }
 
-    private fun soundLeadInsteadOf(member: Occurrence, lead: Occurrence?) {
-        if (lead != null) {
-            val intent = Intent(activity, AlarmForegroundService::class.java)
-                .setAction(AlarmForegroundService.ACTION_START)
-                .putOccurrence(lead)
-            ContextCompat.startForegroundService(activity, intent)
-            return
-        }
-        if (AlarmForegroundService.currentOccurrence().key == member.key) {
-            AlarmForegroundService.silence(appContext, member)
-        } else {
-            AlarmForegroundService.refresh(appContext)
+    private fun soundLeadInsteadOf(member: Occurrence, absorbed: Absorbed) {
+        val isSounding = AlarmForegroundService.isRinging &&
+            AlarmForegroundService.currentOccurrence().key == member.key
+        val successor = absorbed.successor
+        val ring = absorbed.ring
+        when {
+            isSounding && successor != null -> AlarmForegroundService.handOver(appContext, successor)
+            ring != null -> ContextCompat.startForegroundService(
+                activity,
+                Intent(activity, AlarmForegroundService::class.java)
+                    .setAction(AlarmForegroundService.ACTION_START)
+                    .putOccurrence(ring),
+            )
+            isSounding -> AlarmForegroundService.silence(appContext, member)
+            else -> AlarmForegroundService.refresh(appContext)
         }
     }
 

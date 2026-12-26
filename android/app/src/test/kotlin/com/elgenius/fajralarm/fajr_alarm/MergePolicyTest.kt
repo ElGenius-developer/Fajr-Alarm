@@ -207,4 +207,35 @@ class MergePolicyTest {
 
         assertEquals(listOf("dhuhr", "asr", "maghrib"), MergePolicy.groupPrayers(entries, maghrib))
     }
+
+    @Test
+    fun theAppsMuteMovesToTheLeadThatAbsorbedTheRingingAlarm() {
+        val entries = listOf(MergeEntry(maghrib.key, asr))
+
+        assertTrue(MergePolicy.keepsAppMute(asr.key, maghrib.key, entries, appInFront = true))
+    }
+
+    @Test
+    fun theAppsMuteDoesNotMoveToAnUnrelatedAlarm() {
+        val entries = listOf(MergeEntry(maghrib.key, dhuhr))
+
+        assertFalse(MergePolicy.keepsAppMute(asr.key, maghrib.key, entries, appInFront = true))
+    }
+
+    @Test
+    fun theAppsMuteIsDroppedOnceTheAppIsNotInFront() {
+        val entries = listOf(MergeEntry(maghrib.key, asr))
+
+        assertFalse(MergePolicy.keepsAppMute(asr.key, maghrib.key, entries, appInFront = false))
+    }
+
+    @Test
+    fun aSwappedLeadGoesOnExactlyWhereTheOldOneWas() {
+        val previous = held(asr, start + 20 * minute)
+        val promoted = Occurrence("dhuhr", start, "medium")
+
+        val session = MergePolicy.handOver(previous, promoted, start + 21 * minute)
+
+        assertEquals(previous.copy(prayer = "dhuhr", scheduledAtEpochMillis = start), session)
+    }
 }
