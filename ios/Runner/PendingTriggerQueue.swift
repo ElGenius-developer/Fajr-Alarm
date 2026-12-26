@@ -39,13 +39,14 @@ struct PendingTrigger: Equatable {
     self.snoozeUsed = snoozeUsed
   }
 
-  init(record: FajrAlarmRecord, now: Date) {
+  init(record: FajrAlarmRecord, now: Date, snoozed: Bool = false) {
     self.init(
       prayer: record.prayer,
       scheduledAtEpochMillis: record.occurrence.epochMillis,
       strictness: record.strictness,
       isDryRun: record.isDryRun,
-      snoozeUsed: FajrCascadePolicy.snoozeUsed(cascadeStart: record.cascadeStart, now: now)
+      snoozeUsed: snoozed
+        || FajrCascadePolicy.snoozeUsed(cascadeStart: record.cascadeStart, now: now)
     )
   }
 

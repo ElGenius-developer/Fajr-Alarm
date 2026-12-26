@@ -110,8 +110,9 @@ class _EarlyChallengeState extends State<EarlyChallenge> {
       _screenState = screen.stream.listen(follow);
     }
     if (!sl.isRegistered<ActiveAlarmRepository>()) return;
-    // iOS reports a snoozed strict alarm as ringing, so "ringing" only counts
-    // after "snoozed" was seen, here or on the home card that opened this.
+    // A "ringing" snapshot read before the snooze took effect can arrive late,
+    // so it only counts after "snoozed" was seen, here or on the home card that
+    // opened this.
     bool wasSnoozed = screen == null;
     _nativeState = sl<ActiveAlarmRepository>().watch().listen((active) {
       if (active == null ||

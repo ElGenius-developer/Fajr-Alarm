@@ -26,6 +26,7 @@ class ActiveAlarmPolicyTest {
 
         assertEquals("fajr", active?.get("prayer"))
         assertEquals("snoozed", active?.get("state"))
+        assertEquals(start + 300_000, active?.get("nextRingAtEpochMillis"))
     }
 
     @Test

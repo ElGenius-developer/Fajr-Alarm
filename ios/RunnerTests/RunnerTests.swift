@@ -656,4 +656,66 @@ final class RingSessionPolicyTests: XCTestCase {
     XCTAssertEqual(
       active?["nextRingAtEpochMillis"] as? Int64, Int64(at(5).timeIntervalSince1970 * 1000))
   }
+
+  private func snoozeAt(_ minutes: Double, _ records: [FajrAlarmRecord]) -> [String: RingSessionPolicy.Snooze]
+  {
+    [records[0].occurrence.storageKey: .init(at: at(minutes), until: at(minutes + 5))]
+  }
+
+  func testASnoozedStrictAlarmReportsTheNextCascadeRing() {
+    for isDryRun in [false, true] {
+      let records = cascade("strict", prayer: "fajr").map {
+        FajrAlarmRecord(
+          id: $0.id, fireAt: $0.fireAt, cascadeStart: $0.cascadeStart, isDryRun: isDryRun,
+          prayer: $0.prayer, strictness: $0.strictness)
+      }
+
+      let active = RingSessionPolicy.active(
+        records, holds: [:], snoozes: snoozeAt(2, records), now: at(3))
+
+      XCTAssertEqual(active?["state"] as? String, "snoozed")
+      XCTAssertEqual(
+        active?["nextRingAtEpochMillis"] as? Int64, Int64(at(5).timeIntervalSince1970 * 1000))
+    }
+  }
+
+  func testTheFirstRingAfterASnoozeEndsIt() {
+    let records = cascade("strict", prayer: "fajr")
+
+    let active = RingSessionPolicy.active(
+      records, holds: [:], snoozes: snoozeAt(2, records), now: at(5.5))
+
+    XCTAssertEqual(active?["state"] as? String, "ringing")
+  }
+
+  func testAnAlarmStillAlertingIsNotReportedSnoozed() {
+    let records = cascade("strict", prayer: "fajr")
+
+    let active = RingSessionPolicy.active(
+      records, holds: [:], snoozes: snoozeAt(2, records), alerting: [records[0].id], now: at(3))
+
+    XCTAssertEqual(active?["state"] as? String, "ringing")
+  }
+
+  func testAStrictAlarmStoppedWithoutSnoozingStaysRinging() {
+    let active = RingSessionPolicy.active(
+      cascade("strict", prayer: "fajr"), holds: [:], now: at(2))
+
+    XCTAssertEqual(active?["state"] as? String, "ringing")
+  }
+
+  func testOnlyARingAfterTheSnoozeSoundsThroughIt() {
+    let records = cascade("strict", prayer: "fajr")
+    let snooze = RingSessionPolicy.Snooze(at: at(2), until: at(7))
+
+    XCTAssertFalse(RingSessionPolicy.ringsThrough(snooze, records[0]))
+    XCTAssertTrue(RingSessionPolicy.ringsThrough(snooze, records[1]))
+  }
+
+  func testASnoozedAlarmCannotBeSnoozedAgain() {
+    let first = cascade("strict", prayer: "fajr")[0]
+
+    XCTAssertFalse(PendingTrigger(record: first, now: at(2)).snoozeUsed)
+    XCTAssertTrue(PendingTrigger(record: first, now: at(2), snoozed: true).snoozeUsed)
+  }
 }
